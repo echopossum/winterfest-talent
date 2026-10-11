@@ -1,0 +1,21 @@
+import type { Actor, Role } from './actor.ts';
+import { DomainError } from './errors.ts';
+
+/** The role-restricted parts of the app. Everyone signed in also has their home page. */
+export const areas = ['staff', 'judging', 'admin'] as const;
+export type Area = (typeof areas)[number];
+
+const areasByRole: Record<Role, Area[]> = {
+	staff: ['staff'],
+	judge: ['judging'],
+	admin: ['staff', 'judging', 'admin']
+};
+
+export function areasFor(actor: Actor): Area[] {
+	if (actor.kind === 'anonymous' || actor.role === null) return [];
+	return areasByRole[actor.role];
+}
+
+export function assertCanEnter(actor: Actor, area: Area): void {
+	if (!areasFor(actor).includes(area)) throw new DomainError('not_permitted');
+}
