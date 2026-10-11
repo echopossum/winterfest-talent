@@ -1,0 +1,61 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: talent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: talent
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    networks: [internal]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U talent -d talent']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-off: `docker compose --profile migrate run --rm migrate`. Never starts automatically.
+  migrate:
+    profiles: [migrate]
+    build:
+      context: .
+      target: migrate
+    environment:
+      DATABASE_URL: postgres://talent:${POSTGRES_PASSWORD}@db:5432/talent
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal]
+
+  app:
+    build:
+      context: .
+      target: app
+      args:
+        ORIGIN: ${ORIGIN:?set ORIGIN in .env}
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://talent:${POSTGRES_PASSWORD}@db:5432/talent
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?set BETTER_AUTH_URL in .env}
+      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
+      BODY_SIZE_LIMIT: 100M
+      AUDIO_DIR: /data/audio
+    volumes:
+      - audio-data:/data/audio
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [internal, proxy]
+
+networks:
+  internal:
+    internal: true
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-nginx-proxy-manager_default}
+
+volumes:
+  pg-data:
+  audio-data:

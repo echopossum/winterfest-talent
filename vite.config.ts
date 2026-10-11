@@ -12,6 +12,9 @@ export default defineConfig({
 				experimental: { async: true }
 			},
 			adapter: adapter(),
+			// Trusted origin for CSRF checks behind the reverse proxy. SvelteKit bakes this in at build
+			// time, so Docker Compose passes ORIGIN as a build arg.
+			paths: { origin: process.env.ORIGIN || undefined },
 			experimental: { remoteFunctions: true }
 		})
 	],

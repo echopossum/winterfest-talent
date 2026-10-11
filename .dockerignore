@@ -1,0 +1,12 @@
+node_modules
+.svelte-kit
+build
+.git
+.env
+.env.*
+!.env.example
+.scratch
+docs
+.claude
+audio
+.vscode

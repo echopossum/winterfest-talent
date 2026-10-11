@@ -23,5 +23,10 @@ export const variables = defineEnvVars({
 		description:
 			'The account that signs up with this email (case-insensitive) becomes an Admin. Optional.',
 		schema: v.optional(v.string(), '')
+	},
+	AUDIO_DIR: {
+		description:
+			'Directory where uploaded Audio Tracks are stored. In Docker Compose this is the `audio-data` volume.',
+		schema: v.optional(v.string(), './audio')
 	}
 });

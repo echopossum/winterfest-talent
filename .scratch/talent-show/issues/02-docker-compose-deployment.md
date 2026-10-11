@@ -6,10 +6,18 @@
 
 **Status:** ready-for-agent
 
-- [ ] `app` service (SvelteKit server image) joins the existing Nginx Proxy Manager network as an external network and publishes no host ports
-- [ ] `db` service (Postgres 17) on an internal network only
-- [ ] `migrate` one-off service running drizzle-kit migrate, behind a Compose profile so it never starts automatically; drizzle-kit is not in the app image
-- [ ] Named volumes `pg-data` and `audio-data`, with `audio-data` mounted into `app` at the configured audio directory
-- [ ] All configuration through environment variables: database URL, Better Auth secret, `BETTER_AUTH_URL`, `ORIGIN`, `BODY_SIZE_LIMIT` (100M), `INITIAL_ADMIN_EMAIL`, audio directory; an example env file is provided
-- [ ] README documents: deploy order (db up, run migrate, app up); `ORIGIN` and `BETTER_AUTH_URL` must equal the public HTTPS URL; the Nginx Proxy Manager proxy host Advanced setting `client_max_body_size 100M;`; teardown that removes the containers and both volumes
-- [ ] Following the README from scratch yields a working sign-up at the public URL, with the initial admin promoted
+- [x] `app` service (SvelteKit server image) joins the existing Nginx Proxy Manager network as an external network and publishes no host ports
+- [x] `db` service (Postgres 17) on an internal network only
+- [x] `migrate` one-off service running drizzle-kit migrate, behind a Compose profile so it never starts automatically; drizzle-kit is not in the app image
+- [x] Named volumes `pg-data` and `audio-data`, with `audio-data` mounted into `app` at the configured audio directory
+- [x] All configuration through environment variables: database URL, Better Auth secret, `BETTER_AUTH_URL`, `ORIGIN`, `BODY_SIZE_LIMIT` (100M), `INITIAL_ADMIN_EMAIL`, audio directory; an example env file is provided
+- [x] README documents: deploy order (db up, run migrate, app up); `ORIGIN` and `BETTER_AUTH_URL` must equal the public HTTPS URL; the Nginx Proxy Manager proxy host Advanced setting `client_max_body_size 100M;`; teardown that removes the containers and both volumes
+- [x] Following the README from scratch yields a working sign-up at the public URL, with the initial admin promoted
+
+## Comments
+
+**Implemented** (2026-10-11). Notes for later tickets:
+
+- SvelteKit 3 bakes `paths.origin` into the build, so `ORIGIN` is a Compose build arg read by `vite.config.ts`; changing it needs `up --build app`.
+- `AUDIO_DIR` is declared in `src/env.ts` (default `./audio`); Compose sets it to `/data/audio`, the `audio-data` volume (owned by the `node` user).
+- Verified locally: db up, migrate, app up, sign-up promotes the initial admin, and `down --volumes` removes both volumes.
