@@ -1,0 +1,3 @@
+# Use SvelteKit remote functions and async Svelte despite experimental status
+
+The app's server/client boundary is built on SvelteKit remote functions (`query`, `form`, `command`), with components awaiting data directly via async Svelte, rather than load functions and form actions. Both features are still flagged experimental, but the team used them on last year's version without issues, and they produced markedly more readable code. To contain the risk, Svelte/SvelteKit versions are pinned exactly, and remote functions are kept as thin adapters over the framework-agnostic show domain module, so an API change only touches the adapter layer.
