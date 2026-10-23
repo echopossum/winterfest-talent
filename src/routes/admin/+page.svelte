@@ -5,4 +5,8 @@
 </script>
 
 <h1>Admin</h1>
-<p>Acts, Users, Categories, Settings, and Results will live here.</p>
+<ul>
+	<li><a href="/admin/categories">Categories</a></li>
+</ul>
+
+<p>Acts, Users, Settings, and Results will live here.</p>

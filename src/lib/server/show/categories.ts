@@ -1,0 +1,129 @@
+import { asc, desc, eq, gt, lt, sql } from 'drizzle-orm';
+import type { Db } from '../db/client.ts';
+import { category } from '../db/schema.ts';
+import type { Actor } from './actor.ts';
+import { assertCanEnter } from './areas.ts';
+import { DomainError } from './errors.ts';
+
+export type Category = { id: number; name: string; maximum: number; bonus: boolean };
+export type CategoryDetails = Omit<Category, 'id'>;
+
+/** Every Category in position order, and whether Categories Locked is in force. */
+export async function listCategories(
+	actor: Actor,
+	db: Db
+): Promise<{ categories: Category[]; locked: boolean }> {
+	assertCanEnter(actor, 'admin');
+
+	const categories = await db
+		.select({
+			id: category.id,
+			name: category.name,
+			maximum: category.maximum,
+			bonus: category.bonus
+		})
+		.from(category)
+		.orderBy(asc(category.position), asc(category.id));
+
+	return { categories, locked: false };
+}
+
+/** Adds a Category at the end of the list. */
+export async function createCategory(
+	actor: Actor,
+	db: Db,
+	details: CategoryDetails
+): Promise<{ id: number }> {
+	assertCanEnter(actor, 'admin');
+	const values = validDetails(details);
+
+	const [created] = await db
+		.insert(category)
+		.values({
+			...values,
+			position: sql`(select coalesce(max(${category.position}), 0) + 1 from ${category})`
+		})
+		.returning({ id: category.id });
+	return created;
+}
+
+/** Changes a Category's name, maximum, and Bonus flag, keeping its place in the list. */
+export async function updateCategory(
+	actor: Actor,
+	db: Db,
+	{ id, ...details }: Category
+): Promise<void> {
+	assertCanEnter(actor, 'admin');
+	const values = validDetails(details);
+
+	const updated = await db
+		.update(category)
+		.set(values)
+		.where(eq(category.id, id))
+		.returning({ id: category.id });
+	if (updated.length === 0) throw missingCategory();
+}
+
+/** Swaps a Category with its neighbour above or below; at either end of the list nothing changes. */
+export async function moveCategory(
+	actor: Actor,
+	db: Db,
+	{ id, direction }: { id: number; direction: 'up' | 'down' }
+): Promise<void> {
+	assertCanEnter(actor, 'admin');
+
+	await db.transaction(async (tx) => {
+		const [moving] = await tx
+			.select({ id: category.id, position: category.position })
+			.from(category)
+			.where(eq(category.id, id))
+			.for('update');
+		if (!moving) throw missingCategory();
+
+		const [neighbour] = await tx
+			.select({ id: category.id, position: category.position })
+			.from(category)
+			.where(
+				direction === 'up'
+					? lt(category.position, moving.position)
+					: gt(category.position, moving.position)
+			)
+			.orderBy(direction === 'up' ? desc(category.position) : asc(category.position))
+			.limit(1)
+			.for('update');
+		if (!neighbour) return;
+
+		await tx.update(category).set({ position: neighbour.position }).where(eq(category.id, id));
+		await tx
+			.update(category)
+			.set({ position: moving.position })
+			.where(eq(category.id, neighbour.id));
+	});
+}
+
+/** Removes a Category. The rest keep their order. */
+export async function deleteCategory(actor: Actor, db: Db, { id }: { id: number }): Promise<void> {
+	assertCanEnter(actor, 'admin');
+
+	const deleted = await db
+		.delete(category)
+		.where(eq(category.id, id))
+		.returning({ id: category.id });
+	if (deleted.length === 0) throw missingCategory();
+}
+
+const missingCategory = () =>
+	new DomainError('validation_failure', 'That Category no longer exists.');
+
+/** A Category needs a non-empty name and a whole-number maximum of at least 1. */
+function validDetails(details: CategoryDetails): CategoryDetails {
+	const name = details.name.trim();
+	if (!name) throw new DomainError('validation_failure', 'Enter a name for the Category.');
+	if (!Number.isInteger(details.maximum) || details.maximum < 1) {
+		throw new DomainError(
+			'validation_failure',
+			'The maximum must be a whole number of at least 1.'
+		);
+	}
+	return { name, maximum: details.maximum, bonus: details.bonus };
+}

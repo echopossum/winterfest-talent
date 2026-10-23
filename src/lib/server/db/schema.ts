@@ -1,4 +1,4 @@
-import { boolean, index, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 
 export const roleEnum = pgEnum('role', ['staff', 'judge', 'admin']);
 
@@ -77,3 +77,14 @@ export const verification = pgTable(
 	},
 	(table) => [index('verification_identifier_idx').on(table.identifier)]
 );
+
+// Show tables.
+
+/** A criterion Acts are judged on. Listed by `position`; a Bonus Category may be left unscored. */
+export const category = pgTable('category', {
+	id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+	name: text('name').notNull(),
+	maximum: integer('maximum').notNull(),
+	bonus: boolean('bonus').default(false).notNull(),
+	position: integer('position').notNull()
+});
