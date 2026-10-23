@@ -1,0 +1,199 @@
+<script lang="ts">
+	import { register } from '#lib/remote/act.remote.ts';
+
+	let { accountEmail }: { accountEmail: string } = $props();
+
+	const unitTypes = ['Post', 'Crew', 'Ship', 'Troop', 'Other'] as const;
+
+	const {
+		firstName,
+		lastName,
+		email,
+		phone,
+		unitType,
+		unitNumber,
+		council,
+		description,
+		performers
+	} = register.fields;
+
+	type PerformerRow = { firstName?: string; lastName?: string };
+	const performerRows: PerformerRow[] = $derived(
+		(performers.value() ?? []).map((row) => row ?? {})
+	);
+	const unitNumberRequired = $derived(unitType.value() !== 'Other');
+
+	function addPerformer() {
+		performers.set([...performerRows, { firstName: '', lastName: '' }]);
+	}
+
+	function removePerformer(index: number) {
+		performers.set(performerRows.filter((_, i) => i !== index));
+	}
+</script>
+
+{#snippet fieldIssues(issues: { message: string }[] | undefined)}
+	{#each issues ?? [] as issue (issue.message)}
+		<span class="issue">{issue.message}</span>
+	{/each}
+{/snippet}
+
+<form {...register}>
+	{#each register.fields.issues() ?? [] as issue (issue.message)}
+		<p class="issue" role="alert">{issue.message}</p>
+	{/each}
+
+	<fieldset>
+		<legend>Lead Performer</legend>
+		<p class="hint">The person on stage who represents the Act.</p>
+
+		<div class="pair">
+			<label>
+				First name
+				<input {...firstName.as('text')} autocomplete="given-name" required />
+				{@render fieldIssues(firstName.issues())}
+			</label>
+
+			<label>
+				Last name
+				<input {...lastName.as('text')} autocomplete="family-name" required />
+				{@render fieldIssues(lastName.issues())}
+			</label>
+		</div>
+
+		<label>
+			Email
+			<input {...email.as('email', accountEmail)} autocomplete="email" required />
+			{@render fieldIssues(email.issues())}
+		</label>
+
+		<label>
+			Phone
+			<input {...phone.as('tel')} autocomplete="tel" placeholder="(555) 123-4567" required />
+			{@render fieldIssues(phone.issues())}
+		</label>
+	</fieldset>
+
+	<fieldset>
+		<legend>Unit</legend>
+
+		<div class="pair">
+			<label>
+				Unit type
+				<select {...unitType.as('select')} required>
+					<option value="" disabled>Choose…</option>
+					{#each unitTypes as type (type)}
+						<option value={type}>{type}</option>
+					{/each}
+				</select>
+				{@render fieldIssues(unitType.issues())}
+			</label>
+
+			<label>
+				Unit number {#if !unitNumberRequired}<span class="hint">(not needed for Other)</span>{/if}
+				<input {...unitNumber.as('text')} required={unitNumberRequired} />
+				{@render fieldIssues(unitNumber.issues())}
+			</label>
+		</div>
+
+		<label>
+			Council
+			<input {...council.as('text')} required />
+			{@render fieldIssues(council.issues())}
+		</label>
+	</fieldset>
+
+	<fieldset>
+		<legend>Performers</legend>
+		<p class="hint">Anyone else on stage with the Lead Performer. Leave empty for a solo Act.</p>
+
+		{#each performerRows as _row, index (index)}
+			{@const performer = performers[index]}
+			<div class="pair performer">
+				<label>
+					First name
+					<input {...performer.firstName.as('text')} required />
+					{@render fieldIssues(performer.firstName.issues())}
+				</label>
+
+				<label>
+					Last name
+					<input {...performer.lastName.as('text')} required />
+					{@render fieldIssues(performer.lastName.issues())}
+				</label>
+
+				<button
+					type="button"
+					class="remove"
+					aria-label="Remove performer {index + 1}"
+					onclick={() => removePerformer(index)}
+				>
+					Remove
+				</button>
+			</div>
+		{/each}
+
+		<button type="button" class="secondary" onclick={addPerformer}>+ Add performer</button>
+	</fieldset>
+
+	<label>
+		Description (optional)
+		<span class="hint">Tell us about your Act. This may be read aloud when you're introduced.</span>
+		<textarea {...description.as('text')} rows="4"></textarea>
+		{@render fieldIssues(description.issues())}
+	</label>
+
+	<button class="primary" disabled={!!register.pending}>Register</button>
+</form>
+
+<style>
+	fieldset {
+		margin: 0 0 1.5rem;
+		padding: 1rem;
+		border: 1px solid #c4c4c4;
+		border-radius: 0.5rem;
+	}
+
+	legend {
+		padding: 0 0.25rem;
+		font-weight: 700;
+	}
+
+	.hint {
+		margin: 0 0 0.75rem;
+		color: #555;
+		font-weight: 400;
+	}
+
+	label .hint {
+		margin: 0;
+	}
+
+	.pair {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+		gap: 0 1rem;
+	}
+
+	.performer {
+		grid-template-columns: 1fr 1fr auto;
+		align-items: start;
+	}
+
+	.remove {
+		margin-top: 1.75rem;
+		padding: 0.5rem 0.75rem;
+		border: 1px solid #8a8a8a;
+		border-radius: 0.375rem;
+		background: white;
+	}
+
+	.secondary {
+		padding: 0.5rem 1rem;
+		border: 2px solid #10325c;
+		border-radius: 0.375rem;
+		background: white;
+		color: #10325c;
+		font-weight: 700;
+	}
+</style>

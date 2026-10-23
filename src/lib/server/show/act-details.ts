@@ -1,0 +1,96 @@
+import * as v from 'valibot';
+import { unitTypeEnum } from '../db/schema.ts';
+import { DomainError } from './errors.ts';
+
+export const unitTypes = unitTypeEnum.enumValues;
+export type UnitType = (typeof unitTypes)[number];
+
+/**
+ * A US phone number in any common format (with or without +1, punctuation, or spaces)
+ * as its 10 digits, or null when it isn't one.
+ */
+export function normalizePhone(input: string): string | null {
+	if (!/^[\d\s()+.-]+$/.test(input.trim())) return null;
+	if ((input.match(/\+/g) ?? []).length > 1) return null;
+
+	let digits = input.replace(/\D/g, '');
+	if (input.trim().startsWith('+') && !digits.startsWith('1')) return null;
+	if (digits.length === 11 && digits.startsWith('1')) digits = digits.slice(1);
+
+	return digits.length === 10 ? digits : null;
+}
+
+/** 10 stored digits as (555) 123-4567. */
+export function formatPhone(digits: string): string {
+	return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+}
+
+const requiredText = (message: string) => v.pipe(v.string(), v.trim(), v.nonEmpty(message));
+
+const optionalText = v.pipe(v.optional(v.string(), ''), v.trim());
+
+/**
+ * The details a Lead Performer enters for their Act. A Standard Schema, so the registration form
+ * uses it for inline field errors; the domain module parses with it too, so the rules hold anywhere.
+ * Its output is itself valid input (blank stays ''), because the form adapter hands the parsed
+ * details on to the domain module, which parses them again.
+ */
+export const actDetailsSchema = v.pipe(
+	v.object({
+		firstName: requiredText('Enter the Lead Performer’s first name.'),
+		lastName: requiredText('Enter the Lead Performer’s last name.'),
+		email: v.pipe(v.string(), v.trim(), v.email('Enter a valid email address.')),
+		phone: v.pipe(
+			v.string(),
+			v.check(
+				(phone) => normalizePhone(phone) !== null,
+				'Enter a 10-digit US phone number, like (555) 123-4567.'
+			),
+			v.transform((phone) => normalizePhone(phone) as string)
+		),
+		unitType: v.picklist(unitTypes, 'Choose a unit type.'),
+		unitNumber: optionalText,
+		council: requiredText('Enter your Council.'),
+		description: optionalText,
+		performers: v.optional(
+			v.array(
+				v.object({
+					firstName: requiredText('Enter this Performer’s first name.'),
+					lastName: requiredText('Enter this Performer’s last name.')
+				})
+			),
+			[]
+		)
+	}),
+	v.forward(
+		v.partialCheck(
+			[['unitType'], ['unitNumber']],
+			({ unitType, unitNumber }) => unitType === 'Other' || unitNumber !== '',
+			'Enter your unit number.'
+		),
+		['unitNumber']
+	),
+	// The Unit is just "Other" then, so a unit number would never be shown.
+	v.transform((details) =>
+		details.unitType === 'Other' ? { ...details, unitNumber: '' } : details
+	)
+);
+
+export type ActDetailsInput = v.InferInput<typeof actDetailsSchema>;
+
+/** Valid Act details as stored: phone as 10 digits, blank optional fields as null. */
+export type ActDetails = Omit<
+	v.InferOutput<typeof actDetailsSchema>,
+	'unitNumber' | 'description'
+> & {
+	unitNumber: string | null;
+	description: string | null;
+};
+
+export function parseActDetails(input: ActDetailsInput): ActDetails {
+	const result = v.safeParse(actDetailsSchema, input);
+	if (!result.success) throw new DomainError('validation_failure', result.issues[0].message);
+
+	const { unitNumber, description, ...rest } = result.output;
+	return { ...rest, unitNumber: unitNumber || null, description: description || null };
+}
