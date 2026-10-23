@@ -5,3 +5,14 @@ export { anonymous, resolveActor, type Actor, type Role } from './actor.ts';
 export { areas, areasFor, assertCanEnter, type Area } from './areas.ts';
 export { DomainError, type DomainErrorCode } from './errors.ts';
 export { roleForNewAccount } from './users.ts';
+export {
+	actDetailsSchema,
+	formatPhone,
+	normalizePhone,
+	unitTypes,
+	type ActDetails,
+	type ActDetailsInput,
+	type UnitType
+} from './act-details.ts';
+export { getMyAct, registerAct, type Act } from './acts.ts';
+export { isRegistrationOpen, setRegistrationOpen } from './settings.ts';

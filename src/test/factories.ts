@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { user } from '#lib/server/db/schema.ts';
-import { anonymous, type Actor, type Role } from '#lib/server/show/index.ts';
+import { anonymous, type Actor, type ActDetailsInput, type Role } from '#lib/server/show/index.ts';
 import { db } from './db.ts';
 
 export type UserActor = Extract<Actor, { kind: 'user' }>;
@@ -30,3 +30,19 @@ export const aUserWithNoRole = () => anAccount();
 export const aStaffMember = () => anAccount({ role: 'staff' });
 export const aJudge = () => anAccount({ role: 'judge' });
 export const anAdmin = () => anAccount({ role: 'admin' });
+
+/** Valid registration details for a solo Act, with any fields overridden. */
+export function actDetails(overrides: Partial<ActDetailsInput> = {}): ActDetailsInput {
+	return {
+		firstName: 'Sam',
+		lastName: 'Scout',
+		email: 'sam@example.test',
+		phone: '(555) 123-4567',
+		unitType: 'Post',
+		unitNumber: '224',
+		council: 'Golden Empire',
+		description: '',
+		performers: [],
+		...overrides
+	};
+}

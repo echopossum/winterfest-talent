@@ -1,4 +1,18 @@
-import { boolean, index, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
+import {
+	boolean,
+	check,
+	index,
+	integer,
+	pgEnum,
+	pgSequence,
+	pgTable,
+	primaryKey,
+	text,
+	timestamp,
+	uniqueIndex,
+	uuid
+} from 'drizzle-orm/pg-core';
 
 export const roleEnum = pgEnum('role', ['staff', 'judge', 'admin']);
 
@@ -76,4 +90,78 @@ export const verification = pgTable(
 			.notNull()
 	},
 	(table) => [index('verification_identifier_idx').on(table.identifier)]
+);
+
+// Show tables.
+
+/** The show's single settings row. A missing row reads as the defaults (Registration Open off). */
+export const settings = pgTable(
+	'settings',
+	{
+		id: integer('id').primaryKey().default(1),
+		registrationOpen: boolean('registration_open').default(false).notNull()
+	},
+	(table) => [check('settings_single_row', sql`${table.id} = 1`)]
+);
+
+export const unitTypeEnum = pgEnum('unit_type', ['Post', 'Crew', 'Ship', 'Troop', 'Other']);
+export const actStatusEnum = pgEnum('act_status', [
+	'registered',
+	'checked_in',
+	'performed',
+	'withdrawn'
+]);
+
+/** Stage Numbers: sequential from 1, never reused. Gaps (e.g. from a rejected insert) are fine. */
+export const stageNumberSequence = pgSequence('stage_number_seq', { startWith: 1 });
+
+export const acts = pgTable(
+	'acts',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		// Null once the owning account is deleted; the Act is kept so its Stage Number stays reserved.
+		ownerId: text('owner_id').references(() => user.id, { onDelete: 'set null' }),
+		stageNumber: integer('stage_number')
+			.notNull()
+			.unique()
+			.default(sql`nextval('stage_number_seq')`),
+		firstName: text('first_name').notNull(),
+		lastName: text('last_name').notNull(),
+		email: text('email').notNull(),
+		// 10 digits, no punctuation.
+		phone: text('phone').notNull(),
+		unitType: unitTypeEnum('unit_type').notNull(),
+		unitNumber: text('unit_number'),
+		council: text('council').notNull(),
+		description: text('description'),
+		status: actStatusEnum('status').default('registered').notNull(),
+		checkedInAt: timestamp('checked_in_at'),
+		queuedAt: timestamp('queued_at'),
+		performedAt: timestamp('performed_at'),
+		withdrawnAt: timestamp('withdrawn_at'),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+		updatedAt: timestamp('updated_at')
+			.defaultNow()
+			.$onUpdate(() => new Date())
+			.notNull()
+	},
+	(table) => [
+		// At most one non-Withdrawn Act per account.
+		uniqueIndex('acts_one_active_per_owner')
+			.on(table.ownerId)
+			.where(sql`${table.status} <> 'withdrawn'`)
+	]
+);
+
+export const performers = pgTable(
+	'performers',
+	{
+		actId: uuid('act_id')
+			.notNull()
+			.references(() => acts.id, { onDelete: 'cascade' }),
+		position: integer('position').notNull(),
+		firstName: text('first_name').notNull(),
+		lastName: text('last_name').notNull()
+	},
+	(table) => [primaryKey({ columns: [table.actId, table.position] })]
 );

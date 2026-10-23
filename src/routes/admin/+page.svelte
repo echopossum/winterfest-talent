@@ -5,4 +5,7 @@
 </script>
 
 <h1>Admin</h1>
-<p>Acts, Users, Categories, Settings, and Results will live here.</p>
+<ul>
+	<li><a href="/admin/settings">Settings</a>: turn Registration Open on and off</li>
+</ul>
+<p>Acts, Users, Categories, and Results will live here.</p>

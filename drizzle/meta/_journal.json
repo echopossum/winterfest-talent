@@ -8,6 +8,13 @@
       "when": 1791680300291,
       "tag": "0000_initial",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792799400846,
+      "tag": "0001_register_an_act",
+      "breakpoints": true
     }
   ]
 }
