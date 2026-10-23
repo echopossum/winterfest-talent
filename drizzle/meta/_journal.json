@@ -12,8 +12,15 @@
     {
       "idx": 1,
       "version": "7",
-      "when": 1792799400846,
-      "tag": "0001_register_an_act",
+      "when": 1792799407316,
+      "tag": "0001_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792799907671,
+      "tag": "0002_register_an_act",
       "breakpoints": true
     }
   ]

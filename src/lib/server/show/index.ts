@@ -16,3 +16,12 @@ export {
 } from './act-details.ts';
 export { getMyAct, registerAct, type Act } from './acts.ts';
 export { isRegistrationOpen, setRegistrationOpen } from './settings.ts';
+export {
+	createCategory,
+	deleteCategory,
+	listCategories,
+	moveCategory,
+	updateCategory,
+	type Category,
+	type CategoryDetails
+} from './categories.ts';

@@ -25,7 +25,7 @@
 - Unit number is dropped (stored null) when unit type is Other.
 - Stage Numbers use the standalone `stage_number_seq` sequence. Test truncation (`restart identity`) doesn't reset it, so tests should assert relative numbers, not literal 1, 2, 3.
 - The second-Act rule is enforced by the partial unique index `acts_one_active_per_owner`. `registerAct` maps that constraint violation to `already_has_act`, so concurrent registrations are safe too. Withdrawing (ticket 04) just needs to set status `withdrawn` to free the slot.
-- The settings row is seeded by custom SQL at the end of `0001_register_an_act.sql`. Tests truncate it, so `isRegistrationOpen` treats a missing row as off and `setRegistrationOpen` upserts. Keep that custom SQL if the migration is regenerated.
+- The settings row is seeded by custom SQL at the end of `0002_register_an_act.sql`. Tests truncate it, so `isRegistrationOpen` treats a missing row as off and `setRegistrationOpen` upserts. Keep that custom SQL if the migration is regenerated.
 - `isRegistrationOpen(db)` takes no actor, because it's public. The `getRegistrationOpen` query in `settings.remote.ts` is what the home page and the Settings page use. The `setRegistrationOpen` command refreshes it.
 - UI: `src/lib/components/RegisterActForm.svelte` (Performer rows are driven by `register.fields.performers.value()` / `.set()`) and `MyAct.svelte`. Settings page is at `/admin/settings`. Phone is formatted for display in the `getMyAct` remote query.
 - Smoke-tested no-JS against a dev server: closed notice, Admin toggle (non-Admin gets 403), inline field errors, registration, and the home page showing the Stage Number. "+ Add performer" and "Remove" need JS and were not tested in a browser.

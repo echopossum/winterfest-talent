@@ -165,3 +165,12 @@ export const performers = pgTable(
 	},
 	(table) => [primaryKey({ columns: [table.actId, table.position] })]
 );
+
+/** A criterion Acts are judged on. Listed by `position`; a Bonus Category may be left unscored. */
+export const category = pgTable('category', {
+	id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+	name: text('name').notNull(),
+	maximum: integer('maximum').notNull(),
+	bonus: boolean('bonus').default(false).notNull(),
+	position: integer('position').notNull()
+});

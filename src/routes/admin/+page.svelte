@@ -6,6 +6,8 @@
 
 <h1>Admin</h1>
 <ul>
+	<li><a href="/admin/categories">Categories</a></li>
 	<li><a href="/admin/settings">Settings</a>: turn Registration Open on and off</li>
 </ul>
-<p>Acts, Users, Categories, and Results will live here.</p>
+
+<p>Acts, Users, and Results will live here.</p>
