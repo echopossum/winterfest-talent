@@ -70,6 +70,7 @@ export {
 	type AudioListEntry
 } from './audio-downloads.ts';
 export {
+	listJudgingPanel,
 	listScorableActs,
 	listScoringCategories,
 	submitScorecard,
