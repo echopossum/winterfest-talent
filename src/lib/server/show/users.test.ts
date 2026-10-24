@@ -1,0 +1,137 @@
+import { eq } from 'drizzle-orm';
+import { describe, expect, it } from 'vitest';
+import { acts, user } from '#lib/server/db/schema.ts';
+import {
+	listUsers,
+	registerAct,
+	setRegistrationOpen,
+	setUserRole
+} from '#lib/server/show/index.ts';
+import { db } from '../../../test/db.ts';
+import {
+	actDetails,
+	aJudge,
+	aStaffMember,
+	aUserWithNoRole,
+	anAdmin,
+	anAnonymousVisitor
+} from '../../../test/factories.ts';
+
+async function roleOf(userId: string) {
+	const [row] = await db.select({ role: user.role }).from(user).where(eq(user.id, userId));
+	return row.role;
+}
+
+async function aLeadPerformer() {
+	const admin = await anAdmin();
+	await setRegistrationOpen(admin, db, true);
+	const owner = await aUserWithNoRole();
+	const act = await registerAct(owner, db, actDetails());
+	return { owner, act };
+}
+
+describe('Users and roles', () => {
+	it('lists every account with name, email, role and whether it owns an active Act', async () => {
+		const admin = await anAdmin();
+		const { owner } = await aLeadPerformer();
+		const plain = await aUserWithNoRole();
+
+		const users = await listUsers(admin, db);
+
+		const byId = new Map(users.map((u) => [u.id, u]));
+		expect(byId.get(owner.userId)).toMatchObject({ role: null, hasActiveAct: true });
+		expect(byId.get(plain.userId)).toMatchObject({ role: null, hasActiveAct: false });
+		expect(byId.get(admin.userId)).toMatchObject({ role: 'admin', hasActiveAct: false });
+		expect(byId.get(plain.userId)).toHaveProperty('name');
+		expect(byId.get(plain.userId)).toHaveProperty('email');
+	});
+
+	it('is visible only to Admins', async () => {
+		for (const actor of [anAnonymousVisitor(), await aStaffMember(), await aJudge()]) {
+			await expect(listUsers(actor, db)).rejects.toMatchObject({ code: 'not_permitted' });
+		}
+	});
+
+	it('lets an Admin give Staff, Judge, or Admin, and remove a role', async () => {
+		const admin = await anAdmin();
+		const target = await aUserWithNoRole();
+
+		for (const role of ['staff', 'judge', 'admin', null] as const) {
+			const result = await setUserRole(admin, db, { userId: target.userId, role });
+			expect(result).toEqual({ status: 'changed' });
+			expect(await roleOf(target.userId)).toBe(role);
+		}
+	});
+
+	it('refuses anyone but an Admin', async () => {
+		const target = await aUserWithNoRole();
+		for (const actor of [
+			anAnonymousVisitor(),
+			await aUserWithNoRole(),
+			await aStaffMember(),
+			await aJudge()
+		]) {
+			await expect(
+				setUserRole(actor, db, { userId: target.userId, role: 'admin' })
+			).rejects.toMatchObject({ code: 'not_permitted' });
+		}
+		expect(await roleOf(target.userId)).toBeNull();
+	});
+
+	it('warns before giving a role to an account that owns an active Act, and honors an override', async () => {
+		const admin = await anAdmin();
+		const { owner } = await aLeadPerformer();
+
+		const result = await setUserRole(admin, db, { userId: owner.userId, role: 'judge' });
+		expect(result.status).toBe('warning');
+		expect(await roleOf(owner.userId)).toBeNull();
+
+		const confirmed = await setUserRole(admin, db, {
+			userId: owner.userId,
+			role: 'judge',
+			confirm: true
+		});
+		expect(confirmed).toEqual({ status: 'changed' });
+		expect(await roleOf(owner.userId)).toBe('judge');
+	});
+
+	it('does not warn when the Act is Withdrawn or when removing a role', async () => {
+		const admin = await anAdmin();
+		const { owner, act } = await aLeadPerformer();
+		await db.update(acts).set({ status: 'withdrawn' }).where(eq(acts.id, act.id));
+
+		expect(await setUserRole(admin, db, { userId: owner.userId, role: 'staff' })).toEqual({
+			status: 'changed'
+		});
+
+		const second = await aUserWithNoRole();
+		await registerAct(second, db, actDetails());
+		await setUserRole(admin, db, { userId: second.userId, role: 'staff', confirm: true });
+		expect(await setUserRole(admin, db, { userId: second.userId, role: null })).toEqual({
+			status: 'changed'
+		});
+	});
+
+	it('rejects removing the Admin role from the last Admin', async () => {
+		const only = await anAdmin();
+
+		for (const role of [null, 'staff', 'judge'] as const) {
+			await expect(setUserRole(only, db, { userId: only.userId, role })).rejects.toMatchObject({
+				code: 'last_admin'
+			});
+		}
+		expect(await roleOf(only.userId)).toBe('admin');
+
+		const another = await anAdmin();
+		await setUserRole(only, db, { userId: only.userId, role: null });
+		expect(await roleOf(only.userId)).toBeNull();
+		expect(await roleOf(another.userId)).toBe('admin');
+	});
+
+	it('reports a missing account as a validation failure', async () => {
+		const admin = await anAdmin();
+		await expect(setUserRole(admin, db, { userId: 'nobody', role: 'staff' })).rejects.toMatchObject(
+			{ code: 'validation_failure' }
+		);
+	});
+});
