@@ -1,14 +1,16 @@
-import { and, asc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { asc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { acts, performers } from '../db/schema.ts';
-import { DomainError } from './errors.ts';
 
 export type Act = typeof acts.$inferSelect & {
 	performers: { firstName: string; lastName: string }[];
 };
 
 /** Attaches each Act's Performers, in the order they were entered. */
-export async function withPerformers(db: Db, rows: (typeof acts.$inferSelect)[]): Promise<Act[]> {
+export async function withPerformers(
+	db: Pick<Db, 'select'>,
+	rows: (typeof acts.$inferSelect)[]
+): Promise<Act[]> {
 	if (rows.length === 0) return [];
 	const people = await db
 		.select()
@@ -66,25 +68,4 @@ export function actSearchMatches(query: string): SQL[] {
 					${performers.firstName} ilike ${contains} or ${performers.lastName} ilike ${contains}))`
 			) as SQL;
 		});
-}
-
-/**
- * Moves an Act out of the `from` status, applying `set`, and returns it. Fails with
- * `invalid_act_state` (and `message`) when the Act is missing or not in that status.
- */
-export async function transitionAct(
-	db: Db,
-	actId: string,
-	from: (typeof acts.$inferSelect)['status'],
-	set: Partial<typeof acts.$inferInsert>,
-	message: string
-): Promise<Act> {
-	const [act] = await db
-		.update(acts)
-		.set(set)
-		.where(and(eq(acts.id, actId), eq(acts.status, from)))
-		.returning();
-	if (!act) throw new DomainError('invalid_act_state', message);
-
-	return (await withPerformers(db, [act]))[0];
 }
