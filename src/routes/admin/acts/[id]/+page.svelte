@@ -106,7 +106,17 @@
 				<p class="issue" role="alert">{issue.message}</p>
 			{/each}
 			<input {...adminRestore.fields.actId.as('hidden', act.id)} />
-			<p>Restoring returns this Act to Registered with Stage Number #{act.stageNumber}.</p>
+			{#if act.performedAt}
+				<p>
+					This Act had Performed. Restoring returns it to Performed with its Scorecards and Stage
+					Number #{act.stageNumber}.
+				</p>
+			{:else}
+				<p>
+					Restoring returns this Act to Registered with Stage Number #{act.stageNumber}. It will
+					need to check in again.
+				</p>
+			{/if}
 			<button disabled={!!adminRestore.pending}>Restore Act</button>
 		</form>
 	{:else}

@@ -174,6 +174,47 @@ describe('moveAct', () => {
 		});
 	});
 
+	it('restores a once-Performed Act to Performed, keeping its times', async () => {
+		const admin = await anAdmin();
+		const { act } = await anActInState('performed');
+		const withdrawn = await moveAct(admin, db, act.id, 'withdraw');
+
+		const restored = await moveAct(admin, db, act.id, 'restore');
+
+		expect(restored).toMatchObject({
+			status: 'performed',
+			stageNumber: act.stageNumber,
+			withdrawnAt: null,
+			checkedInAt: withdrawn.checkedInAt,
+			queuedAt: withdrawn.queuedAt,
+			performedAt: withdrawn.performedAt
+		});
+		expect(restored.performedAt).not.toBeNull();
+	});
+
+	it('refuses to restore a once-Performed Act when the account has another active Act', async () => {
+		const admin = await anAdmin();
+		const owner = await aUserWithNoRole();
+		const { act } = await anActInState('performed', { owner });
+		await moveAct(admin, db, act.id, 'withdraw');
+		await anActInState('registered', { owner });
+
+		await expect(moveAct(admin, db, act.id, 'restore')).rejects.toMatchObject({
+			code: 'already_has_act'
+		});
+	});
+
+	it('keeps a restored once-Checked-In Act out of the Running Order', async () => {
+		const admin = await anAdmin();
+		const { act } = await anActInState('checked_in');
+		await moveAct(admin, db, act.id, 'withdraw');
+
+		const restored = await moveAct(admin, db, act.id, 'restore');
+
+		expect(restored.status).toBe('registered');
+		expect((await listRunningOrder(admin, db)).map((e) => e.id)).not.toContain(act.id);
+	});
+
 	it('refuses to restore an Act when the account has another active Act', async () => {
 		const admin = await anAdmin();
 		const owner = await aUserWithNoRole();

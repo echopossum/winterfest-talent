@@ -87,13 +87,21 @@ describe('the Act transition table', () => {
 		expect(planMove('withdraw', 'withdrawn', now)).toEqual({});
 	});
 
-	it('restores to Registered clearing every timestamp', () => {
-		expect(planMove('restore', 'withdrawn', now)).toEqual({
+	it('restores a never-Performed Act to Registered clearing every timestamp', () => {
+		expect(planMove('restore', 'withdrawn', now, null)).toEqual({
 			status: 'registered',
 			withdrawnAt: null,
 			checkedInAt: null,
 			queuedAt: null,
 			performedAt: null
+		});
+	});
+
+	it('restores a once-Performed Act to Performed, keeping its times and clearing the withdrawn time', () => {
+		const performedAt = new Date('2026-11-01T17:00:00Z');
+		expect(planMove('restore', 'withdrawn', now, performedAt)).toEqual({
+			status: 'performed',
+			withdrawnAt: null
 		});
 	});
 });
