@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto';
+import { hashPassword } from 'better-auth/crypto';
 import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { acts, user } from '../db/schema.ts';
+import { account, acts, session, user } from '../db/schema.ts';
 import type { Actor, Role } from './actor.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
@@ -90,5 +92,136 @@ export async function setUserRole(
 
 		await tx.update(user).set({ role: input.role }).where(eq(user.id, input.userId));
 		return { status: 'changed' } as const;
+	});
+}
+
+const minPasswordLength = 8;
+
+function assertValidPassword(password: string) {
+	if (password.length < minPasswordLength) {
+		throw new DomainError(
+			'validation_failure',
+			`A temporary password needs at least ${minPasswordLength} characters.`
+		);
+	}
+}
+
+export type CreateAccountInput = {
+	name: string;
+	email: string;
+	password: string;
+	role?: Role | null;
+};
+
+/**
+ * Creates an email-and-password account with a temporary password the Admin hands over.
+ * Admin only. Writes the same rows Better Auth sign-up does, without exposing any HTTP endpoint.
+ */
+export async function createAccount(
+	actor: Actor,
+	db: Db,
+	input: CreateAccountInput
+): Promise<{ id: string }> {
+	assertCanEnter(actor, 'admin');
+
+	const name = input.name.trim();
+	const email = input.email.trim().toLowerCase();
+	if (!name) throw new DomainError('validation_failure', 'Enter a name.');
+	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+		throw new DomainError('validation_failure', 'Enter a valid email address.');
+	}
+	assertValidPassword(input.password);
+
+	const passwordHash = await hashPassword(input.password);
+	const id = randomUUID();
+
+	return db.transaction(async (tx) => {
+		const [existing] = await tx.select({ id: user.id }).from(user).where(eq(user.email, email));
+		if (existing) {
+			throw new DomainError('validation_failure', 'An account with that email already exists.');
+		}
+
+		await tx.insert(user).values({ id, name, email, role: input.role ?? null });
+		await tx.insert(account).values({
+			id: randomUUID(),
+			accountId: id,
+			providerId: 'credential',
+			userId: id,
+			password: passwordHash
+		});
+		return { id };
+	});
+}
+
+/** Sets a temporary password on an account, replacing the old one. Admin only. */
+export async function resetPassword(
+	actor: Actor,
+	db: Db,
+	input: { userId: string; password: string }
+): Promise<void> {
+	assertCanEnter(actor, 'admin');
+	assertValidPassword(input.password);
+
+	const passwordHash = await hashPassword(input.password);
+
+	await db.transaction(async (tx) => {
+		const [target] = await tx.select({ id: user.id }).from(user).where(eq(user.id, input.userId));
+		if (!target) throw new DomainError('validation_failure', 'That account does not exist.');
+
+		const updated = await tx
+			.update(account)
+			.set({ password: passwordHash })
+			.where(and(eq(account.userId, input.userId), eq(account.providerId, 'credential')))
+			.returning({ id: account.id });
+		if (updated.length === 0) {
+			await tx.insert(account).values({
+				id: randomUUID(),
+				accountId: input.userId,
+				providerId: 'credential',
+				userId: input.userId,
+				password: passwordHash
+			});
+		}
+		// Signs the user out everywhere so the old credentials stop working.
+		await tx.delete(session).where(eq(session.userId, input.userId));
+	});
+}
+
+/**
+ * Deletes an account. Admin only. Any Act it owns is withdrawn and detached (kept, so its Stage Number
+ * stays reserved). The last Admin cannot be deleted.
+ */
+export async function deleteAccount(
+	actor: Actor,
+	db: Db,
+	input: { userId: string }
+): Promise<void> {
+	assertCanEnter(actor, 'admin');
+
+	await db.transaction(async (tx) => {
+		// Lock every Admin row so concurrent deletions can not both pass the last-Admin check.
+		const admins = await tx
+			.select({ id: user.id })
+			.from(user)
+			.where(eq(user.role, 'admin'))
+			.for('update');
+
+		const [target] = await tx
+			.select({ role: user.role })
+			.from(user)
+			.where(eq(user.id, input.userId))
+			.for('update');
+		if (!target) throw new DomainError('validation_failure', 'That account does not exist.');
+		if (target.role === 'admin' && admins.length <= 1) throw new DomainError('last_admin');
+
+		await tx
+			.update(acts)
+			.set({
+				status: 'withdrawn',
+				withdrawnAt: sql`coalesce(${acts.withdrawnAt}, now())`,
+				ownerId: null
+			})
+			.where(eq(acts.ownerId, input.userId));
+		await tx.delete(user).where(eq(user.id, input.userId));
 	});
 }

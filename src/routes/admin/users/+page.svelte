@@ -1,6 +1,12 @@
 <script lang="ts">
 	import { enterArea } from '#lib/remote/account.remote.ts';
-	import { getUsers, setUserRole } from '#lib/remote/users.remote.ts';
+	import {
+		createAccount,
+		deleteAccount,
+		getUsers,
+		resetPassword,
+		setUserRole
+	} from '#lib/remote/users.remote.ts';
 
 	await enterArea('admin');
 
@@ -31,6 +37,62 @@
 		}
 		await getUsers().refresh();
 	}
+
+	function messageOf(e: unknown) {
+		return (e as { body?: { message?: string } })?.body?.message ?? 'That didn’t work.';
+	}
+
+	let notice = $state<string | null>(null);
+	let newName = $state('');
+	let newEmail = $state('');
+	let newPassword = $state('');
+	let newRole = $state('');
+
+	async function create(event: SubmitEvent) {
+		event.preventDefault();
+		failure = null;
+		notice = null;
+		try {
+			await createAccount({
+				name: newName,
+				email: newEmail,
+				password: newPassword,
+				role: newRole === '' ? null : (newRole as 'staff' | 'judge' | 'admin')
+			});
+			notice = `Created ${newEmail}. Give them the temporary password.`;
+			newName = newEmail = newPassword = newRole = '';
+		} catch (e) {
+			failure = messageOf(e);
+		}
+	}
+
+	async function reset(userId: string, name: string) {
+		failure = null;
+		notice = null;
+		const password = prompt(`Temporary password for ${name} (at least 8 characters):`);
+		if (!password) return;
+		try {
+			await resetPassword({ userId, password });
+			notice = `Password reset for ${name}. Give them the temporary password.`;
+		} catch (e) {
+			failure = messageOf(e);
+		}
+	}
+
+	async function remove(userId: string, name: string, hasActiveAct: boolean) {
+		failure = null;
+		notice = null;
+		const consequence = hasActiveAct
+			? ' Their Act will be withdrawn (its Stage Number stays reserved).'
+			: '';
+		if (!confirm(`Delete ${name}'s account?${consequence}`)) return;
+		try {
+			await deleteAccount({ userId });
+			notice = `Deleted ${name}.`;
+		} catch (e) {
+			failure = messageOf(e);
+		}
+	}
 </script>
 
 <p><a href="/admin">← Admin</a></p>
@@ -39,6 +101,29 @@
 {#if failure}
 	<p class="issue" role="alert">{failure}</p>
 {/if}
+
+{#if notice}
+	<p role="status">{notice}</p>
+{/if}
+
+<form onsubmit={create}>
+	<h2>Create an account</h2>
+	<label>Name <input bind:value={newName} required /></label>
+	<label>Email <input type="email" bind:value={newEmail} required /></label>
+	<label>
+		Temporary password
+		<input type="text" bind:value={newPassword} minlength="8" required autocomplete="off" />
+	</label>
+	<label>
+		Role
+		<select bind:value={newRole}>
+			{#each roles as r (r.value)}
+				<option value={r.value}>{r.label}</option>
+			{/each}
+		</select>
+	</label>
+	<button class="primary" type="submit">Create account</button>
+</form>
 
 {#if warning}
 	{@const pending = warning}
@@ -56,7 +141,7 @@
 
 <table>
 	<thead>
-		<tr><th>Name</th><th>Email</th><th>Role</th><th>Active Act</th></tr>
+		<tr><th>Name</th><th>Email</th><th>Role</th><th>Active Act</th><th>Actions</th></tr>
 	</thead>
 	<tbody>
 		{#each users as u (u.id)}
@@ -75,6 +160,10 @@
 					</select>
 				</td>
 				<td>{u.hasActiveAct ? 'Yes' : 'No'}</td>
+				<td>
+					<button onclick={() => reset(u.id, u.name)}>Reset password</button>
+					<button onclick={() => remove(u.id, u.name, u.hasActiveAct)}>Delete</button>
+				</td>
 			</tr>
 		{/each}
 	</tbody>
