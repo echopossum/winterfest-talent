@@ -3,6 +3,7 @@ import { isUniqueViolation, type Db } from '../db/client.ts';
 import { acts, category, scorecards, scorecardScores, user } from '../db/schema.ts';
 import { requireUser, type Actor } from './actor.ts';
 import { runningOrder, withPerformers, type Act } from './act-queries.ts';
+import { lockActLifecycle } from './act-lifecycle.ts';
 import { assertCanEnter, canEnter } from './areas.ts';
 import { lockCategories, type Category } from './categories.ts';
 import { scorecardTotal } from './scorecard-queries.ts';
@@ -113,6 +114,9 @@ export async function submitScorecard(
 	try {
 		let rows: { categoryId: number; score: number }[] = [];
 		const id = await db.transaction(async (tx) => {
+			// Lock order: lifecycle first, then Categories (see lockActLifecycle). The lifecycle lock
+			// keeps the Act from being moved between the state check below and the insert.
+			await lockActLifecycle(tx);
 			// The first Scorecard locks the Categories, so no Category change may run beside it.
 			await lockCategories(tx, 'score');
 			const [target] = await tx.select().from(acts).where(eq(acts.id, actId));
