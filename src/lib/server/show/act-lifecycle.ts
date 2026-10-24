@@ -48,7 +48,7 @@ export async function moveAct(
 				allowed === 'owner-or-admin'
 					? await loadChangeableAct(actor, tx, actId)
 					: (await tx.select().from(acts).where(eq(acts.id, actId)))[0];
-			const change = act && planMove(move, act.status, now);
+			const change = act && planMove(move, act.status, now, act.performedAt);
 			if (!act || !change) throw new DomainError('invalid_act_state', message);
 
 			if (Object.keys(change).length === 0) return (await withPerformers(tx, [act]))[0];

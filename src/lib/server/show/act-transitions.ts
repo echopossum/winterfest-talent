@@ -33,7 +33,7 @@ type Transition = {
 	/** The `invalid_act_state` message when the Act is not in a `from` state. */
 	message: string;
 	/** What the move writes. Timestamps it does not mention are kept. */
-	change: (now: Date) => MoveChange;
+	change: (now: Date, performedAt: Date | null) => MoveChange;
 	/** States in which the move succeeds without changing anything. */
 	noopFrom?: readonly ActStatus[];
 };
@@ -80,20 +80,30 @@ export const transitions: Record<ActMove, Transition> = {
 		from: ['withdrawn'],
 		actor: 'admin',
 		message: 'This Act is not Withdrawn.',
-		change: () => ({
-			status: 'registered',
-			withdrawnAt: null,
-			checkedInAt: null,
-			queuedAt: null,
-			performedAt: null
-		})
+		// An Act that Performed returns to Performed with every time kept; any other goes back
+		// through check-in rather than jumping into a Running Order that has moved on.
+		change: (_now, performedAt) =>
+			performedAt
+				? { status: 'performed', withdrawnAt: null }
+				: {
+						status: 'registered',
+						withdrawnAt: null,
+						checkedInAt: null,
+						queuedAt: null,
+						performedAt: null
+					}
 	}
 };
 
 /** What `move` writes to an Act in `status`: null when the move is not allowed there, `{}` for a no-op. */
-export function planMove(move: ActMove, status: ActStatus, now: Date): MoveChange | null {
+export function planMove(
+	move: ActMove,
+	status: ActStatus,
+	now: Date,
+	performedAt: Date | null = null
+): MoveChange | null {
 	const transition = transitions[move];
 	if (transition.noopFrom?.includes(status)) return {};
 	if (!transition.from.includes(status)) return null;
-	return transition.change(now);
+	return transition.change(now, performedAt);
 }
