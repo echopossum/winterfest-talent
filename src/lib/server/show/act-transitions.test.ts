@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { actMoves, actStatuses, planMove, transitions } from './act-transitions.ts';
+import {
+	actMoves,
+	actStatuses,
+	planMove,
+	scorecardRefusal,
+	transitions
+} from './act-transitions.ts';
 
 const now = new Date('2026-11-01T18:00:00Z');
 
@@ -89,5 +95,42 @@ describe('the Act transition table', () => {
 			queuedAt: null,
 			performedAt: null
 		});
+	});
+});
+
+describe('the Scorecard guards', () => {
+	const unscored = { hasScorecards: false, onStageActScored: false };
+	const scored = { hasScorecards: true, onStageActScored: false };
+
+	it('refuses undo check-in and Send to Back for a scored Act', () => {
+		expect(scorecardRefusal('undoCheckIn', 'checked_in', scored)).toMatch(/already been scored/);
+		expect(scorecardRefusal('sendToBack', 'checked_in', scored)).toMatch(/already been scored/);
+	});
+
+	it('refuses withdrawing a scored Act that has not Performed, telling the Admin the fix', () => {
+		expect(scorecardRefusal('withdraw', 'checked_in', scored)).toMatch(/Performed first/);
+		expect(scorecardRefusal('withdraw', 'performed', scored)).toBeNull();
+	});
+
+	it('refuses undo Performed while the On Stage Act is scored', () => {
+		const stageScored = { hasScorecards: true, onStageActScored: true };
+		expect(scorecardRefusal('undoPerformed', 'performed', stageScored)).toMatch(
+			/mark the On Stage Act Performed first/
+		);
+		expect(scorecardRefusal('undoPerformed', 'performed', scored)).toBeNull();
+	});
+
+	it('allows every move when nothing is scored', () => {
+		for (const move of actMoves) {
+			for (const status of actStatuses) {
+				expect(scorecardRefusal(move, status, unscored), `${move} from ${status}`).toBeNull();
+			}
+		}
+	});
+
+	it('leaves the other moves alone for a scored Act', () => {
+		for (const move of ['checkIn', 'markPerformed', 'restore'] as const) {
+			expect(scorecardRefusal(move, 'checked_in', scored)).toBeNull();
+		}
 	});
 });

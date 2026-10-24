@@ -97,3 +97,39 @@ export function planMove(move: ActMove, status: ActStatus, now: Date): MoveChang
 	if (!transition.from.includes(status)) return null;
 	return transition.change(now);
 }
+
+/** What the Scorecard guards need to know about the Act and the show. */
+export type ScorecardFacts = {
+	/** The Act being moved has any Scorecard. */
+	hasScorecards: boolean;
+	/** The current On Stage Act (not the Act being moved) has any Scorecard. */
+	onStageActScored: boolean;
+};
+
+/**
+ * The invariant "an Act with Scorecards is always On Stage, Performed, or Withdrawn": the reason a
+ * move is refused because it would strand a Scorecard, or null when it would not.
+ */
+export function scorecardRefusal(
+	move: ActMove,
+	status: ActStatus,
+	{ hasScorecards, onStageActScored }: ScorecardFacts
+): string | null {
+	switch (move) {
+		case 'undoCheckIn':
+		case 'sendToBack':
+			return hasScorecards
+				? 'This Act has already been scored, so it must stay in the Running Order.'
+				: null;
+		case 'undoPerformed':
+			return onStageActScored
+				? 'The On Stage Act has been scored; mark the On Stage Act Performed first.'
+				: null;
+		case 'withdraw':
+			return hasScorecards && status !== 'performed' && status !== 'withdrawn'
+				? 'This Act has been scored; mark it Performed first.'
+				: null;
+		default:
+			return null;
+	}
+}

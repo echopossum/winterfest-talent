@@ -1,10 +1,16 @@
 import { and, eq, ne, notInArray, sql } from 'drizzle-orm';
 import type { Db, Tx } from '../db/client.ts';
-import { acts } from '../db/schema.ts';
+import { acts, scorecards } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
-import { withPerformers, type Act } from './act-queries.ts';
+import { runningOrder, withPerformers, type Act } from './act-queries.ts';
 import { loadChangeableAct, isSecondActiveAct, requireMyActId } from './acts.ts';
-import { planMove, transitions, type ActMove } from './act-transitions.ts';
+import {
+	planMove,
+	scorecardRefusal,
+	transitions,
+	type ActMove,
+	type ScorecardFacts
+} from './act-transitions.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
 
@@ -51,6 +57,13 @@ export async function moveAct(
 			const change = act && planMove(move, act.status, now);
 			if (!act || !change) throw new DomainError('invalid_act_state', message);
 
+			const refusal = scorecardRefusal(
+				move,
+				act.status,
+				await loadScorecardFacts(tx, move, act.id)
+			);
+			if (refusal) throw new DomainError('invalid_act_state', refusal);
+
 			if (Object.keys(change).length === 0) return (await withPerformers(tx, [act]))[0];
 
 			const [moved] = await tx.update(acts).set(change).where(eq(acts.id, actId)).returning();
@@ -65,6 +78,31 @@ export async function moveAct(
 		}
 		throw e;
 	}
+}
+
+const hasScorecard = async (tx: Tx, actId: string) =>
+	(
+		await tx
+			.select({ id: scorecards.id })
+			.from(scorecards)
+			.where(eq(scorecards.actId, actId))
+			.limit(1)
+	).length > 0;
+
+/** The Scorecard facts the guards for `move` need, read under the lifecycle lock. */
+async function loadScorecardFacts(tx: Tx, move: ActMove, actId: string): Promise<ScorecardFacts> {
+	const guarded = ['undoCheckIn', 'sendToBack', 'withdraw'].includes(move);
+	let onStageActScored = false;
+	if (move === 'undoPerformed') {
+		const [onStage] = await tx
+			.select({ id: acts.id })
+			.from(acts)
+			.where(runningOrder.where)
+			.orderBy(...runningOrder.orderBy)
+			.limit(1);
+		onStageActScored = !!onStage && onStage.id !== actId && (await hasScorecard(tx, onStage.id));
+	}
+	return { hasScorecards: guarded && (await hasScorecard(tx, actId)), onStageActScored };
 }
 
 /** Marks an Act Withdrawn, keeping its Stage Number reserved. Withdrawing a Withdrawn Act changes nothing. */

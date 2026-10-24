@@ -1,11 +1,16 @@
+import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+	createCategory,
+	getResults,
 	listRunningOrder,
 	moveAct,
 	setRegistrationOpen,
+	submitScorecard,
 	type ActMove,
 	type Actor
 } from '#lib/server/show/index.ts';
+import { scorecards } from '#lib/server/db/schema.ts';
 import { db } from '../../../test/db.ts';
 import {
 	aJudge,
@@ -192,5 +197,82 @@ describe('moveAct', () => {
 
 		const order = await listRunningOrder(staff, db);
 		expect(order.map((e) => e.id)).toEqual([first.id, second.id]);
+	});
+});
+
+describe('moveAct with Scorecards', () => {
+	async function scored(status: 'checked_in' | 'performed', at?: Date) {
+		const made = await anActInState(status, { at });
+		const { id: categoryId } = await createCategory(await anAdmin(), db, {
+			name: `Category ${crypto.randomUUID()}`,
+			maximum: 10,
+			bonus: false
+		});
+		await submitScorecard(await aJudge(), db, {
+			actId: made.act.id,
+			scores: [{ categoryId, score: 5 }]
+		});
+		return made.act;
+	}
+	const scorecardCount = async (actId: string) =>
+		(await db.select().from(scorecards).where(eq(scorecards.actId, actId))).length;
+
+	for (const move of ['undoCheckIn', 'sendToBack'] as const) {
+		it(`refuses ${move} for a scored Act and allows it when unscored`, async () => {
+			const staff = await aStaffMember();
+			const act = await scored('checked_in');
+			await expect(moveAct(staff, db, act.id, move)).rejects.toMatchObject({
+				code: 'invalid_act_state',
+				message: expect.stringMatching(/already been scored/)
+			});
+			expect(
+				(await moveAct(staff, db, (await anActInState('checked_in')).act.id, move)).id
+			).toBeTruthy();
+			expect(await scorecardCount(act.id)).toBe(1);
+		});
+	}
+
+	it('refuses undo Performed while the On Stage Act is scored, and allows it otherwise', async () => {
+		const staff = await aStaffMember();
+		const performed = (await anActInState('performed')).act;
+		const onStage = await scored('checked_in', new Date('2026-11-01T10:00:00Z'));
+		await expect(moveAct(staff, db, performed.id, 'undoPerformed')).rejects.toMatchObject({
+			code: 'invalid_act_state',
+			message: expect.stringMatching(/mark the On Stage Act Performed first/)
+		});
+
+		await moveAct(staff, db, onStage.id, 'markPerformed');
+		expect((await moveAct(staff, db, performed.id, 'undoPerformed')).status).toBe('checked_in');
+	});
+
+	it('allows undo Performed when the On Stage Act is not scored', async () => {
+		const staff = await aStaffMember();
+		const performed = (await anActInState('performed')).act;
+		await anActInState('checked_in');
+		expect((await moveAct(staff, db, performed.id, 'undoPerformed')).status).toBe('checked_in');
+	});
+
+	it('refuses withdrawing a scored Act that has not Performed', async () => {
+		const admin = await anAdmin();
+		const act = await scored('checked_in');
+		await expect(moveAct(admin, db, act.id, 'withdraw')).rejects.toMatchObject({
+			code: 'invalid_act_state',
+			message: expect.stringMatching(/Performed first/)
+		});
+		expect(
+			(await moveAct(admin, db, (await anActInState('checked_in')).act.id, 'withdraw')).status
+		).toBe('withdrawn');
+	});
+
+	it('withdraws a scored Performed Act out of Results, keeping its Scorecards', async () => {
+		const admin = await anAdmin();
+		const act = await scored('performed');
+		const ids = async () => (await getResults(admin, db)).rows.map((r) => r.id);
+		expect(await ids()).toContain(act.id);
+
+		await moveAct(admin, db, act.id, 'withdraw');
+
+		expect(await ids()).not.toContain(act.id);
+		expect(await scorecardCount(act.id)).toBe(1);
 	});
 });
