@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import ActScorecards from '#lib/components/ActScorecards.svelte';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import {
 		adminRemoveAudio,
@@ -123,6 +124,8 @@
 		</details>
 	{/if}
 
-	<!-- Scorecards section (ticket 15) goes here. -->
-	<section id="scorecards"></section>
+	<section id="scorecards">
+		<h2>Scorecards</h2>
+		<ActScorecards actId={act.id} />
+	</section>
 {/if}

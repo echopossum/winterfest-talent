@@ -144,7 +144,7 @@ export async function submitScorecard(
  * One whole-number score from 0 to its maximum for every Category: required Categories must be
  * scored, a blank Bonus Category is 0, and nothing may be scored that isn't a Category.
  */
-function completeScores(
+export function completeScores(
 	categories: (typeof category.$inferSelect)[],
 	scores: ScoreInput[]
 ): { categoryId: number; score: number }[] {
