@@ -11,6 +11,7 @@
 		council: string;
 		description: string | null;
 		performers: { firstName: string; lastName: string }[];
+		audioFilename?: string | null;
 	};
 
 	// Registering and editing share the form: same fields, same validation.
@@ -37,7 +38,8 @@
 		unitNumber,
 		council,
 		description,
-		performers
+		performers,
+		audio
 	} = $derived(remote.fields);
 
 	// Prefill once, when editing.
@@ -78,7 +80,7 @@
 	{/each}
 {/snippet}
 
-<form {...remote}>
+<form {...remote} enctype="multipart/form-data">
 	{#each remote.fields.issues() ?? [] as issue (issue.message)}
 		<p class="issue" role="alert">{issue.message}</p>
 	{/each}
@@ -181,6 +183,16 @@
 		<span class="hint">Tell us about your Act. This may be read aloud when you're introduced.</span>
 		<textarea {...description.as('text')} rows="4"></textarea>
 		{@render fieldIssues(description.issues())}
+	</label>
+
+	<label>
+		Audio Track (optional)
+		<span class="hint">
+			Music for your Act: mp3, m4a/aac, wav, ogg, or flac, up to 100 MB.
+			{#if initial?.audioFilename}Choosing a file replaces {initial.audioFilename}.{/if}
+		</span>
+		<input {...audio.as('file')} accept=".mp3,.m4a,.aac,.wav,.ogg,.flac,audio/*" />
+		{@render fieldIssues(audio.issues())}
 	</label>
 
 	<button class="primary" disabled={!!remote.pending}>{submitLabel}</button>

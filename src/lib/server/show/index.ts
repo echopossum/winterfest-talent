@@ -26,6 +26,16 @@ export {
 } from './act-details.ts';
 export { editAct, getMyAct, ownerChangeBlock, registerAct, withdrawAct, type Act } from './acts.ts';
 export {
+	attachAudioTrack,
+	audioUploadSchema,
+	getAudioTrack,
+	maxAudioBytes,
+	removeAudioTrack,
+	requiredAudioUploadSchema,
+	type AudioTrack,
+	type AudioUpload
+} from './audio-track.ts';
+export {
 	checkIn,
 	listRunningOrder,
 	searchCheckIn,
