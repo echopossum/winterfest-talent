@@ -54,11 +54,7 @@ export async function markPerformed(
 }
 
 /** Moves a Checked In Act to the back of the Running Order. */
-export async function sendToBack(
-	actor: Actor,
-	db: Db,
-	{ actId }: { actId: string }
-): Promise<Act> {
+export async function sendToBack(actor: Actor, db: Db, { actId }: { actId: string }): Promise<Act> {
 	assertCanEnter(actor, 'staff');
 
 	const [act] = await db

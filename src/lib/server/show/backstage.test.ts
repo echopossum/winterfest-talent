@@ -41,8 +41,7 @@ async function queued(staff: Actor, count: number) {
 	return created;
 }
 
-const order = async (actor: Actor) =>
-	(await listRunningOrder(actor, db)).map((e) => e.stageNumber);
+const order = async (actor: Actor) => (await listRunningOrder(actor, db)).map((e) => e.stageNumber);
 
 const stageNumbers = (list: { stageNumber: number }[]) => list.map((a) => a.stageNumber);
 
@@ -71,9 +70,7 @@ describe('the Backstage view', () => {
 
 		const view = await getBackstage(staff, db);
 
-		expect(stageNumbers(view.recentlyPerformed)).toEqual(
-			stageNumbers(created.slice(2).reverse())
-		);
+		expect(stageNumbers(view.recentlyPerformed)).toEqual(stageNumbers(created.slice(2).reverse()));
 	});
 });
 
