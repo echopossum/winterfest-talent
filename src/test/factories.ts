@@ -53,10 +53,10 @@ export function actDetails(overrides: Partial<ActDetailsInput> = {}): ActDetails
  */
 export async function anActInState(
 	status: 'registered' | 'checked_in' | 'performed' | 'withdrawn',
-	options: { owner?: UserActor } = {}
+	options: { owner?: UserActor; at?: Date } = {}
 ) {
 	const owner = options.owner ?? (await aUserWithNoRole());
-	const now = new Date();
+	const now = options.at ?? new Date();
 	const [act] = await db
 		.insert(acts)
 		.values({
@@ -70,6 +70,7 @@ export async function anActInState(
 			council: 'Golden Empire',
 			status,
 			checkedInAt: status === 'checked_in' || status === 'performed' ? now : null,
+			queuedAt: status === 'checked_in' ? now : null,
 			performedAt: status === 'performed' ? now : null,
 			withdrawnAt: status === 'withdrawn' ? now : null
 		})

@@ -174,3 +174,40 @@ export const category = pgTable('category', {
 	bonus: boolean('bonus').default(false).notNull(),
 	position: integer('position').notNull()
 });
+
+/** One Judge's scores for one Act. A Judge has at most one per Act. */
+export const scorecards = pgTable(
+	'scorecards',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		actId: uuid('act_id')
+			.notNull()
+			.references(() => acts.id, { onDelete: 'cascade' }),
+		// The Judge the Scorecard belongs to.
+		judgeId: text('judge_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		// Who typed it in: the Judge, or an Admin Scoring on Behalf.
+		enteredById: text('entered_by_id')
+			.notNull()
+			.references(() => user.id, { onDelete: 'cascade' }),
+		createdAt: timestamp('created_at').defaultNow().notNull(),
+		lastEditedById: text('last_edited_by_id').references(() => user.id, { onDelete: 'set null' }),
+		lastEditedAt: timestamp('last_edited_at')
+	},
+	(table) => [uniqueIndex('scorecards_one_per_judge_per_act').on(table.actId, table.judgeId)]
+);
+
+export const scorecardScores = pgTable(
+	'scorecard_scores',
+	{
+		scorecardId: uuid('scorecard_id')
+			.notNull()
+			.references(() => scorecards.id, { onDelete: 'cascade' }),
+		categoryId: integer('category_id')
+			.notNull()
+			.references(() => category.id, { onDelete: 'restrict' }),
+		score: integer('score').notNull()
+	},
+	(table) => [primaryKey({ columns: [table.scorecardId, table.categoryId] })]
+);

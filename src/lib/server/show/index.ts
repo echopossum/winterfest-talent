@@ -46,3 +46,9 @@ export {
 	type Category,
 	type CategoryDetails
 } from './categories.ts';
+export {
+	listScorableActs,
+	listScoringCategories,
+	submitScorecard,
+	type ScoreInput
+} from './scorecards.ts';

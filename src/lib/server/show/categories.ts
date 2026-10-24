@@ -1,6 +1,6 @@
 import { asc, desc, eq, gt, lt, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { category } from '../db/schema.ts';
+import { category, scorecards } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
@@ -25,7 +25,17 @@ export async function listCategories(
 		.from(category)
 		.orderBy(asc(category.position), asc(category.id));
 
-	return { categories, locked: false };
+	return { categories, locked: await isLocked(db) };
+}
+
+/** Categories Locked: in force once any Scorecard exists. */
+async function isLocked(db: Pick<Db, 'select'>): Promise<boolean> {
+	const [first] = await db.select({ id: scorecards.id }).from(scorecards).limit(1);
+	return first !== undefined;
+}
+
+async function assertUnlocked(db: Pick<Db, 'select'>): Promise<void> {
+	if (await isLocked(db)) throw new DomainError('categories_locked');
 }
 
 /** Adds a Category at the end of the list. */
@@ -36,6 +46,7 @@ export async function createCategory(
 ): Promise<{ id: number }> {
 	assertCanEnter(actor, 'admin');
 	const values = validDetails(details);
+	await assertUnlocked(db);
 
 	const [created] = await db
 		.insert(category)
@@ -55,6 +66,7 @@ export async function updateCategory(
 ): Promise<void> {
 	assertCanEnter(actor, 'admin');
 	const values = validDetails(details);
+	await assertUnlocked(db);
 
 	const updated = await db
 		.update(category)
@@ -73,6 +85,7 @@ export async function moveCategory(
 	assertCanEnter(actor, 'admin');
 
 	await db.transaction(async (tx) => {
+		await assertUnlocked(tx);
 		const [moving] = await tx
 			.select({ id: category.id, position: category.position })
 			.from(category)
@@ -104,6 +117,7 @@ export async function moveCategory(
 /** Removes a Category. The rest keep their order. */
 export async function deleteCategory(actor: Actor, db: Db, { id }: { id: number }): Promise<void> {
 	assertCanEnter(actor, 'admin');
+	await assertUnlocked(db);
 
 	const deleted = await db
 		.delete(category)
