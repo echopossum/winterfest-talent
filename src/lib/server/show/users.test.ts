@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { acts, scorecards, user } from '#lib/server/db/schema.ts';
+import { scorecards, user } from '#lib/server/db/schema.ts';
 import {
 	createCategory,
 	deleteAccount,
@@ -9,7 +9,8 @@ import {
 	registerAct,
 	setRegistrationOpen,
 	setUserRole,
-	submitScorecard
+	submitScorecard,
+	withdrawAct
 } from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
 import {
@@ -103,7 +104,7 @@ describe('Users and roles', () => {
 	it('does not warn when the Act is Withdrawn or when removing a role', async () => {
 		const admin = await anAdmin();
 		const { owner, act } = await aLeadPerformer();
-		await db.update(acts).set({ status: 'withdrawn' }).where(eq(acts.id, act.id));
+		await withdrawAct(owner, db, act.id);
 
 		expect(await setUserRole(admin, db, { userId: owner.userId, role: 'staff' })).toEqual({
 			status: 'changed'

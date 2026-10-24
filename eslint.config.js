@@ -49,5 +49,21 @@ export default tseslint.config(
 				}
 			]
 		}
+	},
+	{
+		// Tests reach Act states through real moves, so a fixture cannot be in a state production
+		// cannot reach.
+		files: ['src/**/*.test.ts', 'src/test/**/*.ts'],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector:
+						"CallExpression[callee.property.name='set'][callee.object.callee.property.name='update'][callee.object.arguments.0.name='acts']:has(> ObjectExpression.arguments > Property[key.name='status'])",
+					message:
+						"Don't set an Act's status with a direct update in tests. Use moveAct (or anActInState) so the Act reaches only states production can."
+				}
+			]
+		}
 	}
 );
