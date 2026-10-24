@@ -1,8 +1,8 @@
 <script lang="ts">
 	import MyAct from '#lib/components/MyAct.svelte';
-	import RegisterActForm from '#lib/components/RegisterActForm.svelte';
+	import ActForm from '#lib/components/ActForm.svelte';
 	import { getViewer } from '#lib/remote/account.remote.ts';
-	import { getMyAct } from '#lib/remote/act.remote.ts';
+	import { getMyAct, register } from '#lib/remote/act.remote.ts';
 	import { getRegistrationOpen } from '#lib/remote/settings.remote.ts';
 
 	const viewer = $derived(await getViewer());
@@ -15,7 +15,7 @@
 	{:else if await getRegistrationOpen()}
 		<h1>Register your Act</h1>
 		<p>You'll get your Stage Number as soon as you register.</p>
-		<RegisterActForm accountEmail={viewer.email} />
+		<ActForm remote={register} accountEmail={viewer.email} submitLabel="Register" />
 	{:else}
 		<h1>Welcome, {viewer.name}</h1>
 		<p class="notice" role="status">
