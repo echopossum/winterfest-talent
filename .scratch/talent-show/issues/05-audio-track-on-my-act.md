@@ -6,15 +6,15 @@
 
 **Status:** ready-for-agent
 
-- [ ] Audio storage module with put, get (stream), delete, and list over a configured root directory; files stored as `<act id>/<uuid>.<ext>`
-- [ ] Audio Tracks schema: Act (unique), storage key, original filename, content type, size, `uploaded_at`
-- [ ] Domain commands: attach, replace, and remove an Audio Track reference, under the same lock rules as editing the Act (owner while Registered and Registration Open; Admins any time)
-- [ ] Upload accepts mp3, m4a/aac, wav, ogg, and flac by content type and extension, up to 100 MB; anything else gets a clear form error
-- [ ] Replacing writes the new file before deleting the old one, and leaves no orphaned file
-- [ ] Registration and edit forms include the optional file field; home page shows the current track's original filename with Replace and Remove while editable
-- [ ] No route serves audio publicly (downloads come in ticket 18)
-- [ ] Storage tests against a temp directory: put/get round-trip, delete, list, replace leaves no orphan
-- [ ] Domain tests: attach/replace/remove permitted and locked per the edit rules
+- [x] Audio storage module with put, get (stream), delete, and list over a configured root directory; files stored as `<act id>/<uuid>.<ext>`
+- [x] Audio Tracks schema: Act (unique), storage key, original filename, content type, size, `uploaded_at`
+- [x] Domain commands: attach, replace, and remove an Audio Track reference, under the same lock rules as editing the Act (owner while Registered and Registration Open; Admins any time)
+- [x] Upload accepts mp3, m4a/aac, wav, ogg, and flac by content type and extension, up to 100 MB; anything else gets a clear form error
+- [x] Replacing writes the new file before deleting the old one, and leaves no orphaned file
+- [x] Registration and edit forms include the optional file field; home page shows the current track's original filename with Replace and Remove while editable
+- [x] No route serves audio publicly (downloads come in ticket 18)
+- [x] Storage tests against a temp directory: put/get round-trip, delete, list, replace leaves no orphan
+- [x] Domain tests: attach/replace/remove permitted and locked per the edit rules
 
 ## Comments
 
