@@ -21,6 +21,13 @@ export {
 	type UnitType
 } from './act-details.ts';
 export { getMyAct, registerAct, type Act } from './acts.ts';
+export {
+	checkIn,
+	listRunningOrder,
+	searchCheckIn,
+	undoCheckIn,
+	type RunningOrderEntry
+} from './check-in.ts';
 export { isRegistrationOpen, setRegistrationOpen } from './settings.ts';
 export {
 	createCategory,
