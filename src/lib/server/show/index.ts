@@ -4,7 +4,13 @@
 export { anonymous, resolveActor, type Actor, type Role } from './actor.ts';
 export { areas, areasFor, assertCanEnter, type Area } from './areas.ts';
 export { DomainError, type DomainErrorCode } from './errors.ts';
-export { roleForNewAccount } from './users.ts';
+export {
+	listUsers,
+	roleForNewAccount,
+	setUserRole,
+	type SetUserRoleResult,
+	type UserSummary
+} from './users.ts';
 export {
 	actDetailsSchema,
 	formatPhone,
@@ -15,6 +21,13 @@ export {
 	type UnitType
 } from './act-details.ts';
 export { editAct, getMyAct, ownerChangeBlock, registerAct, withdrawAct, type Act } from './acts.ts';
+export {
+	checkIn,
+	listRunningOrder,
+	searchCheckIn,
+	undoCheckIn,
+	type RunningOrderEntry
+} from './check-in.ts';
 export { isRegistrationOpen, setRegistrationOpen } from './settings.ts';
 export {
 	createCategory,

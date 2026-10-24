@@ -1,6 +1,7 @@
 export type DomainErrorCode =
 	| 'not_permitted'
 	| 'act_locked'
+	| 'invalid_act_state'
 	| 'registration_closed'
 	| 'already_has_act'
 	| 'categories_locked'
@@ -11,6 +12,7 @@ export type DomainErrorCode =
 const defaultMessages: Record<DomainErrorCode, string> = {
 	not_permitted: 'You are not permitted to do that.',
 	act_locked: 'This Act is Checked In, so only an Admin can change it.',
+	invalid_act_state: 'That is not possible for this Act in its current state.',
 	registration_closed: 'Registration is closed.',
 	already_has_act: 'This account already has an Act.',
 	categories_locked: 'Categories are locked because Scorecards exist.',
