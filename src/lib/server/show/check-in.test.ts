@@ -1,4 +1,3 @@
-import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
 	checkIn,
@@ -6,8 +5,11 @@ import {
 	listRunningOrder,
 	registerAct,
 	searchCheckIn,
+	markPerformed,
+	moveAct,
 	setRegistrationOpen,
 	undoCheckIn,
+	withdrawAct,
 	type ActDetailsInput,
 	type Actor
 } from '#lib/server/show/index.ts';
@@ -42,7 +44,7 @@ describe('the check-in list', () => {
 		const third = await anAct();
 		const fourth = await anAct();
 		await checkIn(staff, db, { actId: second.id });
-		await db.update(acts).set({ status: 'withdrawn' }).where(eq(acts.id, third.id));
+		await withdrawAct(await anAdmin(), db, third.id);
 
 		expect(await searchStageNumbers(staff)).toEqual([first.stageNumber, fourth.stageNumber]);
 	});
@@ -122,7 +124,7 @@ describe('checking in', () => {
 	it('cannot check in a Withdrawn Act', async () => {
 		const staff = await aStaffMember();
 		const act = await anAct();
-		await db.update(acts).set({ status: 'withdrawn' }).where(eq(acts.id, act.id));
+		await withdrawAct(await anAdmin(), db, act.id);
 
 		await expect(checkIn(staff, db, { actId: act.id })).rejects.toMatchObject({
 			code: 'invalid_act_state'
@@ -185,10 +187,7 @@ describe('the Running Order', () => {
 		const b = await anAct();
 		const tie = new Date('2026-12-01T18:00:00Z');
 		for (const act of [b, a]) {
-			await db
-				.update(acts)
-				.set({ status: 'checked_in', checkedInAt: tie, queuedAt: tie })
-				.where(eq(acts.id, act.id));
+			await moveAct(staff, db, act.id, 'checkIn', { now: tie });
 		}
 
 		expect((await listRunningOrder(staff, db)).map((e) => e.stageNumber)).toEqual([
@@ -201,7 +200,7 @@ describe('the Running Order', () => {
 		const staff = await aStaffMember();
 		const a = await anAct();
 		await checkIn(staff, db, { actId: a.id });
-		await db.update(acts).set({ status: 'performed' }).where(eq(acts.id, a.id));
+		await markPerformed(staff, db, { actId: a.id });
 
 		expect(await listRunningOrder(staff, db)).toEqual([]);
 	});
