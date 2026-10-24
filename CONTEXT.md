@@ -39,7 +39,7 @@ The admin-controlled switch that decides whether new Acts can register and wheth
 _Avoid_: Deadline, registration window
 
 **Withdrawn**:
-An Act that has pulled out of the show. It is kept on record (its Stage Number stays reserved) but takes no further part. A Lead Performer can withdraw their own Act until it is Checked In; after that only an Admin can. An Admin can restore a Withdrawn Act, returning it to Registered with its original Stage Number.
+An Act that has pulled out of the show. It is kept on record (its Stage Number stays reserved) but takes no further part. A Lead Performer can withdraw their own Act until it is Checked In; after that only an Admin can. An Admin can also withdraw a Performed Act (for example a disqualification), which removes it from Results; a scored Act that has not Performed cannot be withdrawn (mark it Performed first). An Admin can restore a Withdrawn Act with its original Stage Number: an Act that had Performed returns to Performed (Scorecards intact, back in Results), any other returns to Registered and must be checked in again. Deleting an account never withdraws a Performed Act; it only detaches it from its owner.
 _Avoid_: Deleted, cancelled
 
 ### People and Roles
@@ -72,7 +72,7 @@ Every account with the Judge role. Only the Judging Panel has Scorecards; Admins
 _Avoid_: Judges list, jury
 
 **Scorecard**:
-One Judge's scores for one Act, one score per Category. Each Judge has at most one Scorecard per Act; only an Admin can change it afterwards.
+One Judge's scores for one Act, one score per Category. Each Judge has at most one Scorecard per Act; only an Admin can change it afterwards. An Act with Scorecards is always On Stage, Performed, or Withdrawn, and lifecycle moves never delete Scorecards.
 _Avoid_: Score, rating, ballot
 
 **Scoring on Behalf**:
@@ -104,7 +104,7 @@ _Avoid_: Winner, rank
 ### Show Day
 
 **Checked In**:
-An Act that has arrived on the day and been checked in at the check-in desk. From this point the Act is locked: only an Admin can edit or withdraw it. Can be undone by the check-in desk.
+An Act that has arrived on the day and been checked in at the check-in desk. From this point the Act is locked: only an Admin can edit or withdraw it. Can be undone by the check-in desk, unless the Act has a Scorecard.
 _Avoid_: Arrived, present
 
 **Running Order**:
@@ -116,11 +116,11 @@ The Act at the top of the Running Order: the one performing now. It stays On Sta
 _Avoid_: Current act, now performing
 
 **Send to Back**:
-Moving an Act that isn't ready when called to the end of the Running Order, without losing its check-in.
+Moving an Act that isn't ready when called to the end of the Running Order, without losing its check-in. Refused for an Act that has a Scorecard, since it would push a scored Act off stage.
 _Avoid_: Skip, bump, defer
 
 **Performed**:
-An Act that has finished on stage and been marked so by backstage. It leaves the Running Order. Can be undone.
+An Act that has finished on stage and been marked so by backstage. It leaves the Running Order. Can be undone, unless the current On Stage Act has a Scorecard (the undone Act would push it off stage; mark that Act Performed first).
 _Avoid_: Done, completed
 
 **Projector View**:
