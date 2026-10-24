@@ -6,9 +6,13 @@
 
 **Status:** ready-for-agent
 
-- [ ] Results query (Admin only): non-Withdrawn Acts with Act Score, Scorecard count, Judging Panel size (current count of accounts with the Judge role), and a shortfall flag
-- [ ] Ranking uses equal rank for ties (for example 1, 2, 2, 4), and the page marks ties visibly
-- [ ] Email and phone are returned only for Acts ranked within the top 5, extended to every Act tied at the cut-off; nothing else carries contact details
-- [ ] A prominent completeness summary (for example "3 Acts are missing Scorecards")
-- [ ] Results are never exposed to Judges, Staff, users with no role, or anonymous actors
-- [ ] Tests: summed Act Score; shortfall flags; tie ranking; contact details only for the top 5, including ties at the cut-off; Withdrawn Acts excluded; permission boundary for every actor kind
+- [x] Results query (Admin only): non-Withdrawn Acts with Act Score, Scorecard count, Judging Panel size (current count of accounts with the Judge role), and a shortfall flag
+- [x] Ranking uses equal rank for ties (for example 1, 2, 2, 4), and the page marks ties visibly
+- [x] Email and phone are returned only for Acts ranked within the top 5, extended to every Act tied at the cut-off; nothing else carries contact details
+- [x] A prominent completeness summary (for example "3 Acts are missing Scorecards")
+- [x] Results are never exposed to Judges, Staff, users with no role, or anonymous actors
+- [x] Tests: summed Act Score; shortfall flags; tie ranking; contact details only for the top 5, including ties at the cut-off; Withdrawn Acts excluded; permission boundary for every actor kind
+
+## Comments
+
+- Domain read is `getResults` in `src/lib/server/show/results.ts` (new file); page at `/admin/results`. Rank is competition ranking, so contact details for `rank <= 5` include every Act tied at the cut-off. Panel size is a live count of Judge-role accounts.

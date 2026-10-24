@@ -69,6 +69,7 @@ export {
 	type AudioDownload,
 	type AudioListEntry
 } from './audio-downloads.ts';
+export { getResults, type ResultRow, type Results } from './results.ts';
 export {
 	listScorableActs,
 	listScoringCategories,
