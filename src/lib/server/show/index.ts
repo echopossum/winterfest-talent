@@ -5,9 +5,13 @@ export { anonymous, resolveActor, type Actor, type Role } from './actor.ts';
 export { areas, areasFor, assertCanEnter, type Area } from './areas.ts';
 export { DomainError, type DomainErrorCode } from './errors.ts';
 export {
+	createAccount,
+	deleteAccount,
 	listUsers,
+	resetPassword,
 	roleForNewAccount,
 	setUserRole,
+	type CreateAccountInput,
 	type SetUserRoleResult,
 	type UserSummary
 } from './users.ts';

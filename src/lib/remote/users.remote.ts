@@ -22,3 +22,31 @@ export const setUserRole = command(
 		return result;
 	}
 );
+
+const password = v.pipe(v.string(), v.minLength(8, 'Use at least 8 characters.'));
+
+/** Admin only: create an account with a temporary password to hand to the user. */
+export const createAccount = command(
+	v.object({
+		name: v.string(),
+		email: v.string(),
+		password,
+		role: v.nullable(v.picklist(['staff', 'judge', 'admin']))
+	}),
+	async (input) => {
+		const created = await runAsActor((actor, db) => show.createAccount(actor, db, input));
+		await getUsers().refresh();
+		return created;
+	}
+);
+
+/** Admin only: replace an account's password with a temporary one. */
+export const resetPassword = command(v.object({ userId: v.string(), password }), async (input) => {
+	await runAsActor((actor, db) => show.resetPassword(actor, db, input));
+});
+
+/** Admin only: delete an account, withdrawing and detaching any Act it owns. */
+export const deleteAccount = command(v.object({ userId: v.string() }), async (input) => {
+	await runAsActor((actor, db) => show.deleteAccount(actor, db, input));
+	await getUsers().refresh();
+});
