@@ -4,7 +4,7 @@ import type { Actor } from './actor.ts';
 import { assertCanEnter } from './areas.ts';
 
 /** Whether new Acts can register. Public: everyone may know it. A missing settings row reads as off. */
-export async function isRegistrationOpen(db: Db): Promise<boolean> {
+export async function isRegistrationOpen(db: Pick<Db, 'select'>): Promise<boolean> {
 	const [row] = await db.select({ open: settings.registrationOpen }).from(settings);
 	return row?.open ?? false;
 }

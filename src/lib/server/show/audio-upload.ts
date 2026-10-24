@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import type { AudioStorage } from '../audio/audio-storage.ts';
-import type { Db } from '../db/client.ts';
+import type { Db, Tx } from '../db/client.ts';
 import { audioTracks } from '../db/schema.ts';
 import { DomainError } from './errors.ts';
 
@@ -92,7 +92,13 @@ async function storeAudioTrack(
 	const storageKey = await storage.put(actId, checked.extension, limitedTo(file.stream(), counter));
 	onStored(storageKey);
 
-	const [previous] = await tx.select().from(audioTracks).where(eq(audioTracks.actId, actId));
+	// Locked so two replacements at once can't both see the same old file and orphan one new one.
+	// (When the Act has no track yet, the caller's lock on the Act row serializes them.)
+	const [previous] = await tx
+		.select()
+		.from(audioTracks)
+		.where(eq(audioTracks.actId, actId))
+		.for('update');
 	const values = {
 		storageKey,
 		originalFilename: file.name,
@@ -109,12 +115,10 @@ async function storeAudioTrack(
 	return { track, replacedKey: previous?.storageKey ?? null };
 }
 
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
-
 /**
  * Validates the file, then runs `write` in a transaction in which `store(actId)` saves the file as
  * that Act's Audio Track. If anything fails the transaction rolls back and the stored file is
- * deleted; after commit the replaced file (if any) is deleted.
+ * deleted; after commit the replaced file (if any) is deleted, best effort.
  */
 export async function withAudioTrack<T>(
 	db: Db,
@@ -143,6 +147,11 @@ export async function withAudioTrack<T>(
 		throw e;
 	}
 
-	if (replacedKey) await storage.delete(replacedKey);
+	// The new track is committed, so failing to tidy up the old file must not report the save as failed.
+	if (replacedKey) {
+		await storage.delete(replacedKey).catch((e: unknown) => {
+			console.error(`Could not delete replaced Audio Track ${replacedKey}`, e);
+		});
+	}
 	return result;
 }

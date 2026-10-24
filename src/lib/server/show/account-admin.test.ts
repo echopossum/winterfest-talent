@@ -143,6 +143,16 @@ describe('Admin deletes an account', () => {
 		expect(next.stageNumber).not.toBe(act.stageNumber);
 	});
 
+	it('keeps a Performed Act in the show, detached', async () => {
+		const f = await import('../../../test/factories.ts');
+		const { act, owner } = await f.anActInState('performed');
+
+		await deleteAccount(await f.anAdmin(), db, { userId: owner.userId });
+
+		const [kept] = await db.select().from(acts).where(eq(acts.id, act.id));
+		expect(kept).toMatchObject({ status: 'performed', ownerId: null, withdrawnAt: null });
+	});
+
 	it('deletes an account with no Act, and the account can no longer sign in', async () => {
 		const f = await import('../../../test/factories.ts');
 		const admin = await f.anAdmin();

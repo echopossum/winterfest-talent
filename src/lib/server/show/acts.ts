@@ -1,5 +1,5 @@
 import { and, eq, ne } from 'drizzle-orm';
-import type { Db } from '../db/client.ts';
+import { isUniqueViolation, type Db, type Tx } from '../db/client.ts';
 import { acts, audioTracks, performers } from '../db/schema.ts';
 import { requireUser, type Actor } from './actor.ts';
 import { withPerformers, type Act } from './act-queries.ts';
@@ -11,19 +11,12 @@ import { isRegistrationOpen } from './settings.ts';
 
 export type { Act } from './act-queries.ts';
 
-const oneActivePerOwner = 'acts_one_active_per_owner';
-
 /** True for the Postgres error raised when the "one non-Withdrawn Act per owner" index is violated. */
 export function isSecondActiveAct(e: unknown): boolean {
-	for (let error = e; error instanceof Error; error = error.cause) {
-		const pg = error as Error & { code?: string; constraint_name?: string };
-		if (pg.code === '23505' && pg.constraint_name === oneActivePerOwner) return true;
-	}
-	return false;
+	return isUniqueViolation(e, 'acts_one_active_per_owner');
 }
 
 type Performers = { firstName: string; lastName: string }[];
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 /** Replaces an Act's Performers with the given names, in order. */
 async function replacePerformers(tx: Tx, actId: string, names: Performers): Promise<void> {
@@ -96,19 +89,20 @@ export function ownerChangeBlock(
 }
 
 /**
- * Loads an Act the actor is about to change. Admins may change any Act in any state; the owning
- * account only while the Act is Registered and Registration Open is on. Someone else's Act, and
- * one that does not exist, are both "not permitted".
+ * Loads and locks an Act the actor is about to change in this transaction, so its status can't
+ * change (say, by Check In) before the change commits. Admins may change any Act in any state; the
+ * owning account only while the Act is Registered and Registration Open is on. Someone else's Act,
+ * and one that does not exist, are both "not permitted".
  */
-export async function loadChangeableAct(actor: Actor, db: Db, actId: string): Promise<ActRow> {
+export async function loadChangeableAct(actor: Actor, tx: Tx, actId: string): Promise<ActRow> {
 	const user = requireUser(actor);
 
-	const [act] = await db.select().from(acts).where(eq(acts.id, actId));
+	const [act] = await tx.select().from(acts).where(eq(acts.id, actId)).for('update');
 	const isAdmin = canEnter(user, 'admin');
 	if (!act || (!isAdmin && act.ownerId !== user.userId)) throw new DomainError('not_permitted');
 
 	if (!isAdmin) {
-		const block = ownerChangeBlock(act.status, await isRegistrationOpen(db));
+		const block = ownerChangeBlock(act.status, await isRegistrationOpen(tx));
 		if (block) throw new DomainError(block);
 	}
 
@@ -126,10 +120,10 @@ export async function editAct(
 	input: ActDetailsInput,
 	options: ActWriteOptions = {}
 ): Promise<Act> {
-	await loadChangeableAct(actor, db, actId);
-	const { performers: performerNames, ...details } = parseActDetails(input);
-
 	return writeActWithAudio(db, options.audio, async (tx, store) => {
+		await loadChangeableAct(actor, tx, actId);
+		const { performers: performerNames, ...details } = parseActDetails(input);
+
 		const [act] = await tx.update(acts).set(details).where(eq(acts.id, actId)).returning();
 		await replacePerformers(tx, actId, performerNames);
 		await store(actId);
@@ -140,13 +134,15 @@ export async function editAct(
 
 /** Marks an Act Withdrawn, keeping its Stage Number reserved. Withdrawing a Withdrawn Act changes nothing. */
 export async function withdrawAct(actor: Actor, db: Db, actId: string): Promise<void> {
-	const act = await loadChangeableAct(actor, db, actId);
-	if (act.status === 'withdrawn') return;
+	await db.transaction(async (tx) => {
+		const act = await loadChangeableAct(actor, tx, actId);
+		if (act.status === 'withdrawn') return;
 
-	await db
-		.update(acts)
-		.set({ status: 'withdrawn', withdrawnAt: new Date() })
-		.where(eq(acts.id, actId));
+		await tx
+			.update(acts)
+			.set({ status: 'withdrawn', withdrawnAt: new Date() })
+			.where(eq(acts.id, actId));
+	});
 }
 
 /** The actor's current (non-Withdrawn) Act, or null when they have none. */

@@ -191,7 +191,10 @@ describe('one Scorecard per Judge per Act', () => {
 
 		await expect(
 			submitScorecard(judge, db, { actId: act.id, scores: [{ categoryId: skill, score: 9 }] })
-		).rejects.toMatchObject({ code: 'duplicate_scorecard', message: 'duplicate Scorecard' });
+		).rejects.toMatchObject({
+			code: 'duplicate_scorecard',
+			message: 'This Judge already has a Scorecard for this Act.'
+		});
 
 		expect(await storedScores(first.id)).toEqual({ [skill]: 3 });
 	});

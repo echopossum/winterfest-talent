@@ -196,6 +196,27 @@ describe('downloading a zip', () => {
 		expect(Object.keys(entries).map((n) => n.slice(0, 3))).toEqual(['012']);
 	});
 
+	it('stops reading the track when the download is abandoned', async () => {
+		await anActWithTrack();
+		let fileReleased!: () => void;
+		const released = new Promise<void>((resolve) => (fileReleased = resolve));
+		// A track far longer than the zip buffers, so reading has to wait on the download.
+		const endless: AudioStorage = {
+			...storage,
+			get: async () =>
+				new ReadableStream<Uint8Array>({
+					pull: (controller) => controller.enqueue(new Uint8Array(1024)),
+					cancel: () => fileReleased()
+				})
+		};
+
+		const download = (await downloadAllAudio(await aStaffMember(), db, endless)).getReader();
+		await download.read();
+		await download.cancel();
+
+		await expect(released).resolves.toBeUndefined();
+	});
+
 	it('is for Staff and Admins only', async () => {
 		for (const actor of await outsiders()) {
 			await expect(downloadAllAudio(actor, db, storage)).rejects.toMatchObject({

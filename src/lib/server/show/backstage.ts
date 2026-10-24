@@ -24,7 +24,7 @@ export async function getBackstage(actor: Actor, db: Db): Promise<Backstage> {
 		.select()
 		.from(acts)
 		.where(eq(acts.status, 'performed'))
-		.orderBy(desc(acts.performedAt))
+		.orderBy(desc(acts.performedAt), desc(acts.stageNumber))
 		.limit(recentlyPerformedCount);
 
 	return {

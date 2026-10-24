@@ -58,9 +58,11 @@ export async function attachAudioTrack(
 ): Promise<AudioTrack> {
 	const checked = checkAudioFile(file);
 	if ('error' in checked) throw new DomainError('validation_failure', checked.error);
-	await loadChangeableAct(actor, db, actId);
 
-	return withAudioTrack(db, { storage, file }, async (_tx, store) => (await store(actId)).track);
+	return withAudioTrack(db, { storage, file }, async (tx, store) => {
+		await loadChangeableAct(actor, tx, actId);
+		return (await store(actId)).track;
+	});
 }
 
 /** Attaches an Audio Track to the actor's own current Act (see `attachAudioTrack`). */
@@ -89,9 +91,11 @@ export async function removeAudioTrack(
 	storage: AudioStorage,
 	actId: string
 ): Promise<void> {
-	await loadChangeableAct(actor, db, actId);
-
-	const [removed] = await db.delete(audioTracks).where(eq(audioTracks.actId, actId)).returning();
+	const removed = await db.transaction(async (tx) => {
+		await loadChangeableAct(actor, tx, actId);
+		const [row] = await tx.delete(audioTracks).where(eq(audioTracks.actId, actId)).returning();
+		return row;
+	});
 	if (removed) await storage.delete(removed.storageKey);
 }
 

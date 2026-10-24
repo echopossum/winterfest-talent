@@ -1,6 +1,6 @@
-import { asc, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { acts } from '../db/schema.ts';
+import { runningOrder } from './act-queries.ts';
 import type { Actor } from './actor.ts';
 
 /** The only things the public may see about an Act. */
@@ -24,8 +24,8 @@ export async function projectorView(_actor: Actor, db: Db): Promise<ProjectorVie
 			unitNumber: acts.unitNumber
 		})
 		.from(acts)
-		.where(eq(acts.status, 'checked_in'))
-		.orderBy(asc(acts.queuedAt), asc(acts.stageNumber));
+		.where(runningOrder.where)
+		.orderBy(...runningOrder.orderBy);
 
 	const entries: ProjectorRow[] = rows.map((row) => ({
 		stageNumber: row.stageNumber,

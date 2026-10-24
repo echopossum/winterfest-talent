@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { hashPassword } from 'better-auth/crypto';
-import { and, asc, eq, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, ne, notInArray, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { account, acts, scorecards, session, user } from '../db/schema.ts';
 import type { Actor, Role } from './actor.ts';
@@ -202,8 +202,9 @@ export async function resetPassword(
 }
 
 /**
- * Deletes an account. Admin only. Any Act it owns is withdrawn and detached (kept, so its Stage Number
- * stays reserved). The last Admin cannot be deleted, and neither can an account with Scorecards
+ * Deletes an account. Admin only. Any Act it owns is detached and kept, so its Stage Number stays
+ * reserved; one that has not yet Performed is also withdrawn, while a Performed Act keeps its
+ * place in the Results. The last Admin cannot be deleted, and neither can an account with Scorecards
  * (as the Judge, or as the Admin who entered them) until an Admin deletes those Scorecards.
  */
 export async function deleteAccount(
@@ -245,12 +246,11 @@ export async function deleteAccount(
 
 		await tx
 			.update(acts)
-			.set({
-				status: 'withdrawn',
-				withdrawnAt: sql`coalesce(${acts.withdrawnAt}, now())`,
-				ownerId: null
-			})
-			.where(eq(acts.ownerId, input.userId));
+			.set({ status: 'withdrawn', withdrawnAt: new Date() })
+			.where(
+				and(eq(acts.ownerId, input.userId), notInArray(acts.status, ['withdrawn', 'performed']))
+			);
+		await tx.update(acts).set({ ownerId: null }).where(eq(acts.ownerId, input.userId));
 		await tx.delete(user).where(eq(user.id, input.userId));
 	});
 }
