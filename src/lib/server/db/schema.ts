@@ -146,7 +146,8 @@ export const acts = pgTable(
 			.notNull()
 	},
 	(table) => [
-		// At most one non-Withdrawn Act per account.
+		// At most one non-Withdrawn Act per account. The predicate must match `notWithdrawn` in
+		// show/act-lifecycle.ts, the one definition every query uses.
 		uniqueIndex('acts_one_active_per_owner')
 			.on(table.ownerId)
 			.where(sql`${table.status} <> 'withdrawn'`)

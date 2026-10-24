@@ -1,8 +1,9 @@
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { isUniqueViolation, type Db, type Tx } from '../db/client.ts';
 import { acts, audioTracks, performers } from '../db/schema.ts';
 import { requireUser, type Actor } from './actor.ts';
 import { withPerformers, type Act } from './act-queries.ts';
+import { notWithdrawn } from './act-lifecycle.ts';
 import { canEnter } from './areas.ts';
 import { formatPhone, parseActDetails, type ActDetailsInput } from './act-details.ts';
 import { withAudioTrack, type AudioAttachment } from './audio-upload.ts';
@@ -139,7 +140,7 @@ export async function getMyAct(actor: Actor, db: Db): Promise<Act | null> {
 	const [act] = await db
 		.select()
 		.from(acts)
-		.where(and(eq(acts.ownerId, userId), ne(acts.status, 'withdrawn')));
+		.where(and(eq(acts.ownerId, userId), notWithdrawn));
 
 	return act ? (await withPerformers(db, [act]))[0] : null;
 }

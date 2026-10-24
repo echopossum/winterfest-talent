@@ -191,3 +191,49 @@ describe('deleting an account that has Scorecards', () => {
 		expect(await db.select().from(user).where(eq(user.id, judge.userId))).toHaveLength(0);
 	});
 });
+
+describe('deleting an account that owns Acts', () => {
+	async function actRow(id: string) {
+		const [row] = await db.select().from(acts).where(eq(acts.id, id));
+		return row;
+	}
+
+	it.each(['registered', 'checked_in'] as const)(
+		'withdraws a %s Act, sets its withdrawn time and detaches it',
+		async (status) => {
+			const admin = await anAdmin();
+			const { act, owner } = await anActInState(status);
+
+			await deleteAccount(admin, db, { userId: owner.userId });
+
+			const row = await actRow(act.id);
+			expect(row.status).toBe('withdrawn');
+			expect(row.withdrawnAt).toBeInstanceOf(Date);
+			expect(row.ownerId).toBeNull();
+		}
+	);
+
+	it('keeps a Performed Act in Results, detached from the deleted account', async () => {
+		const admin = await anAdmin();
+		const { act, owner } = await anActInState('performed');
+
+		await deleteAccount(admin, db, { userId: owner.userId });
+
+		const row = await actRow(act.id);
+		expect(row.status).toBe('performed');
+		expect(row.withdrawnAt).toBeNull();
+		expect(row.ownerId).toBeNull();
+	});
+
+	it('detaches an already Withdrawn Act without changing its withdrawn time', async () => {
+		const admin = await anAdmin();
+		const at = new Date('2026-01-01T00:00:00Z');
+		const { act, owner } = await anActInState('withdrawn', { at });
+
+		await deleteAccount(admin, db, { userId: owner.userId });
+
+		const row = await actRow(act.id);
+		expect(row.withdrawnAt).toEqual(at);
+		expect(row.ownerId).toBeNull();
+	});
+});

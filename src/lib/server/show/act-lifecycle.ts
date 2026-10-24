@@ -1,4 +1,4 @@
-import { eq, ne, sql } from 'drizzle-orm';
+import { and, eq, ne, notInArray, sql } from 'drizzle-orm';
 import type { Db, Tx } from '../db/client.ts';
 import { acts } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
@@ -16,10 +16,12 @@ export const notWithdrawn = ne(acts.status, 'withdrawn');
 const actLifecycleLockKey = 7302;
 
 /**
- * Serializes every Act move show-wide, because who is On Stage is derived from all Checked In
- * Acts. Held until the transaction ends.
+ * Serializes every Act move, and every Scorecard recording, show-wide, because who is On Stage is
+ * derived from all Checked In Acts. Held until the transaction ends.
+ *
+ * Lock order, everywhere both are taken: this lock (7302) first, then the Categories lock (7301).
  */
-async function lockActLifecycle(tx: Tx): Promise<void> {
+export async function lockActLifecycle(tx: Tx): Promise<void> {
 	await tx.execute(sql`select pg_advisory_xact_lock(${actLifecycleLockKey})`);
 }
 
@@ -68,6 +70,22 @@ export async function moveAct(
 /** Marks an Act Withdrawn, keeping its Stage Number reserved. Withdrawing a Withdrawn Act changes nothing. */
 export async function withdrawAct(actor: Actor, db: Db, actId: string): Promise<void> {
 	await moveAct(actor, db, actId, 'withdraw');
+}
+
+/**
+ * Withdraws every Act an account owns that has not Performed, setting their withdrawn time as a
+ * single withdraw does. Runs in the caller's transaction (account deletion), so it takes no actor
+ * and makes no permission check. Withdrawn and Performed Acts are left as they are.
+ */
+export async function bulkWithdrawForAccount(
+	tx: Tx,
+	userId: string,
+	{ now = new Date() }: { now?: Date } = {}
+): Promise<void> {
+	await tx
+		.update(acts)
+		.set({ status: 'withdrawn', withdrawnAt: now })
+		.where(and(eq(acts.ownerId, userId), notInArray(acts.status, ['withdrawn', 'performed'])));
 }
 
 /** Withdraws the actor's own current Act (see `withdrawAct`). */
