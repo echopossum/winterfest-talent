@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, notExists } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { acts, category, scorecards, scorecardScores } from '../db/schema.ts';
+import { acts, category, scorecards, scorecardScores, user } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import type { Act } from './acts.ts';
 import { assertCanEnter } from './areas.ts';
@@ -12,9 +12,13 @@ import { DomainError } from './errors.ts';
  * The Acts a Judge can still score: the On Stage Act first, then Performed Acts by most recent
  * performance. Withdrawn Acts and Acts the Judge already has a Scorecard for are left out.
  */
-export async function listScorableActs(actor: Actor, db: Db): Promise<Act[]> {
+export async function listScorableActs(
+	actor: Actor,
+	db: Db,
+	{ judgeId: chosenJudgeId }: { judgeId?: string } = {}
+): Promise<Act[]> {
 	assertCanEnter(actor, 'judging');
-	const judgeId = actor.kind === 'user' ? actor.userId : '';
+	const judgeId = await scoringJudgeId(actor, db, chosenJudgeId);
 
 	const notScoredByJudge = notExists(
 		db
@@ -40,6 +44,42 @@ export async function listScorableActs(actor: Actor, db: Db): Promise<Act[]> {
 	return withPerformers(db, [...unscoredOnStage, ...performed]);
 }
 
+/**
+ * Whose Scorecards an actor is working on. A Judge works on their own. An Admin is never on the
+ * Judging Panel, so they must choose a Judge to Score on Behalf of.
+ */
+async function scoringJudgeId(actor: Actor, db: Db, chosenJudgeId?: string): Promise<string> {
+	if (actor.kind !== 'user') throw new DomainError('not_permitted');
+	if (actor.role === 'judge') {
+		if (chosenJudgeId !== undefined && chosenJudgeId !== actor.userId)
+			throw new DomainError('not_permitted');
+		return actor.userId;
+	}
+	if (actor.role !== 'admin') throw new DomainError('not_permitted');
+
+	if (!chosenJudgeId) throw new DomainError('validation_failure', 'Choose a Judge to score for.');
+	const [chosen] = await db
+		.select({ role: user.role })
+		.from(user)
+		.where(eq(user.id, chosenJudgeId));
+	if (chosen?.role !== 'judge')
+		throw new DomainError('validation_failure', 'That account is not a Judge.');
+	return chosenJudgeId;
+}
+
+/** The Judging Panel, for the Admin's "Scoring for" picker. Admin only. */
+export async function listJudgingPanel(
+	actor: Actor,
+	db: Db
+): Promise<{ id: string; name: string }[]> {
+	assertCanEnter(actor, 'admin');
+	return db
+		.select({ id: user.id, name: user.name })
+		.from(user)
+		.where(eq(user.role, 'judge'))
+		.orderBy(asc(user.name), asc(user.id));
+}
+
 /** Every Category in position order, for the Scorecard form. */
 export async function listScoringCategories(actor: Actor, db: Db): Promise<Category[]> {
 	assertCanEnter(actor, 'judging');
@@ -61,11 +101,15 @@ export type ScoreInput = { categoryId: number; score: number | null };
 export async function submitScorecard(
 	actor: Actor,
 	db: Db,
-	{ actId, scores }: { actId: string; scores: ScoreInput[] }
+	{
+		actId,
+		scores,
+		judgeId: chosenJudgeId
+	}: { actId: string; scores: ScoreInput[]; judgeId?: string }
 ): Promise<{ id: string; total: number }> {
-	// Only the Judging Panel has Scorecards; Admins score on behalf of a Judge instead.
-	if (actor.kind !== 'user' || actor.role !== 'judge') throw new DomainError('not_permitted');
-	const judgeId = actor.userId;
+	const judgeId = await scoringJudgeId(actor, db, chosenJudgeId);
+	// Never null here: scoringJudgeId only returns for a user actor.
+	const enteredById = (actor as { userId: string }).userId;
 
 	try {
 		let rows: { categoryId: number; score: number }[] = [];
@@ -83,7 +127,7 @@ export async function submitScorecard(
 
 			const [card] = await tx
 				.insert(scorecards)
-				.values({ actId, judgeId, enteredById: judgeId })
+				.values({ actId, judgeId, enteredById })
 				.returning({ id: scorecards.id });
 			await tx.insert(scorecardScores).values(rows.map((r) => ({ ...r, scorecardId: card.id })));
 			return card.id;

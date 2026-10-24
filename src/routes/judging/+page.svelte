@@ -1,20 +1,28 @@
 <script lang="ts">
-	import { enterArea } from '#lib/remote/account.remote.ts';
+	import { enterArea, getViewer } from '#lib/remote/account.remote.ts';
 	import {
+		getJudgingPanel,
 		getScorableActs,
 		getScoringCategories,
 		submitScorecard
 	} from '#lib/remote/judging.remote.ts';
 
 	await enterArea('judging');
+	const isAdmin = (await getViewer())?.role === 'admin';
+
+	// An Admin scores on behalf of a chosen Judge; '' means nobody chosen yet.
+	const panel = isAdmin ? await getJudgingPanel() : [];
+	let judgeId = $state('');
+	const judgeParam = $derived(isAdmin ? judgeId : undefined);
 
 	const categories = $derived(await getScoringCategories());
-	const acts = $derived(await getScorableActs());
+	const acts = $derived(isAdmin && !judgeId ? [] : await getScorableActs(judgeParam));
 
 	// Only the options list polls. Everything the Judge has typed lives in this component's state,
 	// so a refresh never touches it.
 	$effect(() => {
-		const timer = setInterval(() => getScorableActs().refresh(), 3000);
+		if (isAdmin && !judgeId) return;
+		const timer = setInterval(() => getScorableActs(judgeParam).refresh(), 3000);
 		return () => clearInterval(timer);
 	});
 
@@ -46,6 +54,15 @@
 	const label = (a: { stageNumber: number; firstName: string; lastName: string }) =>
 		`#${a.stageNumber} ${name(a)}`;
 
+	// A different Judge means a different Scorecard, so nothing typed carries over.
+	function chooseJudge(id: string) {
+		judgeId = id;
+		pickedId = null;
+		scores = {};
+		failure = null;
+		lastSeen = null;
+	}
+
 	function pick(id: string) {
 		pickedId = id;
 		scores = {};
@@ -64,6 +81,7 @@
 		failure = null;
 		try {
 			await submitScorecard({
+				judgeId: judgeParam,
 				actId: selected.id,
 				scores: categories.map((c) => ({
 					categoryId: c.id,
@@ -77,7 +95,7 @@
 		} catch (e) {
 			dialog?.close();
 			failure = (e as { body?: { message?: string } })?.body?.message ?? 'Something went wrong.';
-			getScorableActs().refresh();
+			getScorableActs(judgeParam).refresh();
 		} finally {
 			submitting = false;
 		}
@@ -89,12 +107,27 @@
 </svelte:head>
 
 <h1>Judging</h1>
+<p><a href="/judging/scorecards">My Scorecards</a></p>
 
 {#if failure}
 	<p class="issue" role="alert">{failure}</p>
 {/if}
 
-{#if options.length === 0}
+{#if isAdmin}
+	<label>
+		Scoring for
+		<select value={judgeId} onchange={(e) => chooseJudge(e.currentTarget.value)}>
+			<option value="" disabled>Choose a Judge</option>
+			{#each panel as judge (judge.id)}
+				<option value={judge.id}>{judge.name}</option>
+			{/each}
+		</select>
+	</label>
+{/if}
+
+{#if isAdmin && !judgeId}
+	<p>Choose the Judge you are entering a Scorecard for.</p>
+{:else if options.length === 0}
 	<p>There are no Acts to score right now. New Acts appear here when they go on stage.</p>
 {:else}
 	<label>
