@@ -1,5 +1,5 @@
 {
-  "id": "599556ff-6f06-4318-a5c0-daa0308c30c2",
+  "id": "f238d48f-2eea-4543-ba56-ff35703c0dbb",
   "prevId": "9b287199-3129-4436-b579-f099ad9d2b62",
   "version": "7",
   "dialect": "postgresql",
@@ -293,6 +293,85 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.audio_tracks": {
+      "name": "audio_tracks",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "act_id": {
+          "name": "act_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "storage_key": {
+          "name": "storage_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "original_filename": {
+          "name": "original_filename",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "content_type": {
+          "name": "content_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "size": {
+          "name": "size",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "uploaded_at": {
+          "name": "uploaded_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "audio_tracks_act_id_acts_id_fk": {
+          "name": "audio_tracks_act_id_acts_id_fk",
+          "tableFrom": "audio_tracks",
+          "tableTo": "acts",
+          "columnsFrom": [
+            "act_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "audio_tracks_act_id_unique": {
+          "name": "audio_tracks_act_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "act_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.category": {
       "name": "category",
       "schema": "",
@@ -402,204 +481,6 @@
           ]
         }
       },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.scorecard_scores": {
-      "name": "scorecard_scores",
-      "schema": "",
-      "columns": {
-        "scorecard_id": {
-          "name": "scorecard_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "category_id": {
-          "name": "category_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "score": {
-          "name": "score",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "scorecard_scores_scorecard_id_scorecards_id_fk": {
-          "name": "scorecard_scores_scorecard_id_scorecards_id_fk",
-          "tableFrom": "scorecard_scores",
-          "tableTo": "scorecards",
-          "columnsFrom": [
-            "scorecard_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "scorecard_scores_category_id_category_id_fk": {
-          "name": "scorecard_scores_category_id_category_id_fk",
-          "tableFrom": "scorecard_scores",
-          "tableTo": "category",
-          "columnsFrom": [
-            "category_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "scorecard_scores_scorecard_id_category_id_pk": {
-          "name": "scorecard_scores_scorecard_id_category_id_pk",
-          "columns": [
-            "scorecard_id",
-            "category_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.scorecards": {
-      "name": "scorecards",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "act_id": {
-          "name": "act_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "judge_id": {
-          "name": "judge_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "entered_by_id": {
-          "name": "entered_by_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "last_edited_by_id": {
-          "name": "last_edited_by_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_edited_at": {
-          "name": "last_edited_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "scorecards_one_per_judge_per_act": {
-          "name": "scorecards_one_per_judge_per_act",
-          "columns": [
-            {
-              "expression": "act_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "judge_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "scorecards_act_id_acts_id_fk": {
-          "name": "scorecards_act_id_acts_id_fk",
-          "tableFrom": "scorecards",
-          "tableTo": "acts",
-          "columnsFrom": [
-            "act_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "scorecards_judge_id_user_id_fk": {
-          "name": "scorecards_judge_id_user_id_fk",
-          "tableFrom": "scorecards",
-          "tableTo": "user",
-          "columnsFrom": [
-            "judge_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "scorecards_entered_by_id_user_id_fk": {
-          "name": "scorecards_entered_by_id_user_id_fk",
-          "tableFrom": "scorecards",
-          "tableTo": "user",
-          "columnsFrom": [
-            "entered_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "scorecards_last_edited_by_id_user_id_fk": {
-          "name": "scorecards_last_edited_by_id_user_id_fk",
-          "tableFrom": "scorecards",
-          "tableTo": "user",
-          "columnsFrom": [
-            "last_edited_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

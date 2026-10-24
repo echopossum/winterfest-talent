@@ -5,9 +5,13 @@ export { anonymous, resolveActor, type Actor, type Role } from './actor.ts';
 export { areas, areasFor, assertCanEnter, type Area } from './areas.ts';
 export { DomainError, type DomainErrorCode } from './errors.ts';
 export {
+	createAccount,
+	deleteAccount,
 	listUsers,
+	resetPassword,
 	roleForNewAccount,
 	setUserRole,
+	type CreateAccountInput,
 	type SetUserRoleResult,
 	type UserSummary
 } from './users.ts';
@@ -21,6 +25,16 @@ export {
 	type UnitType
 } from './act-details.ts';
 export { editAct, getMyAct, ownerChangeBlock, registerAct, withdrawAct, type Act } from './acts.ts';
+export {
+	attachAudioTrack,
+	audioUploadSchema,
+	getAudioTrack,
+	maxAudioBytes,
+	removeAudioTrack,
+	requiredAudioUploadSchema,
+	type AudioTrack,
+	type AudioUpload
+} from './audio-track.ts';
 export {
 	checkIn,
 	listRunningOrder,

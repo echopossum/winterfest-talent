@@ -80,7 +80,7 @@ export function ownerChangeBlock(
  * Loads an Act the actor is about to change. Admins may change any Act in any state; the owning
  * account only while the Act is Registered and Registration Open is on.
  */
-async function loadChangeableAct(actor: Actor, db: Db, actId: string): Promise<ActRow> {
+export async function loadChangeableAct(actor: Actor, db: Db, actId: string): Promise<ActRow> {
 	if (actor.kind === 'anonymous') throw new DomainError('not_permitted');
 
 	const [act] = await db.select().from(acts).where(eq(acts.id, actId));

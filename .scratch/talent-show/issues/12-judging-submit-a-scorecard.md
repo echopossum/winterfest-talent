@@ -25,4 +25,4 @@
 - Categories Locked is derived (`exists` Scorecard) in `categories.ts`; the check is not atomic with a concurrent first Scorecard (accepted risk).
 - Remote functions in `judging.remote.ts`; the page polls only `getScorableActs` and keeps form state local.
 - Test factory `anActInState` now takes `{ at }` and sets `queued_at` for checked-in Acts.
-- Migration `0003_scorecards.sql`; renumber if another ticket also added `0003`.
+- Migration `0004_scorecards.sql`; renumber if another ticket also adds `0004`.
