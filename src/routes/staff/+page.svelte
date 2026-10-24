@@ -7,5 +7,6 @@
 <h1>Staff</h1>
 <ul>
 	<li><a href="/staff/check-in">Check-In</a></li>
+	<li><a href="/staff/backstage">Backstage</a></li>
 </ul>
-<p>Backstage and Audio will live here.</p>
+<p>Audio will live here.</p>
