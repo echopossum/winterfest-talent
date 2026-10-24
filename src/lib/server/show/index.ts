@@ -20,7 +20,7 @@ export {
 	type ActDetailsInput,
 	type UnitType
 } from './act-details.ts';
-export { getMyAct, registerAct, type Act } from './acts.ts';
+export { editAct, getMyAct, ownerChangeBlock, registerAct, withdrawAct, type Act } from './acts.ts';
 export {
 	checkIn,
 	listRunningOrder,
