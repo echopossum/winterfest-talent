@@ -15,3 +15,11 @@
 - [ ] No route serves audio publicly (downloads come in ticket 18)
 - [ ] Storage tests against a temp directory: put/get round-trip, delete, list, replace leaves no orphan
 - [ ] Domain tests: attach/replace/remove permitted and locked per the edit rules
+
+## Comments
+
+- Audio storage: `src/lib/server/audio/audio-storage.ts` (`createAudioStorage(root)`); the app instance is `audioStorage` in `src/lib/server/audio/index.ts` (root from `AUDIO_DIR`). `get` returns a web `ReadableStream`; ticket 18 can pipe it into a `Response` behind its own permission check.
+- Domain (`show/audio-track.ts`): `attachAudioTrack` (also replaces), `removeAudioTrack`, `getAudioTrack` (owner or Admin only; others get null). All take the storage as an argument and reuse `loadChangeableAct` lock rules. Replace writes the new file, upserts the row, then deletes the old file.
+- Upload validation requires both extension and content type to be on the allow-list (`validation_failure` error with a clear message); size limit is 100 MB. `audioUploadSchema` (optional, empty file input counts as none) is intersected with `actDetailsSchema` for the register and edit forms.
+- `getMyAct` remote now returns `audioFilename`. No route serves audio.
+- Upload size is enforced from the declared size (`File.size`), and `BODY_SIZE_LIMIT` is 100M in compose.
