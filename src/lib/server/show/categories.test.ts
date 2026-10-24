@@ -4,11 +4,13 @@ import {
 	deleteCategory,
 	listCategories,
 	moveCategory,
+	submitScorecard,
 	updateCategory,
 	type Actor
 } from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
 import {
+	anActInState,
 	aJudge,
 	aStaffMember,
 	aUserWithNoRole,
@@ -229,5 +231,56 @@ describe('Category validation', () => {
 		await createCategory(admin, db, { name: 'Bonus Point', maximum: 1, bonus: true });
 
 		expect(await names(admin)).toEqual(['Bonus Point']);
+	});
+});
+
+describe('Categories Locked', () => {
+	async function afterFirstScorecard() {
+		const admin = await anAdmin();
+		const first = await createCategory(admin, db, { name: 'Skill', maximum: 10, bonus: false });
+		const second = await createCategory(admin, db, { name: 'Appeal', maximum: 10, bonus: false });
+		const { act } = await anActInState('performed');
+		await submitScorecard(await aJudge(), db, {
+			actId: act.id,
+			scores: [
+				{ categoryId: first.id, score: 5 },
+				{ categoryId: second.id, score: 5 }
+			]
+		});
+		return { admin, first: first.id, second: second.id };
+	}
+
+	it('is not in force until a Scorecard exists', async () => {
+		const admin = await anAdmin();
+		await createCategory(admin, db, { name: 'Skill', maximum: 10, bonus: false });
+
+		expect((await listCategories(admin, db)).locked).toBe(false);
+	});
+
+	it('is in force once the first Scorecard is submitted', async () => {
+		const { admin } = await afterFirstScorecard();
+
+		expect((await listCategories(admin, db)).locked).toBe(true);
+	});
+
+	it('rejects creating, updating, reordering, and deleting, leaving Categories as they were', async () => {
+		const { admin, first, second } = await afterFirstScorecard();
+		const locked = { code: 'categories_locked' };
+
+		await expect(
+			createCategory(admin, db, { name: 'New', maximum: 10, bonus: false })
+		).rejects.toMatchObject(locked);
+		await expect(
+			updateCategory(admin, db, { id: first, name: 'Renamed', maximum: 3, bonus: true })
+		).rejects.toMatchObject(locked);
+		await expect(moveCategory(admin, db, { id: second, direction: 'up' })).rejects.toMatchObject(
+			locked
+		);
+		await expect(deleteCategory(admin, db, { id: first })).rejects.toMatchObject(locked);
+
+		expect((await listCategories(admin, db)).categories).toEqual([
+			{ id: first, name: 'Skill', maximum: 10, bonus: false },
+			{ id: second, name: 'Appeal', maximum: 10, bonus: false }
+		]);
 	});
 });

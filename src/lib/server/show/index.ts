@@ -69,3 +69,9 @@ export {
 	type AudioDownload,
 	type AudioListEntry
 } from './audio-downloads.ts';
+export {
+	listScorableActs,
+	listScoringCategories,
+	submitScorecard,
+	type ScoreInput
+} from './scorecards.ts';
