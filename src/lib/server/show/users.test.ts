@@ -1,11 +1,15 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { acts, user } from '#lib/server/db/schema.ts';
+import { acts, scorecards, user } from '#lib/server/db/schema.ts';
 import {
+	createCategory,
+	deleteAccount,
+	deleteScorecard,
 	listUsers,
 	registerAct,
 	setRegistrationOpen,
-	setUserRole
+	setUserRole,
+	submitScorecard
 } from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
 import {
@@ -13,6 +17,7 @@ import {
 	aJudge,
 	aStaffMember,
 	aUserWithNoRole,
+	anActInState,
 	anAdmin,
 	anAnonymousVisitor
 } from '../../../test/factories.ts';
@@ -133,5 +138,55 @@ describe('Users and roles', () => {
 		await expect(setUserRole(admin, db, { userId: 'nobody', role: 'staff' })).rejects.toMatchObject(
 			{ code: 'validation_failure' }
 		);
+	});
+});
+
+describe('deleting an account that has Scorecards', () => {
+	it('is blocked for a Judge who has Scorecards, and keeps them', async () => {
+		const admin = await anAdmin();
+		const judge = await aJudge();
+		const { id } = await createCategory(admin, db, { name: 'Skill', maximum: 10, bonus: false });
+		const { act } = await anActInState('performed');
+		await submitScorecard(judge, db, { actId: act.id, scores: [{ categoryId: id, score: 7 }] });
+
+		await expect(deleteAccount(admin, db, { userId: judge.userId })).rejects.toMatchObject({
+			code: 'validation_failure',
+			message: expect.stringContaining('Scorecards')
+		});
+
+		expect(await db.select().from(scorecards)).toHaveLength(1);
+		expect(await roleOf(judge.userId)).toBe('judge');
+	});
+
+	it('is blocked for an Admin who entered Scorecards on behalf of a Judge', async () => {
+		const admin = await anAdmin();
+		const other = await anAdmin();
+		const judge = await aJudge();
+		const { id } = await createCategory(admin, db, { name: 'Skill', maximum: 10, bonus: false });
+		const { act } = await anActInState('performed');
+		await submitScorecard(admin, db, {
+			actId: act.id,
+			judgeId: judge.userId,
+			scores: [{ categoryId: id, score: 7 }]
+		});
+
+		await expect(deleteAccount(other, db, { userId: admin.userId })).rejects.toMatchObject({
+			code: 'validation_failure'
+		});
+		expect(await db.select().from(scorecards)).toHaveLength(1);
+	});
+
+	it('works once an Admin has deleted the Scorecards', async () => {
+		const admin = await anAdmin();
+		const judge = await aJudge();
+		const { id } = await createCategory(admin, db, { name: 'Skill', maximum: 10, bonus: false });
+		const { act } = await anActInState('performed');
+		await submitScorecard(judge, db, { actId: act.id, scores: [{ categoryId: id, score: 7 }] });
+		const [card] = await db.select().from(scorecards);
+		await deleteScorecard(admin, db, { scorecardId: card.id });
+
+		await deleteAccount(admin, db, { userId: judge.userId });
+
+		expect(await db.select().from(user).where(eq(user.id, judge.userId))).toHaveLength(0);
 	});
 });

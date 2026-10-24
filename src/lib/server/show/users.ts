@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { hashPassword } from 'better-auth/crypto';
-import { and, asc, eq, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, ne, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { account, acts, scorecards, session, user } from '../db/schema.ts';
 import type { Actor, Role } from './actor.ts';
@@ -203,7 +203,8 @@ export async function resetPassword(
 
 /**
  * Deletes an account. Admin only. Any Act it owns is withdrawn and detached (kept, so its Stage Number
- * stays reserved). The last Admin cannot be deleted.
+ * stays reserved). The last Admin cannot be deleted, and neither can an account with Scorecards
+ * (as the Judge, or as the Admin who entered them) until an Admin deletes those Scorecards.
  */
 export async function deleteAccount(
 	actor: Actor,
@@ -227,6 +228,20 @@ export async function deleteAccount(
 			.for('update');
 		if (!target) throw new DomainError('validation_failure', 'That account does not exist.');
 		if (target.role === 'admin' && admins.length <= 1) throw new DomainError('last_admin');
+
+		// Scorecards belong to the Judge and record who entered them, so deleting either account
+		// would silently change Act Scores.
+		const [card] = await tx
+			.select({ id: scorecards.id })
+			.from(scorecards)
+			.where(or(eq(scorecards.judgeId, input.userId), eq(scorecards.enteredById, input.userId)))
+			.limit(1);
+		if (card) {
+			throw new DomainError(
+				'validation_failure',
+				'This account has Scorecards (its own, or entered on a Judge’s behalf). Delete them before deleting the account.'
+			);
+		}
 
 		await tx
 			.update(acts)
