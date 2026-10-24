@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { withdraw } from '#lib/remote/act.remote.ts';
 	import type { getMyAct } from '#lib/remote/act.remote.ts';
 
 	type Act = NonNullable<Awaited<ReturnType<typeof getMyAct>>>;
@@ -48,7 +49,70 @@
 	{/if}
 </dl>
 
+{#if act.lock === null}
+	<p><a class="button" href="/act/edit">Edit your Act</a></p>
+
+	<details class="withdraw">
+		<summary>Withdraw your Act</summary>
+		<form {...withdraw}>
+			{#each withdraw.fields.issues() ?? [] as issue (issue.message)}
+				<p class="issue" role="alert">{issue.message}</p>
+			{/each}
+			<p>
+				Withdrawing takes your Act out of the show, and Stage Number #{act.stageNumber} is never reused.
+				You can register a new Act afterwards while registration is open.
+			</p>
+			<button class="danger" disabled={!!withdraw.pending}>Yes, withdraw my Act</button>
+		</form>
+	</details>
+{:else if act.lock === 'act_locked'}
+	<p class="notice" role="status">
+		Your Act is {act.status === 'performed' ? 'Performed' : 'Checked In'}, so it is locked. To
+		change or withdraw it, ask an Admin.
+	</p>
+{:else}
+	<p class="notice" role="status">
+		Registration is closed right now, so your Act can't be changed. To change or withdraw it, ask an
+		Admin.
+	</p>
+{/if}
+
 <style>
+	.notice {
+		margin-top: 1.5rem;
+		padding: 1rem;
+		border-left: 4px solid #c8102e;
+		background: white;
+	}
+
+	.button {
+		display: inline-block;
+		padding: 0.5rem 1rem;
+		border: 2px solid #10325c;
+		border-radius: 0.375rem;
+		color: #10325c;
+		font-weight: 700;
+		text-decoration: none;
+	}
+
+	.withdraw {
+		margin-top: 1.5rem;
+	}
+
+	.withdraw summary {
+		cursor: pointer;
+		font-weight: 700;
+	}
+
+	.danger {
+		padding: 0.5rem 1rem;
+		border: 0;
+		border-radius: 0.375rem;
+		background: #c8102e;
+		color: white;
+		font-weight: 700;
+	}
+
 	.stage-number {
 		margin-bottom: 2rem;
 		padding: 1.25rem;

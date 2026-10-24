@@ -1,7 +1,30 @@
 <script lang="ts">
-	import { register } from '#lib/remote/act.remote.ts';
+	import type { edit, register } from '#lib/remote/act.remote.ts';
 
-	let { accountEmail }: { accountEmail: string } = $props();
+	type Initial = {
+		firstName: string;
+		lastName: string;
+		email: string;
+		phone: string;
+		unitType: 'Post' | 'Crew' | 'Ship' | 'Troop' | 'Other';
+		unitNumber: string | null;
+		council: string;
+		description: string | null;
+		performers: { firstName: string; lastName: string }[];
+	};
+
+	// Registering and editing share the form: same fields, same validation.
+	let {
+		remote,
+		accountEmail,
+		submitLabel,
+		initial
+	}: {
+		remote: typeof register | typeof edit;
+		accountEmail: string;
+		submitLabel: string;
+		initial?: Initial;
+	} = $props();
 
 	const unitTypes = ['Post', 'Crew', 'Ship', 'Troop', 'Other'] as const;
 
@@ -15,7 +38,24 @@
 		council,
 		description,
 		performers
-	} = register.fields;
+	} = $derived(remote.fields);
+
+	// Prefill once, when editing.
+	function prefill() {
+		if (!initial) return;
+		remote.fields.set({
+			firstName: initial.firstName,
+			lastName: initial.lastName,
+			email: initial.email,
+			phone: initial.phone,
+			unitType: initial.unitType,
+			unitNumber: initial.unitNumber ?? '',
+			council: initial.council,
+			description: initial.description ?? '',
+			performers: initial.performers
+		});
+	}
+	prefill();
 
 	type PerformerRow = { firstName?: string; lastName?: string };
 	const performerRows: PerformerRow[] = $derived(
@@ -38,8 +78,8 @@
 	{/each}
 {/snippet}
 
-<form {...register}>
-	{#each register.fields.issues() ?? [] as issue (issue.message)}
+<form {...remote}>
+	{#each remote.fields.issues() ?? [] as issue (issue.message)}
 		<p class="issue" role="alert">{issue.message}</p>
 	{/each}
 
@@ -143,7 +183,7 @@
 		{@render fieldIssues(description.issues())}
 	</label>
 
-	<button class="primary" disabled={!!register.pending}>Register</button>
+	<button class="primary" disabled={!!remote.pending}>{submitLabel}</button>
 </form>
 
 <style>
