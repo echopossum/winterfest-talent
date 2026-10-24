@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { acts, scorecards, user } from '#lib/server/db/schema.ts';
+import { lockActLifecycle } from '#lib/server/show/act-lifecycle.ts';
 import {
 	createCategory,
 	deleteAccount,
@@ -235,5 +236,24 @@ describe('deleting an account that owns Acts', () => {
 		const row = await actRow(act.id);
 		expect(row.withdrawnAt).toEqual(at);
 		expect(row.ownerId).toBeNull();
+	});
+
+	it('waits for the show-wide lifecycle lock before withdrawing', async () => {
+		const admin = await anAdmin();
+		const { act, owner } = await anActInState('checked_in');
+
+		let deleting: Promise<unknown> | undefined;
+		let settled = false;
+		await db.transaction(async (tx) => {
+			await lockActLifecycle(tx);
+			deleting = deleteAccount(admin, db, { userId: owner.userId }).finally(() => (settled = true));
+			deleting.catch(() => {});
+			await new Promise((resolve) => setTimeout(resolve, 300));
+			expect(settled).toBe(false);
+			expect((await actRow(act.id)).status).toBe('checked_in');
+		});
+
+		await deleting;
+		expect((await actRow(act.id)).status).toBe('withdrawn');
 	});
 });

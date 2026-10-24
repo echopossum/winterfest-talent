@@ -105,13 +105,16 @@ async function loadScorecardFacts(tx: Tx, move: ActMove, actId: string): Promise
 /**
  * Withdraws every Act an account owns that has not Performed, setting their withdrawn time as a
  * single withdraw does. Runs in the caller's transaction (account deletion), so it takes no actor
- * and makes no permission check. Withdrawn and Performed Acts are left as they are.
+ * and makes no permission check. Withdrawn and Performed Acts are left as they are. Takes the
+ * lifecycle lock (re-entrant within the transaction) so it is serialised with moves and Scorecard
+ * recording; the caller must not hold the Categories lock.
  */
 export async function bulkWithdrawForAccount(
 	tx: Tx,
 	userId: string,
 	{ now = new Date() }: { now?: Date } = {}
 ): Promise<void> {
+	await lockActLifecycle(tx);
 	await tx
 		.update(acts)
 		.set({ status: 'withdrawn', withdrawnAt: now })
