@@ -2,7 +2,13 @@ import { and, asc, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { acts } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
-import { actSearchMatches, transitionAct, withPerformers, type Act } from './act-queries.ts';
+import {
+	actSearchMatches,
+	runningOrder,
+	transitionAct,
+	withPerformers,
+	type Act
+} from './act-queries.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
 
@@ -34,8 +40,8 @@ export async function listRunningOrder(actor: Actor, db: Db): Promise<RunningOrd
 	const rows = await db
 		.select()
 		.from(acts)
-		.where(eq(acts.status, 'checked_in'))
-		.orderBy(asc(acts.queuedAt), asc(acts.stageNumber));
+		.where(runningOrder.where)
+		.orderBy(...runningOrder.orderBy);
 
 	return (await withPerformers(db, rows)).map((act, index) => ({ ...act, position: index + 1 }));
 }

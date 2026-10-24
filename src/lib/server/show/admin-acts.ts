@@ -2,7 +2,7 @@ import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { acts, audioTracks } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
-import { actSearchMatches, withPerformers, type Act } from './act-queries.ts';
+import { actSearchMatches, findAct, withPerformers, type Act } from './act-queries.ts';
 import { isSecondActiveAct } from './acts.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
@@ -50,8 +50,8 @@ export async function getActForAdmin(
 ): Promise<AdminActRow | null> {
 	assertCanEnter(actor, 'admin');
 
-	const rows = await db.select().from(acts).where(eq(acts.id, actId));
-	return (await withAudioFilenames(db, await withPerformers(db, rows)))[0] ?? null;
+	const act = await findAct(db, actId);
+	return act && (await withAudioFilenames(db, [act]))[0];
 }
 
 /** `getActForAdmin` with the phone formatted for display, as the Admin Act page shows it. */

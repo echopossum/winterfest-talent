@@ -1,5 +1,5 @@
 import { asc, desc, eq, gt, lt, sql } from 'drizzle-orm';
-import type { Db } from '../db/client.ts';
+import type { Db, Tx } from '../db/client.ts';
 import { category, scorecards } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import { assertCanEnter } from './areas.ts';
@@ -33,8 +33,6 @@ async function isLocked(db: Pick<Db, 'select'>): Promise<boolean> {
 	const [first] = await db.select({ id: scorecards.id }).from(scorecards).limit(1);
 	return first !== undefined;
 }
-
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 const categoriesLockKey = 7301;
 

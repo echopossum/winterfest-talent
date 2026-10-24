@@ -1,8 +1,8 @@
 import { and, asc, desc, eq, notExists } from 'drizzle-orm';
-import type { Db } from '../db/client.ts';
+import { isUniqueViolation, type Db } from '../db/client.ts';
 import { acts, category, scorecards, scorecardScores, user } from '../db/schema.ts';
 import { requireUser, type Actor } from './actor.ts';
-import { withPerformers, type Act } from './act-queries.ts';
+import { runningOrder, withPerformers, type Act } from './act-queries.ts';
 import { assertCanEnter, canEnter } from './areas.ts';
 import { lockCategories, type Category } from './categories.ts';
 import { scorecardTotal } from './scorecard-queries.ts';
@@ -135,8 +135,8 @@ export async function submitScorecard(
 		});
 		return { id, total: scorecardTotal(rows) };
 	} catch (e) {
-		if (isDuplicateScorecard(e))
-			throw new DomainError('duplicate_scorecard', 'duplicate Scorecard');
+		if (isUniqueViolation(e, 'scorecards_one_per_judge_per_act'))
+			throw new DomainError('duplicate_scorecard');
 		throw e;
 	}
 }
@@ -179,18 +179,8 @@ async function onStageActId(db: Executor): Promise<string | null> {
 	const [onStage] = await db
 		.select({ id: acts.id })
 		.from(acts)
-		.where(eq(acts.status, 'checked_in'))
-		.orderBy(asc(acts.queuedAt), asc(acts.stageNumber))
+		.where(runningOrder.where)
+		.orderBy(...runningOrder.orderBy)
 		.limit(1);
 	return onStage?.id ?? null;
-}
-
-const onePerJudgePerAct = 'scorecards_one_per_judge_per_act';
-
-function isDuplicateScorecard(e: unknown): boolean {
-	for (let error = e; error instanceof Error; error = error.cause) {
-		const pg = error as Error & { code?: string; constraint_name?: string };
-		if (pg.code === '23505' && pg.constraint_name === onePerJudgePerAct) return true;
-	}
-	return false;
 }

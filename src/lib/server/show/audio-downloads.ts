@@ -113,6 +113,7 @@ function zipOf(storage: AudioStorage, rows: Row[]): ReadableStream<Uint8Array> {
 	const queue: Uint8Array[] = [];
 	let failure: unknown;
 	let finished = false;
+	let cancelled = false;
 	let wake: (() => void) | undefined;
 	const notify = () => {
 		wake?.();
@@ -130,6 +131,7 @@ function zipOf(storage: AudioStorage, rows: Row[]): ReadableStream<Uint8Array> {
 	(async () => {
 		try {
 			for (const row of rows) {
+				if (cancelled) return;
 				const entry = new ZipPassThrough(downloadNameFor(row));
 				zip.add(entry);
 				const reader = (await storage.get(row.storageKey)).getReader();
@@ -138,7 +140,12 @@ function zipOf(storage: AudioStorage, rows: Row[]): ReadableStream<Uint8Array> {
 					if (done) break;
 					entry.push(value);
 					// Back off while the consumer is behind.
-					while (queue.length > 8) await new Promise<void>((r) => (wake = r));
+					while (queue.length > 8 && !cancelled) await new Promise<void>((r) => (wake = r));
+					// The download was abandoned: release the open file and stop.
+					if (cancelled) {
+						await reader.cancel();
+						return;
+					}
 				}
 				entry.push(new Uint8Array(0), true);
 			}
@@ -158,6 +165,12 @@ function zipOf(storage: AudioStorage, rows: Row[]): ReadableStream<Uint8Array> {
 			if (chunk) controller.enqueue(chunk);
 			notify();
 			if (queue.length === 0 && finished) controller.close();
+		},
+		cancel() {
+			cancelled = true;
+			queue.length = 0;
+			zip.terminate();
+			notify();
 		}
 	});
 }
