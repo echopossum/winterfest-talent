@@ -34,5 +34,9 @@ export async function projectorView(_actor: Actor, db: Db): Promise<ProjectorVie
 	}));
 
 	const [onStage = null, ...queue] = entries;
-	return { onStage, next: queue.slice(0, NEXT_SHOWN), more: Math.max(0, queue.length - NEXT_SHOWN) };
+	return {
+		onStage,
+		next: queue.slice(0, NEXT_SHOWN),
+		more: Math.max(0, queue.length - NEXT_SHOWN)
+	};
 }
