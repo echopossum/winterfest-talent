@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { scorecards, user } from '#lib/server/db/schema.ts';
+import { acts, scorecards, user } from '#lib/server/db/schema.ts';
 import {
 	createCategory,
 	deleteAccount,
