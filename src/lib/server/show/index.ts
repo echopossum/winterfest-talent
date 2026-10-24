@@ -32,6 +32,14 @@ export {
 	undoCheckIn,
 	type RunningOrderEntry
 } from './check-in.ts';
+export { projectorView, type ProjectorRow, type ProjectorView } from './projector-view.ts';
+export {
+	getBackstage,
+	markPerformed,
+	sendToBack,
+	undoPerformed,
+	type Backstage
+} from './backstage.ts';
 export { isRegistrationOpen, setRegistrationOpen } from './settings.ts';
 export {
 	createCategory,
