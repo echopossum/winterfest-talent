@@ -13,9 +13,9 @@ export const getCheckInList = query(v.string(), (text) =>
 export const getRunningOrder = query(() => runAsActor(show.listRunningOrder));
 
 export const checkInAct = command(actIdInput, async (input) => {
-	await runAsActor((actor, db) => show.checkIn(actor, db, input));
+	await runAsActor((actor, db) => show.moveAct(actor, db, input.actId, 'checkIn'));
 });
 
 export const undoCheckInAct = command(actIdInput, async (input) => {
-	await runAsActor((actor, db) => show.undoCheckIn(actor, db, input));
+	await runAsActor((actor, db) => show.moveAct(actor, db, input.actId, 'undoCheckIn'));
 });

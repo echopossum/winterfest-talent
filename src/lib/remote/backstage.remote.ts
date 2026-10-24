@@ -8,13 +8,13 @@ import { actIdInput } from './schemas.ts';
 export const getBackstage = query(() => runAsActor(show.getBackstage));
 
 export const markActPerformed = command(actIdInput, async (input) => {
-	await runAsActor((actor, db) => show.markPerformed(actor, db, input));
+	await runAsActor((actor, db) => show.moveAct(actor, db, input.actId, 'markPerformed'));
 });
 
 export const sendActToBack = command(actIdInput, async (input) => {
-	await runAsActor((actor, db) => show.sendToBack(actor, db, input));
+	await runAsActor((actor, db) => show.moveAct(actor, db, input.actId, 'sendToBack'));
 });
 
 export const undoActPerformed = command(actIdInput, async (input) => {
-	await runAsActor((actor, db) => show.undoPerformed(actor, db, input));
+	await runAsActor((actor, db) => show.moveAct(actor, db, input.actId, 'undoPerformed'));
 });

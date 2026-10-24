@@ -12,8 +12,8 @@ import {
 	downloadAudioChangedSince,
 	downloadAudioTrack,
 	listAudioTracks,
-	setRegistrationOpen,
-	withdrawAct
+	moveAct,
+	setRegistrationOpen
 } from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
 import {
@@ -63,7 +63,7 @@ async function anActWithTrack(
 	});
 	// Attaching is locked for withdrawn Acts, so attach while registered, then withdraw.
 	await attachAudioTrack(owner, db, storage, act.id, file);
-	if (options.status === 'withdrawn') await withdrawAct(owner, db, act.id);
+	if (options.status === 'withdrawn') await moveAct(owner, db, act.id, 'withdraw');
 	if (options.uploadedAt)
 		await db
 			.update(audioTracks)

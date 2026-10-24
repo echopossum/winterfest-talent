@@ -1,9 +1,9 @@
-import { and, eq, ne, notInArray, sql } from 'drizzle-orm';
+import { and, eq, notInArray, sql } from 'drizzle-orm';
 import type { Db, Tx } from '../db/client.ts';
 import { acts, scorecards } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import { runningOrder, withPerformers, type Act } from './act-queries.ts';
-import { loadChangeableAct, isSecondActiveAct, requireMyActId } from './acts.ts';
+import { loadChangeableAct, isSecondActiveAct } from './acts.ts';
 import {
 	planMove,
 	scorecardRefusal,
@@ -15,9 +15,6 @@ import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
 
 export type { ActMove } from './act-transitions.ts';
-
-/** The one definition of "not Withdrawn", for every query that needs it. */
-export const notWithdrawn = ne(acts.status, 'withdrawn');
 
 const actLifecycleLockKey = 7302;
 
@@ -105,11 +102,6 @@ async function loadScorecardFacts(tx: Tx, move: ActMove, actId: string): Promise
 	return { hasScorecards: guarded && (await hasScorecard(tx, actId)), onStageActScored };
 }
 
-/** Marks an Act Withdrawn, keeping its Stage Number reserved. Withdrawing a Withdrawn Act changes nothing. */
-export async function withdrawAct(actor: Actor, db: Db, actId: string): Promise<void> {
-	await moveAct(actor, db, actId, 'withdraw');
-}
-
 /**
  * Withdraws every Act an account owns that has not Performed, setting their withdrawn time as a
  * single withdraw does. Runs in the caller's transaction (account deletion), so it takes no actor
@@ -124,9 +116,4 @@ export async function bulkWithdrawForAccount(
 		.update(acts)
 		.set({ status: 'withdrawn', withdrawnAt: now })
 		.where(and(eq(acts.ownerId, userId), notInArray(acts.status, ['withdrawn', 'performed'])));
-}
-
-/** Withdraws the actor's own current Act (see `withdrawAct`). */
-export async function withdrawMyAct(actor: Actor, db: Db): Promise<void> {
-	await withdrawAct(actor, db, await requireMyActId(actor, db));
 }

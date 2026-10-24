@@ -6,11 +6,11 @@ import {
 	deleteAccount,
 	deleteScorecard,
 	listUsers,
+	moveAct,
 	registerAct,
 	setRegistrationOpen,
 	setUserRole,
-	submitScorecard,
-	withdrawAct
+	submitScorecard
 } from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
 import {
@@ -104,7 +104,7 @@ describe('Users and roles', () => {
 	it('does not warn when the Act is Withdrawn or when removing a role', async () => {
 		const admin = await anAdmin();
 		const { owner, act } = await aLeadPerformer();
-		await withdrawAct(owner, db, act.id);
+		await moveAct(owner, db, act.id, 'withdraw');
 
 		expect(await setUserRole(admin, db, { userId: owner.userId, role: 'staff' })).toEqual({
 			status: 'changed'

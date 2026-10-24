@@ -10,10 +10,9 @@ import {
 	editAct,
 	getAdminActView,
 	listAllActs,
+	moveAct,
 	removeAudioTrack,
-	requiredAudioUploadSchema,
-	restoreAct,
-	withdrawAct
+	requiredAudioUploadSchema
 } from '#lib/server/show/index.ts';
 import { withAudio } from './act-forms.ts';
 import { actIdInput, uuid } from './schemas.ts';
@@ -39,12 +38,12 @@ export const adminEdit = form(adminActFormSchema, async ({ actId, audio, ...deta
 });
 
 export const adminWithdraw = form(actIdInput, async ({ actId }) => {
-	await runFormAsActor((actor, db) => withdrawAct(actor, db, actId));
+	await runFormAsActor((actor, db) => moveAct(actor, db, actId, 'withdraw'));
 	redirect(303, `/admin/acts/${actId}`);
 });
 
 export const adminRestore = form(actIdInput, async ({ actId }) => {
-	await runFormAsActor((actor, db) => restoreAct(actor, db, actId));
+	await runFormAsActor((actor, db) => moveAct(actor, db, actId, 'restore'));
 	redirect(303, `/admin/acts/${actId}`);
 });
 
