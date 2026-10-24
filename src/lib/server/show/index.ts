@@ -71,6 +71,7 @@ export {
 } from './audio-downloads.ts';
 export { listMyScorecards, type MyScorecard } from './my-scorecards.ts';
 export {
+	listJudgingPanel,
 	listScorableActs,
 	listScoringCategories,
 	submitScorecard,

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { acts, performers, scorecards, scorecardScores } from '#lib/server/db/schema.ts';
 import {
 	createCategory,
+	listJudgingPanel,
 	listScorableActs,
 	listScoringCategories,
 	submitScorecard
@@ -347,15 +348,139 @@ describe('who can use Judging', () => {
 		).rejects.toMatchObject({ code: 'not_permitted' });
 	});
 
-	it('lets an Admin open Judging but not submit, since Admins are not on the Judging Panel', async () => {
+	it('lets an Admin open Judging, but only once they choose a Judge to score for', async () => {
 		const admin = await anAdmin();
 		const { act } = await anActInState('performed');
 		const skill = await aCategory();
 
-		expect(stageNumbers(await listScorableActs(admin, db))).toEqual([act.stageNumber]);
+		expect(await listScoringCategories(admin, db)).toHaveLength(1);
+		await expect(listScorableActs(admin, db)).rejects.toMatchObject({
+			code: 'validation_failure'
+		});
 		await expect(
 			submitScorecard(admin, db, { actId: act.id, scores: [{ categoryId: skill, score: 3 }] })
+		).rejects.toMatchObject({ code: 'validation_failure' });
+	});
+});
+
+describe('Scoring on Behalf', () => {
+	it('stores the Scorecard for the chosen Judge, entered by the Admin, and takes the Act off that Judge list', async () => {
+		const admin = await anAdmin();
+		const judge = await aJudge();
+		const { act } = await anActInState('performed');
+		const skill = await aCategory();
+
+		const { id, total } = await submitScorecard(admin, db, {
+			actId: act.id,
+			judgeId: judge.userId,
+			scores: [{ categoryId: skill, score: 7 }]
+		});
+
+		const [card] = await db.select().from(scorecards).where(eq(scorecards.id, id));
+		expect(card).toMatchObject({ judgeId: judge.userId, enteredById: admin.userId });
+		expect(total).toBe(7);
+		expect(await listScorableActs(judge, db)).toEqual([]);
+	});
+
+	it('rejects an Admin submitting without a Judge, or as themselves', async () => {
+		const admin = await anAdmin();
+		const { act } = await anActInState('performed');
+		const skill = await aCategory();
+		const scores = [{ categoryId: skill, score: 3 }];
+
+		await expect(submitScorecard(admin, db, { actId: act.id, scores })).rejects.toMatchObject({
+			code: 'validation_failure'
+		});
+		await expect(
+			submitScorecard(admin, db, { actId: act.id, judgeId: admin.userId, scores })
+		).rejects.toMatchObject({ code: 'validation_failure' });
+	});
+
+	it('rejects a target account that is not a Judge, or does not exist', async () => {
+		const admin = await anAdmin();
+		const { act } = await anActInState('performed');
+		const skill = await aCategory();
+		const scores = [{ categoryId: skill, score: 3 }];
+
+		for (const judgeId of [(await aStaffMember()).userId, crypto.randomUUID()]) {
+			await expect(
+				submitScorecard(admin, db, { actId: act.id, judgeId, scores })
+			).rejects.toMatchObject({ code: 'validation_failure' });
+		}
+		expect(await db.select().from(scorecards).where(eq(scorecards.actId, act.id))).toEqual([]);
+	});
+
+	it("does not let a Judge submit on another Judge's behalf", async () => {
+		const judge = await aJudge();
+		const other = await aJudge();
+		const { act } = await anActInState('performed');
+		const skill = await aCategory();
+
+		await expect(
+			submitScorecard(judge, db, {
+				actId: act.id,
+				judgeId: other.userId,
+				scores: [{ categoryId: skill, score: 3 }]
+			})
 		).rejects.toMatchObject({ code: 'not_permitted' });
+	});
+
+	it('rejects a duplicate for the same Judge and Act, whoever enters it', async () => {
+		const admin = await anAdmin();
+		const judge = await aJudge();
+		const { act } = await anActInState('performed');
+		const skill = await aCategory();
+		const scores = [{ categoryId: skill, score: 3 }];
+		await submitScorecard(judge, db, { actId: act.id, scores });
+
+		await expect(
+			submitScorecard(admin, db, { actId: act.id, judgeId: judge.userId, scores })
+		).rejects.toMatchObject({ code: 'duplicate_scorecard' });
+	});
+});
+
+describe('the Admin Scoring for picker', () => {
+	it('computes the Acts still to score from the chosen Judge point of view', async () => {
+		const admin = await anAdmin();
+		const judge = await aJudge();
+		const other = await aJudge();
+		const { act: scored } = await anActInState('performed', { at: minutesAgo(10) });
+		const { act: open } = await anActInState('performed', { at: minutesAgo(5) });
+		const skill = await aCategory();
+		await submitScorecard(judge, db, {
+			actId: scored.id,
+			scores: [{ categoryId: skill, score: 3 }]
+		});
+
+		const forJudge = await listScorableActs(admin, db, { judgeId: judge.userId });
+		const forOther = await listScorableActs(admin, db, { judgeId: other.userId });
+
+		expect(stageNumbers(forJudge)).toEqual([open.stageNumber]);
+		expect(stageNumbers(forOther)).toEqual([open.stageNumber, scored.stageNumber]);
+	});
+
+	it('rejects a chosen account that is not a Judge, and a Judge choosing someone else', async () => {
+		const admin = await anAdmin();
+		const judge = await aJudge();
+		const staff = await aStaffMember();
+
+		await expect(listScorableActs(admin, db, { judgeId: staff.userId })).rejects.toMatchObject({
+			code: 'validation_failure'
+		});
+		await expect(
+			listScorableActs(judge, db, { judgeId: (await aJudge()).userId })
+		).rejects.toMatchObject({ code: 'not_permitted' });
+	});
+
+	it('lists the Judging Panel for Admins only', async () => {
+		const judge = await aJudge();
+		const staff = await aStaffMember();
+
+		const panel = await listJudgingPanel(await anAdmin(), db);
+
+		expect(panel.map((j) => j.id)).toContain(judge.userId);
+		expect(panel.map((j) => j.id)).not.toContain(staff.userId);
+		await expect(listJudgingPanel(judge, db)).rejects.toMatchObject({ code: 'not_permitted' });
 	});
 });
 // --- end ---
