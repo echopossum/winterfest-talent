@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 (Check-in desk)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Backstage page and view query available to Staff and Admin only
 - [x] Shows the On Stage Act, the next few Acts, and a short Recently performed list (most recent `performed_at` first)

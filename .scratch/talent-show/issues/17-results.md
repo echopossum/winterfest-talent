@@ -4,7 +4,7 @@
 
 **Blocked by:** 12 (Judging: submit a Scorecard)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Results query (Admin only): non-Withdrawn Acts with Act Score, Scorecard count, Judging Panel size (current count of accounts with the Judge role), and a shortfall flag
 - [x] Ranking uses equal rank for ties (for example 1, 2, 2, 4), and the page marks ties visibly

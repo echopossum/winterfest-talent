@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Register an Act)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Admin-only Users page listing every account with name, email, role, and whether it owns an active Act
 - [x] Set role command: Staff, Judge, Admin, or none; at most one role per account; only Admins may change roles

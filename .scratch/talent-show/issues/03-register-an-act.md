@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Walking skeleton)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Settings is a single row holding Registration Open, off on a fresh deployment
 - [x] Admin-only Settings page toggles Registration Open (a command); non-Admins get "not permitted"

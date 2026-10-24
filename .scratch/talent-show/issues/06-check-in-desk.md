@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Register an Act)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Check-In page is available to Staff and Admin only; other actors get "not permitted" from the domain module, not just a redirect
 - [x] Check-in search query matches Stage Number, Lead Performer name, Performer names, and unit number as the user types; with an empty search it lists all not-yet-Checked-In, non-Withdrawn Acts by Stage Number

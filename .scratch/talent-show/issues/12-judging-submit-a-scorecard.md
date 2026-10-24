@@ -4,7 +4,7 @@
 
 **Blocked by:** 07 (Backstage), 09 (Admin: users and roles), 11 (Admin: Categories)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Scorecards schema: Act, Judge user, entered-by user, created at, last-edited-by, last-edited-at; unique on (Act, Judge). Scorecard scores schema: Scorecard, Category, score.
 - [x] Judge's dropdown query: the On Stage Act first, then Performed Acts by most recent `performed_at`, excluding Withdrawn Acts and Acts this Judge already has a Scorecard for

@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 (Check-in desk)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Projector View route needs no sign-in and works for an anonymous actor
 - [x] Projector View rows query returns only Stage Number, first name, last initial, and Unit, with no other fields leaving the server

@@ -4,7 +4,7 @@
 
 **Blocked by:** 12 (Judging: submit a Scorecard), 14 (Admin: Acts)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Scorecards for an Act query (Admin only): per-Category scores, Scorecard Total, Judge, entered-by, last-edited-by, last-edited-at
 - [x] Edit Scorecard form (Admin only), with the same score validation as submission; records last-edited-by and last-edited-at

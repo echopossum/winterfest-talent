@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (Audio Track on my Act)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Audio list query (Staff and Admin): non-Withdrawn Acts with an Audio Track, with Stage Number, Lead Performer, original filename, size, and `uploaded_at`; the page polls every 3 seconds
 - [x] Single-file download server endpoint streams the file, named `NNN - First L.<ext>`; requires Staff or Admin

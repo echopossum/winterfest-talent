@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Walking skeleton)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] `app` service (SvelteKit server image) joins the existing Nginx Proxy Manager network as an external network and publishes no host ports
 - [x] `db` service (Postgres 17) on an internal network only

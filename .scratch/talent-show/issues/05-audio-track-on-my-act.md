@@ -4,7 +4,7 @@
 
 **Blocked by:** 04 (Edit and withdraw my Act)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Audio storage module with put, get (stream), delete, and list over a configured root directory; files stored as `<act id>/<uuid>.<ext>`
 - [x] Audio Tracks schema: Act (unique), storage key, original filename, content type, size, `uploaded_at`

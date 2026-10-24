@@ -4,7 +4,7 @@
 
 **Blocked by:** 12 (Judging: submit a Scorecard)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Judging page is available to Admins, with a required "Scoring for" picker listing the Judging Panel
 - [x] Judge's dropdown query accepts a chosen Judge when the actor is an Admin

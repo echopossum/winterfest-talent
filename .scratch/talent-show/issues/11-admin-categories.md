@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Walking skeleton)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Categories schema: name, maximum score, Bonus flag, position
 - [x] Seeded on first run: Originality/Creativity, Entertainment Value, Audience Appeal, Skill Level, Aesthetic Appeal (each 0–10), and Judge's Choice (0–5, Bonus)

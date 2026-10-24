@@ -4,7 +4,7 @@
 
 **Blocked by:** 12 (Judging: submit a Scorecard)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] My Scorecards query returns only the acting Judge's Scorecards, each with the Act's Stage Number and Lead Performer, per-Category scores, and Scorecard Total
 - [x] Judge-only page linked from Judging; read-only, with no edit or delete controls

@@ -4,7 +4,7 @@
 
 **Blocked by:** 09 (Admin: users and roles), 04 (Edit and withdraw my Act)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Create account form (Admin only): name, email, temporary password, optional role; runs server-side through Better Auth's server API or password utilities, invoked from the domain module so the role rules apply
 - [x] Reset password form (Admin only) sets a temporary password the Admin hands to the user

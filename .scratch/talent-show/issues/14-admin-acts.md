@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 (Audio Track on my Act)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Admin-only Acts page listing all Acts with Stage Number, Lead Performer, Unit, Council, state, and Audio Track presence, plus a search box
 - [x] Admin can open any Act and edit all fields, including after check-in, reusing the Act edit form

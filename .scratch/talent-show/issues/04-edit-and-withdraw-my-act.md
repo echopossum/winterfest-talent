@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (Register an Act)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Edit Act form (same fields and validation as registration, Performers editable) available on the home page only while unlocked
 - [x] Withdraw Act command with a confirmation step; sets status Withdrawn and `withdrawn_at`
