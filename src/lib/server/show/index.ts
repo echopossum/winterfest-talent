@@ -28,6 +28,7 @@ export {
 	undoCheckIn,
 	type RunningOrderEntry
 } from './check-in.ts';
+export { projectorView, type ProjectorRow, type ProjectorView } from './projector-view.ts';
 export { isRegistrationOpen, setRegistrationOpen } from './settings.ts';
 export {
 	createCategory,
