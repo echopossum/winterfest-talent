@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { hashPassword } from 'better-auth/crypto';
 import { and, asc, eq, ne, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { account, acts, session, user } from '../db/schema.ts';
+import { account, acts, scorecards, session, user } from '../db/schema.ts';
 import type { Actor, Role } from './actor.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
@@ -74,6 +74,20 @@ export async function setUserRole(
 
 		if (target.role === 'admin' && input.role !== 'admin' && admins.length <= 1) {
 			throw new DomainError('last_admin');
+		}
+
+		if (target.role === 'judge' && input.role !== 'judge') {
+			const [card] = await tx
+				.select({ id: scorecards.id })
+				.from(scorecards)
+				.where(eq(scorecards.judgeId, input.userId))
+				.limit(1);
+			if (card) {
+				throw new DomainError(
+					'validation_failure',
+					'This Judge has Scorecards. Delete them before removing the Judge role.'
+				);
+			}
 		}
 
 		if (input.role !== null && input.role !== target.role && !input.confirm) {

@@ -70,6 +70,12 @@ export {
 	type AudioListEntry
 } from './audio-downloads.ts';
 export {
+	deleteScorecard,
+	editScorecard,
+	listScorecardsForAct,
+	type AdminScorecard
+} from './admin-scorecards.ts';
+export {
 	listScorableActs,
 	listScoringCategories,
 	submitScorecard,
