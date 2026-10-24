@@ -25,14 +25,19 @@ export {
 	type UnitType
 } from './act-details.ts';
 export {
+	moveAct,
+	notWithdrawn,
+	withdrawAct,
+	withdrawMyAct,
+	type ActMove
+} from './act-lifecycle.ts';
+export {
 	editAct,
 	editMyAct,
 	getMyAct,
 	getMyActView,
 	ownerChangeBlock,
 	registerAct,
-	withdrawAct,
-	withdrawMyAct,
 	type Act,
 	type ActWriteOptions,
 	type MyActView

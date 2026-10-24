@@ -132,19 +132,6 @@ export async function editAct(
 	});
 }
 
-/** Marks an Act Withdrawn, keeping its Stage Number reserved. Withdrawing a Withdrawn Act changes nothing. */
-export async function withdrawAct(actor: Actor, db: Db, actId: string): Promise<void> {
-	await db.transaction(async (tx) => {
-		const act = await loadChangeableAct(actor, tx, actId);
-		if (act.status === 'withdrawn') return;
-
-		await tx
-			.update(acts)
-			.set({ status: 'withdrawn', withdrawnAt: new Date() })
-			.where(eq(acts.id, actId));
-	});
-}
-
 /** The actor's current (non-Withdrawn) Act, or null when they have none. */
 export async function getMyAct(actor: Actor, db: Db): Promise<Act | null> {
 	const { userId } = requireUser(actor);
@@ -172,11 +159,6 @@ export async function editMyAct(
 	options: ActWriteOptions = {}
 ): Promise<Act> {
 	return editAct(actor, db, await requireMyActId(actor, db), input, options);
-}
-
-/** Withdraws the actor's own current Act (see `withdrawAct`). */
-export async function withdrawMyAct(actor: Actor, db: Db): Promise<void> {
-	return withdrawAct(actor, db, await requireMyActId(actor, db));
 }
 
 export type MyActView = Act & {

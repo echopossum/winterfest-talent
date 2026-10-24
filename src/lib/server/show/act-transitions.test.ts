@@ -1,0 +1,93 @@
+import { describe, expect, it } from 'vitest';
+import { actMoves, actStatuses, planMove, transitions } from './act-transitions.ts';
+
+const now = new Date('2026-11-01T18:00:00Z');
+
+const legal = [
+	['checkIn', 'registered'],
+	['undoCheckIn', 'checked_in'],
+	['sendToBack', 'checked_in'],
+	['markPerformed', 'checked_in'],
+	['undoPerformed', 'performed'],
+	['withdraw', 'registered'],
+	['withdraw', 'checked_in'],
+	['withdraw', 'performed'],
+	['withdraw', 'withdrawn'],
+	['restore', 'withdrawn']
+] as const;
+
+describe('the Act transition table', () => {
+	it.each(legal)('allows %s from %s', (move, from) => {
+		expect(planMove(move, from, now)).not.toBeNull();
+	});
+
+	it('rejects every move and state pair that is not listed', () => {
+		for (const move of actMoves) {
+			for (const status of actStatuses) {
+				const listed = legal.some(([m, s]) => m === move && s === status);
+				expect(planMove(move, status, now) === null, `${move} from ${status}`).toBe(!listed);
+			}
+		}
+	});
+
+	it('says who may make each move', () => {
+		expect(Object.fromEntries(actMoves.map((move) => [move, transitions[move].actor]))).toEqual({
+			checkIn: 'staff',
+			undoCheckIn: 'staff',
+			sendToBack: 'staff',
+			markPerformed: 'staff',
+			undoPerformed: 'staff',
+			withdraw: 'owner-or-admin',
+			restore: 'admin'
+		});
+	});
+
+	it('checks in with check-in and queue times', () => {
+		expect(planMove('checkIn', 'registered', now)).toEqual({
+			status: 'checked_in',
+			checkedInAt: now,
+			queuedAt: now
+		});
+	});
+
+	it('clears check-in and queue times on undo check-in', () => {
+		expect(planMove('undoCheckIn', 'checked_in', now)).toEqual({
+			status: 'registered',
+			checkedInAt: null,
+			queuedAt: null
+		});
+	});
+
+	it('resets only the queue time on send to back', () => {
+		expect(planMove('sendToBack', 'checked_in', now)).toEqual({ queuedAt: now });
+	});
+
+	it('keeps the queue time when performed, and when undoing performed', () => {
+		expect(planMove('markPerformed', 'checked_in', now)).toEqual({
+			status: 'performed',
+			performedAt: now
+		});
+		expect(planMove('undoPerformed', 'performed', now)).toEqual({
+			status: 'checked_in',
+			performedAt: null
+		});
+	});
+
+	it('withdraws keeping the other times, and withdrawing a Withdrawn Act changes nothing', () => {
+		expect(planMove('withdraw', 'checked_in', now)).toEqual({
+			status: 'withdrawn',
+			withdrawnAt: now
+		});
+		expect(planMove('withdraw', 'withdrawn', now)).toEqual({});
+	});
+
+	it('restores to Registered clearing every timestamp', () => {
+		expect(planMove('restore', 'withdrawn', now)).toEqual({
+			status: 'registered',
+			withdrawnAt: null,
+			checkedInAt: null,
+			queuedAt: null,
+			performedAt: null
+		});
+	});
+});

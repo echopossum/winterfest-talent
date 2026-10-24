@@ -3,9 +3,8 @@ import type { Db } from '../db/client.ts';
 import { acts, audioTracks } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import { actSearchMatches, findAct, withPerformers, type Act } from './act-queries.ts';
-import { isSecondActiveAct } from './acts.ts';
+import { moveAct } from './act-lifecycle.ts';
 import { assertCanEnter } from './areas.ts';
-import { DomainError } from './errors.ts';
 import { formatPhone } from './act-details.ts';
 
 export type AdminActRow = Act & { audioFilename: string | null };
@@ -69,30 +68,5 @@ export async function getAdminActView(
  * since registered another Act that is not Withdrawn.
  */
 export async function restoreAct(actor: Actor, db: Db, actId: string): Promise<Act> {
-	assertCanEnter(actor, 'admin');
-
-	try {
-		const [act] = await db
-			.update(acts)
-			.set({
-				status: 'registered',
-				withdrawnAt: null,
-				checkedInAt: null,
-				queuedAt: null,
-				performedAt: null
-			})
-			.where(and(eq(acts.id, actId), eq(acts.status, 'withdrawn')))
-			.returning();
-		if (!act) throw new DomainError('invalid_act_state', 'This Act is not Withdrawn.');
-
-		return (await withPerformers(db, [act]))[0];
-	} catch (e) {
-		if (isSecondActiveAct(e)) {
-			throw new DomainError(
-				'already_has_act',
-				'This account already has another Act, so this one cannot be restored.'
-			);
-		}
-		throw e;
-	}
+	return moveAct(actor, db, actId, 'restore');
 }
