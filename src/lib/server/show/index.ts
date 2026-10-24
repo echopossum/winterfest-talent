@@ -25,6 +25,7 @@ export {
 	type UnitType
 } from './act-details.ts';
 export { editAct, getMyAct, ownerChangeBlock, registerAct, withdrawAct, type Act } from './acts.ts';
+export { getActForAdmin, listAllActs, restoreAct, type AdminActRow } from './admin-acts.ts';
 export {
 	attachAudioTrack,
 	audioUploadSchema,

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { adminEdit } from '#lib/remote/admin-acts.remote.ts';
 	import type { edit, register } from '#lib/remote/act.remote.ts';
 
 	type Initial = {
@@ -19,12 +21,15 @@
 		remote,
 		accountEmail,
 		submitLabel,
-		initial
+		initial,
+		children
 	}: {
-		remote: typeof register | typeof edit;
+		remote: typeof register | typeof edit | typeof adminEdit;
 		accountEmail: string;
 		submitLabel: string;
 		initial?: Initial;
+		/** Extra content at the top of the form, e.g. a hidden field. */
+		children?: Snippet;
 	} = $props();
 
 	const unitTypes = ['Post', 'Crew', 'Ship', 'Troop', 'Other'] as const;
@@ -84,6 +89,8 @@
 	{#each remote.fields.issues() ?? [] as issue (issue.message)}
 		<p class="issue" role="alert">{issue.message}</p>
 	{/each}
+
+	{@render children?.()}
 
 	<fieldset>
 		<legend>Lead Performer</legend>

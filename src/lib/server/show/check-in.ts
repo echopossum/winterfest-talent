@@ -32,18 +32,11 @@ export async function withPerformers(db: Db, rows: (typeof acts.$inferSelect)[])
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 /**
- * Every Act still to check in (Registered), by Stage Number. Each space-separated word of the query
- * must match the Stage Number (from its start), the Lead Performer's name, a Performer's name,
- * or the unit number.
+ * Search conditions for a query: each space-separated word must match the Stage Number (from its
+ * start), the Lead Performer's name, a Performer's name, or the unit number.
  */
-export async function searchCheckIn(
-	actor: Actor,
-	db: Db,
-	{ query }: { query: string }
-): Promise<Act[]> {
-	assertCanEnter(actor, 'staff');
-
-	const matches = query
+export function actSearchMatches(query: string): SQL[] {
+	return query
 		.split(/\s+/)
 		.filter(Boolean)
 		.map((word) => {
@@ -58,6 +51,17 @@ export async function searchCheckIn(
 					${performers.firstName} ilike ${contains} or ${performers.lastName} ilike ${contains}))`
 			) as SQL;
 		});
+}
+
+/** Every Act still to check in (Registered), by Stage Number, narrowed by the search text. */
+export async function searchCheckIn(
+	actor: Actor,
+	db: Db,
+	{ query }: { query: string }
+): Promise<Act[]> {
+	assertCanEnter(actor, 'staff');
+
+	const matches = actSearchMatches(query);
 
 	const rows = await db
 		.select()
