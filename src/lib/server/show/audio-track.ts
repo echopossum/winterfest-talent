@@ -5,6 +5,7 @@ import type { Db } from '../db/client.ts';
 import { acts, audioTracks } from '../db/schema.ts';
 import { requireUser, type Actor } from './actor.ts';
 import { loadChangeableAct, requireMyActId } from './acts.ts';
+import { canEnter } from './areas.ts';
 import {
 	checkAudioFile,
 	withAudioTrack,
@@ -108,6 +109,6 @@ export async function getAudioTrack(
 		.leftJoin(audioTracks, eq(audioTracks.actId, acts.id))
 		.where(eq(acts.id, actId));
 
-	if (!row || (user.role !== 'admin' && row.ownerId !== user.userId)) return null;
+	if (!row || (!canEnter(user, 'admin') && row.ownerId !== user.userId)) return null;
 	return row.track;
 }

@@ -3,6 +3,7 @@ import type { Db } from '../db/client.ts';
 import { acts, audioTracks, performers } from '../db/schema.ts';
 import { requireUser, type Actor } from './actor.ts';
 import { withPerformers, type Act } from './act-queries.ts';
+import { canEnter } from './areas.ts';
 import { formatPhone, parseActDetails, type ActDetailsInput } from './act-details.ts';
 import { withAudioTrack, type AudioAttachment } from './audio-upload.ts';
 import { DomainError } from './errors.ts';
@@ -103,7 +104,7 @@ export async function loadChangeableAct(actor: Actor, db: Db, actId: string): Pr
 	const user = requireUser(actor);
 
 	const [act] = await db.select().from(acts).where(eq(acts.id, actId));
-	const isAdmin = user.role === 'admin';
+	const isAdmin = canEnter(user, 'admin');
 	if (!act || (!isAdmin && act.ownerId !== user.userId)) throw new DomainError('not_permitted');
 
 	if (!isAdmin) {

@@ -3,7 +3,7 @@ import type { Db } from '../db/client.ts';
 import { acts, category, scorecards, scorecardScores, user } from '../db/schema.ts';
 import { requireUser, type Actor } from './actor.ts';
 import { withPerformers, type Act } from './act-queries.ts';
-import { assertCanEnter } from './areas.ts';
+import { assertCanEnter, canEnter } from './areas.ts';
 import { lockCategories, type Category } from './categories.ts';
 import { scorecardTotal } from './scorecard-queries.ts';
 import { DomainError } from './errors.ts';
@@ -51,7 +51,7 @@ export async function listScorableActs(
 async function scoringJudgeId(actor: Actor, db: Db, chosenJudgeId?: string): Promise<string> {
 	assertCanEnter(actor, 'judging');
 	const scorer = requireUser(actor);
-	if (scorer.role === 'judge') {
+	if (!canEnter(scorer, 'admin')) {
 		if (chosenJudgeId !== undefined && chosenJudgeId !== scorer.userId)
 			throw new DomainError('not_permitted');
 		return scorer.userId;
