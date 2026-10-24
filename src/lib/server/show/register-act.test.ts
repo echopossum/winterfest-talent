@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { formatPhone, getMyAct, registerAct, setRegistrationOpen } from '#lib/server/show/index.ts';
+import {
+	formatPhone,
+	getMyAct,
+	registerAct,
+	setRegistrationOpen,
+	withdrawAct
+} from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
 import {
 	aUserWithNoRole,
@@ -70,6 +76,20 @@ describe('registering an Act', () => {
 	it('assigns Stage Numbers sequentially', async () => {
 		const first = await registerAct(await aUserWithNoRole(), db, actDetails());
 		const second = await registerAct(await aUserWithNoRole(), db, actDetails());
+		const third = await registerAct(await aUserWithNoRole(), db, actDetails());
+
+		expect([second.stageNumber, third.stageNumber]).toEqual([
+			first.stageNumber + 1,
+			first.stageNumber + 2
+		]);
+	});
+
+	it('never reuses a Stage Number, even after the Act withdraws', async () => {
+		const owner = await aUserWithNoRole();
+		const first = await registerAct(owner, db, actDetails());
+
+		await withdrawAct(owner, db, first.id);
+		const second = await registerAct(owner, db, actDetails());
 		const third = await registerAct(await aUserWithNoRole(), db, actDetails());
 
 		expect([second.stageNumber, third.stageNumber]).toEqual([

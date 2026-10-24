@@ -1,4 +1,6 @@
 import { describe, expect, inject, it } from 'vitest';
+import { scorecards } from '#lib/server/db/schema.ts';
+import { lockCategories } from './categories.ts';
 import {
 	createCategory,
 	deleteCategory,
@@ -282,5 +284,35 @@ describe('Categories Locked', () => {
 			{ id: first, name: 'Skill', maximum: 10, bonus: false },
 			{ id: second, name: 'Appeal', maximum: 10, bonus: false }
 		]);
+	});
+});
+
+describe('Categories Locked is atomic with the first Scorecard', () => {
+	it('makes a Category change wait for a Scorecard being created, then refuses it', async () => {
+		const admin = await anAdmin();
+		const judge = await aJudge();
+		await createCategory(admin, db, { name: 'Skill', maximum: 10, bonus: false });
+		const { act } = await anActInState('performed');
+
+		let change: Promise<unknown> | undefined;
+		let settled = false;
+		await db.transaction(async (tx) => {
+			// A first Scorecard that is mid-submission: lock taken, row inserted, not yet committed.
+			await lockCategories(tx, 'score');
+			await tx.insert(scorecards).values({
+				actId: act.id,
+				judgeId: judge.userId,
+				enteredById: judge.userId
+			});
+
+			change = createCategory(admin, db, { name: 'Late', maximum: 10, bonus: false }).finally(
+				() => (settled = true)
+			);
+			await new Promise((resolve) => setTimeout(resolve, 300));
+			expect(settled).toBe(false);
+		});
+
+		await expect(change).rejects.toMatchObject({ code: 'categories_locked' });
+		expect(await names(admin)).toEqual(['Skill']);
 	});
 });

@@ -186,11 +186,11 @@ export const scorecards = pgTable(
 		// The Judge the Scorecard belongs to.
 		judgeId: text('judge_id')
 			.notNull()
-			.references(() => user.id, { onDelete: 'cascade' }),
+			.references(() => user.id, { onDelete: 'restrict' }),
 		// Who typed it in: the Judge, or an Admin Scoring on Behalf.
 		enteredById: text('entered_by_id')
 			.notNull()
-			.references(() => user.id, { onDelete: 'cascade' }),
+			.references(() => user.id, { onDelete: 'restrict' }),
 		createdAt: timestamp('created_at').defaultNow().notNull(),
 		lastEditedById: text('last_edited_by_id').references(() => user.id, { onDelete: 'set null' }),
 		lastEditedAt: timestamp('last_edited_at')

@@ -1,20 +1,28 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { acts, audioTracks } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
-import { isSecondActiveAct, type Act } from './acts.ts';
+import { actSearchMatches, withPerformers, type Act } from './act-queries.ts';
+import { isSecondActiveAct } from './acts.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
-import { actSearchMatches, withPerformers } from './check-in.ts';
+import { formatPhone } from './act-details.ts';
 
 export type AdminActRow = Act & { audioFilename: string | null };
 
 async function withAudioFilenames(db: Db, rows: Act[]): Promise<AdminActRow[]> {
-	const tracks = await db.select().from(audioTracks);
-	return rows.map((act) => ({
-		...act,
-		audioFilename: tracks.find((t) => t.actId === act.id)?.originalFilename ?? null
-	}));
+	if (rows.length === 0) return [];
+	const tracks = await db
+		.select({ actId: audioTracks.actId, originalFilename: audioTracks.originalFilename })
+		.from(audioTracks)
+		.where(
+			inArray(
+				audioTracks.actId,
+				rows.map((act) => act.id)
+			)
+		);
+	const filenames = new Map(tracks.map((t) => [t.actId, t.originalFilename]));
+	return rows.map((act) => ({ ...act, audioFilename: filenames.get(act.id) ?? null }));
 }
 
 /** Every Act in any state, by Stage Number, narrowed by the search text. Admin only. */
@@ -44,6 +52,16 @@ export async function getActForAdmin(
 
 	const rows = await db.select().from(acts).where(eq(acts.id, actId));
 	return (await withAudioFilenames(db, await withPerformers(db, rows)))[0] ?? null;
+}
+
+/** `getActForAdmin` with the phone formatted for display, as the Admin Act page shows it. */
+export async function getAdminActView(
+	actor: Actor,
+	db: Db,
+	actId: string
+): Promise<AdminActRow | null> {
+	const act = await getActForAdmin(actor, db, actId);
+	return act && { ...act, phone: formatPhone(act.phone) };
 }
 
 /**

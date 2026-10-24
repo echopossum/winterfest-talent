@@ -5,7 +5,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createAudioStorage, type AudioStorage } from '#lib/server/audio/audio-storage.ts';
 import {
 	attachAudioTrack,
+	editAct,
 	getAudioTrack,
+	getMyAct,
 	registerAct,
 	removeAudioTrack,
 	setRegistrationOpen,
@@ -139,7 +141,11 @@ describe('which files are accepted', () => {
 		['song.aac', 'audio/aac'],
 		['song.wav', 'audio/x-wav'],
 		['song.ogg', 'audio/ogg'],
-		['song.flac', 'audio/flac']
+		['song.flac', 'audio/flac'],
+		['song.flac', 'audio/x-flac'],
+		['song.mp3', ''],
+		['song.wav', 'application/octet-stream'],
+		['song.m4a', 'audio/x-mp4a-latm']
 	])('accepts %s as %s', async (name, type) => {
 		const { owner, act } = await aRegisteredAct();
 
@@ -178,6 +184,90 @@ describe('which files are accepted', () => {
 			code: 'validation_failure',
 			message: expect.stringContaining('100')
 		});
+	});
+});
+
+describe('the size limit', () => {
+	function zeros(bytes: number): ReadableStream<Uint8Array> {
+		const chunk = new Uint8Array(1024 * 1024);
+		let left = bytes;
+		return new ReadableStream({
+			pull(controller) {
+				if (left <= 0) return controller.close();
+				const n = Math.min(left, chunk.length);
+				controller.enqueue(chunk.subarray(0, n));
+				left -= n;
+			}
+		});
+	}
+
+	it('counts the bytes actually received, not the size the client declared', async () => {
+		const { owner, act } = await aRegisteredAct();
+		const limit = 100 * 1024 * 1024;
+		const liar: AudioUpload = {
+			name: 'liar.mp3',
+			type: 'audio/mpeg',
+			size: 10,
+			stream: () => zeros(limit + 1)
+		};
+
+		await expect(attachAudioTrack(owner, db, storage, act.id, liar)).rejects.toMatchObject({
+			code: 'validation_failure',
+			message: expect.stringContaining('100')
+		});
+		expect(await getAudioTrack(owner, db, act.id)).toBeNull();
+		expect(await storage.list()).toEqual([]);
+	});
+});
+
+describe('registering or editing an Act with an Audio Track is all-or-nothing', () => {
+	const failingStorage = (): AudioStorage => ({
+		...storage,
+		put: async () => {
+			throw new Error('disk full');
+		}
+	});
+
+	it('does not register the Act when the upload fails', async () => {
+		const owner = await aUserWithNoRole();
+
+		await expect(
+			registerAct(owner, db, actDetails(), { audio: { storage: failingStorage(), file: track() } })
+		).rejects.toThrow('disk full');
+
+		expect(await getMyAct(owner, db)).toBeNull();
+	});
+
+	it('does not register the Act when the file is not valid audio', async () => {
+		const owner = await aUserWithNoRole();
+
+		await expect(
+			registerAct(owner, db, actDetails(), {
+				audio: { storage, file: track('notes.txt', { type: 'text/plain' }) }
+			})
+		).rejects.toMatchObject({ code: 'validation_failure' });
+
+		expect(await getMyAct(owner, db)).toBeNull();
+	});
+
+	it('registers the Act and stores the track together', async () => {
+		const owner = await aUserWithNoRole();
+
+		const act = await registerAct(owner, db, actDetails(), { audio: { storage, file: track() } });
+
+		expect(await getAudioTrack(owner, db, act.id)).toMatchObject({ originalFilename: 'song.mp3' });
+	});
+
+	it('leaves the Act unchanged when the upload fails during an edit', async () => {
+		const { owner, act } = await aRegisteredAct();
+
+		await expect(
+			editAct(owner, db, act.id, actDetails({ firstName: 'Changed' }), {
+				audio: { storage: failingStorage(), file: track() }
+			})
+		).rejects.toThrow('disk full');
+
+		expect(await getMyAct(owner, db)).toMatchObject({ firstName: 'Sam' });
 	});
 });
 

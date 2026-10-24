@@ -3,6 +3,7 @@ import type { Db } from '../db/client.ts';
 import { acts, scorecards, scorecardScores, user } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import { assertCanEnter } from './areas.ts';
+import { scorecardTotalSql } from './scorecard-queries.ts';
 
 export type ResultRow = {
 	id: string;
@@ -38,7 +39,7 @@ export async function getResults(actor: Actor, db: Db): Promise<Results> {
 		.select({
 			actId: scorecards.actId,
 			scorecardId: scorecards.id,
-			total: sql<number>`sum(${scorecardScores.score})`.as('total')
+			total: scorecardTotalSql.as('total')
 		})
 		.from(scorecards)
 		.innerJoin(scorecardScores, eq(scorecardScores.scorecardId, scorecards.id))
