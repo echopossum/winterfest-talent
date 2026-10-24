@@ -6,9 +6,14 @@
 
 **Status:** ready-for-agent
 
-- [ ] Audio list query (Staff and Admin): non-Withdrawn Acts with an Audio Track, with Stage Number, Lead Performer, original filename, size, and `uploaded_at`; the page polls every 3 seconds
-- [ ] Single-file download server endpoint streams the file, named `NNN - First L.<ext>`; requires Staff or Admin
-- [ ] "Download all" server endpoint streams a zip built on the fly, covering non-Withdrawn Acts only
-- [ ] "Download changed since <time>" endpoint streams a zip of tracks whose `uploaded_at` is after the chosen time
-- [ ] Endpoints return 401/403 for anonymous users, users with no role, and Judges
-- [ ] Tests at the level that produces zip entries: `NNN - First L.ext` naming with three-digit zero padding; Withdrawn Acts excluded; "changed since" filtering
+- [x] Audio list query (Staff and Admin): non-Withdrawn Acts with an Audio Track, with Stage Number, Lead Performer, original filename, size, and `uploaded_at`; the page polls every 3 seconds
+- [x] Single-file download server endpoint streams the file, named `NNN - First L.<ext>`; requires Staff or Admin
+- [x] "Download all" server endpoint streams a zip built on the fly, covering non-Withdrawn Acts only
+- [x] "Download changed since <time>" endpoint streams a zip of tracks whose `uploaded_at` is after the chosen time
+- [x] Endpoints return 401/403 for anonymous users, users with no role, and Judges
+- [x] Tests at the level that produces zip entries: `NNN - First L.ext` naming with three-digit zero padding; Withdrawn Acts excluded; "changed since" filtering
+
+## Comments
+
+- Domain: `show/audio-downloads.ts` (`listAudioTracks`, `downloadAudioTrack`, `downloadAllAudio`, `downloadAudioChangedSince`), all gated by the staff area (Staff + Admin). Zips are built on the fly with `fflate` (stored, not compressed). Endpoints under `src/routes/staff/audio/download*`; routes map DomainErrors via `runAsActor` (401 anonymous, 403 otherwise). Endpoint-level 401/403 are covered by the domain tests, not by HTTP tests.
+- Zip/file name: `NNN - First L.ext` (extension from the stored key, which was validated on upload).

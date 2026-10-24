@@ -60,3 +60,11 @@ export {
 	type Category,
 	type CategoryDetails
 } from './categories.ts';
+export {
+	downloadAllAudio,
+	downloadAudioChangedSince,
+	downloadAudioTrack,
+	listAudioTracks,
+	type AudioDownload,
+	type AudioListEntry
+} from './audio-downloads.ts';
