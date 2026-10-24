@@ -1,4 +1,4 @@
-import { eq, ne, sql } from 'drizzle-orm';
+import { and, eq, ne, notInArray, sql } from 'drizzle-orm';
 import type { Db, Tx } from '../db/client.ts';
 import { acts } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
@@ -68,6 +68,22 @@ export async function moveAct(
 /** Marks an Act Withdrawn, keeping its Stage Number reserved. Withdrawing a Withdrawn Act changes nothing. */
 export async function withdrawAct(actor: Actor, db: Db, actId: string): Promise<void> {
 	await moveAct(actor, db, actId, 'withdraw');
+}
+
+/**
+ * Withdraws every Act an account owns that has not Performed, setting their withdrawn time as a
+ * single withdraw does. Runs in the caller's transaction (account deletion), so it takes no actor
+ * and makes no permission check. Withdrawn and Performed Acts are left as they are.
+ */
+export async function bulkWithdrawForAccount(
+	tx: Tx,
+	userId: string,
+	{ now = new Date() }: { now?: Date } = {}
+): Promise<void> {
+	await tx
+		.update(acts)
+		.set({ status: 'withdrawn', withdrawnAt: now })
+		.where(and(eq(acts.ownerId, userId), notInArray(acts.status, ['withdrawn', 'performed'])));
 }
 
 /** Withdraws the actor's own current Act (see `withdrawAct`). */

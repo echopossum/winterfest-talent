@@ -1,9 +1,10 @@
-import { and, asc, eq, gt, ne } from 'drizzle-orm';
+import { and, asc, eq, gt } from 'drizzle-orm';
 import { Zip, ZipPassThrough } from 'fflate';
 import type { AudioStorage } from '../audio/audio-storage.ts';
 import type { Db } from '../db/client.ts';
 import { acts, audioTracks } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
+import { notWithdrawn } from './act-lifecycle.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
 
@@ -66,7 +67,7 @@ async function selectTracks(db: Db, options: { since?: Date; actId?: string } = 
 		.innerJoin(acts, eq(acts.id, audioTracks.actId))
 		.where(
 			and(
-				ne(acts.status, 'withdrawn'),
+				notWithdrawn,
 				options.since ? gt(audioTracks.uploadedAt, options.since) : undefined,
 				options.actId ? eq(acts.id, options.actId) : undefined
 			)
