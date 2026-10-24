@@ -4,12 +4,17 @@
 
 **Blocked by:** 06 (Check-in desk)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Projector View route needs no sign-in and works for an anonymous actor
-- [ ] Projector View rows query returns only Stage Number, first name, last initial, and Unit, with no other fields leaving the server
-- [ ] Unit is shown as "<Type> <Number>" and omitted for unit type Other
-- [ ] Layout: On Stage prominent, next ~10, then "+N more" when the queue is longer; readable on a projector
-- [ ] Sensible empty state when the Running Order is empty
-- [ ] Polls every 3 seconds
-- [ ] Tests: rows expose only the permitted fields; ordering matches the Running Order; Unit formatting including Other
+- [x] Projector View route needs no sign-in and works for an anonymous actor
+- [x] Projector View rows query returns only Stage Number, first name, last initial, and Unit, with no other fields leaving the server
+- [x] Unit is shown as "<Type> <Number>" and omitted for unit type Other
+- [x] Layout: On Stage prominent, next ~10, then "+N more" when the queue is longer; readable on a projector
+- [x] Sensible empty state when the Running Order is empty
+- [x] Polls every 3 seconds
+- [x] Tests: rows expose only the permitted fields; ordering matches the Running Order; Unit formatting including Other
+
+## Comments
+
+- `projectorView(actor, db)` (domain, public) returns `{ onStage, next (max 10), more }`; rows are `{ stageNumber, name: "Jamie R.", unit: "Troop 123" | null }`. Route is `/projector`, polling every 3s via `getProjectorView`.
+- Backstage (Performed / Send to Back) needs no change here: the view reads the same Checked In ordering (queuedAt, Stage Number) as `listRunningOrder`.

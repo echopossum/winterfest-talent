@@ -4,14 +4,20 @@
 
 **Blocked by:** 03 (Register an Act)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Check-In page is available to Staff and Admin only; other actors get "not permitted" from the domain module, not just a redirect
-- [ ] Check-in search query matches Stage Number, Lead Performer name, Performer names, and unit number as the user types; with an empty search it lists all not-yet-Checked-In, non-Withdrawn Acts by Stage Number
-- [ ] Check in command (Registered → Checked In) sets `checked_in_at` and `queued_at` to now
-- [ ] Undo check-in command returns the Act to Registered and clears both timestamps
-- [ ] Running Order query: Checked In Acts ordered by `queued_at`, then Stage Number; On Stage is the first entry
-- [ ] Checked In section shows check-in time and Running Order position instead of a check-in button, with undo
-- [ ] Undo toast immediately after a check-in
-- [ ] Commands refresh the affected queries; the page also polls every 3 seconds by calling `.refresh()` on its queries
-- [ ] Tests: search matches each field; check-in and undo state and timestamps; can't check in a Withdrawn or already Checked In Act; Running Order ordering and tie-break by Stage Number; permission boundary for every actor kind
+- [x] Check-In page is available to Staff and Admin only; other actors get "not permitted" from the domain module, not just a redirect
+- [x] Check-in search query matches Stage Number, Lead Performer name, Performer names, and unit number as the user types; with an empty search it lists all not-yet-Checked-In, non-Withdrawn Acts by Stage Number
+- [x] Check in command (Registered → Checked In) sets `checked_in_at` and `queued_at` to now
+- [x] Undo check-in command returns the Act to Registered and clears both timestamps
+- [x] Running Order query: Checked In Acts ordered by `queued_at`, then Stage Number; On Stage is the first entry
+- [x] Checked In section shows check-in time and Running Order position instead of a check-in button, with undo
+- [x] Undo toast immediately after a check-in
+- [x] Commands refresh the affected queries; the page also polls every 3 seconds by calling `.refresh()` on its queries
+- [x] Tests: search matches each field; check-in and undo state and timestamps; can't check in a Withdrawn or already Checked In Act; Running Order ordering and tie-break by Stage Number; permission boundary for every actor kind
+
+## Comments
+
+- Domain: `src/lib/server/show/check-in.ts` (`searchCheckIn`, `checkIn`, `undoCheckIn`, `listRunningOrder`), all gated by `assertCanEnter(actor, "staff")`. Added `invalid_act_state` DomainError (409) for wrong-status transitions; reuse it for Backstage.
+- `listRunningOrder` returns Acts with `position`; On Stage is position 1. Staff/Admin only, so the public Projector View (later ticket) needs its own redacted query.
+- Page is `/staff/check-in` (linked from `/staff`); commands use `.updates(...)` and the page polls with `.refresh()` every 3s. Not exercised in a browser, only type-checked.

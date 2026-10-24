@@ -13,6 +13,7 @@ const httpStatus: Record<DomainErrorCode, number> = {
 	not_permitted: 403,
 	validation_failure: 400,
 	act_locked: 409,
+	invalid_act_state: 409,
 	registration_closed: 409,
 	already_has_act: 409,
 	categories_locked: 409,

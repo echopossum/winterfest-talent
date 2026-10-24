@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] SvelteKit with remote functions and async Svelte enabled (both experimental flags), with Svelte and SvelteKit pinned to exact versions
 - [x] Drizzle ORM and drizzle-kit migrations against Postgres 17; schema contains the Better Auth tables plus a role column on user (Staff, Judge, Admin, or none) that the client cannot set

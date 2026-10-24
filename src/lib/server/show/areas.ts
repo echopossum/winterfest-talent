@@ -1,4 +1,4 @@
-import type { Actor, Role } from './actor.ts';
+import type { Actor, Role, UserActor } from './actor.ts';
 import { DomainError } from './errors.ts';
 
 /** The role-restricted parts of the app. Everyone signed in also has their home page. */
@@ -16,6 +16,16 @@ export function areasFor(actor: Actor): Area[] {
 	return areasByRole[actor.role];
 }
 
+export function canEnter(actor: Actor, area: Area): boolean {
+	return areasFor(actor).includes(area);
+}
+
 export function assertCanEnter(actor: Actor, area: Area): void {
-	if (!areasFor(actor).includes(area)) throw new DomainError('not_permitted');
+	if (!canEnter(actor, area)) throw new DomainError('not_permitted');
+}
+
+/** Only a member of the Judging Panel (an account with the Judge role); Admins are not on it. */
+export function assertIsJudge(actor: Actor): UserActor {
+	if (actor.kind !== 'user' || actor.role !== 'judge') throw new DomainError('not_permitted');
+	return actor;
 }

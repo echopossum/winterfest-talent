@@ -4,10 +4,15 @@
 
 **Blocked by:** 03 (Register an Act)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Admin-only Users page listing every account with name, email, role, and whether it owns an active Act
-- [ ] Set role command: Staff, Judge, Admin, or none; at most one role per account; only Admins may change roles
-- [ ] When the target owns a non-Withdrawn Act, the domain module returns a warning; the Admin can confirm and override
-- [ ] Removing the Admin role from the last Admin is rejected with "last Admin"
-- [ ] Tests: each role change; warning returned and override honored; last-Admin protection; non-Admin actors can't change roles
+- [x] Admin-only Users page listing every account with name, email, role, and whether it owns an active Act
+- [x] Set role command: Staff, Judge, Admin, or none; at most one role per account; only Admins may change roles
+- [x] When the target owns a non-Withdrawn Act, the domain module returns a warning; the Admin can confirm and override
+- [x] Removing the Admin role from the last Admin is rejected with "last Admin"
+- [x] Tests: each role change; warning returned and override honored; last-Admin protection; non-Admin actors can't change roles
+
+## Comments
+
+- `setUserRole(actor, db, {userId, role, confirm?})` returns `{status:"changed"}` or `{status:"warning", message}` (nothing changed until re-called with `confirm: true`). `listUsers` gives `hasActiveAct`. Remote functions in `src/lib/remote/users.remote.ts`; page at `/admin/users`.
+- Withdrawing an Act is not built yet; tests set `acts.status` directly.
