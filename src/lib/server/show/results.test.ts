@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { scorecards, scorecardScores } from '#lib/server/db/schema.ts';
-import { DomainError, createCategory, getResults, type Actor } from '#lib/server/show/index.ts';
+import {
+	DomainError,
+	createCategory,
+	getResults,
+	moveAct,
+	type Actor
+} from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
 import {
 	aJudge,
@@ -53,6 +59,22 @@ describe('the Results', () => {
 			[high.id, 90],
 			[low.id, 30]
 		]);
+	});
+
+	it('drops a withdrawn Performed Act from the Results and restores it with its Scorecards', async () => {
+		const judges = [await aJudge(), await aJudge()];
+		const category = await aCategory();
+		const admin = await anAdmin();
+		const act = await aScoredAct(judges, category, [30, 45]);
+		const before = (await getResults(admin, db)).rows.find((r) => r.id === act.id);
+		expect(before?.actScore).toBe(75);
+
+		await moveAct(admin, db, act.id, 'withdraw');
+		expect((await getResults(admin, db)).rows.map((r) => r.id)).not.toContain(act.id);
+
+		await moveAct(admin, db, act.id, 'restore');
+		const after = (await getResults(admin, db)).rows.find((r) => r.id === act.id);
+		expect(after).toEqual(before);
 	});
 
 	it('flags Acts with fewer Scorecards than the Judging Panel, and counts them', async () => {
