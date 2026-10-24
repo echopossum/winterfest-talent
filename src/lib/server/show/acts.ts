@@ -62,6 +62,74 @@ export async function registerAct(actor: Actor, db: Db, input: ActDetailsInput):
 	}
 }
 
+type ActRow = typeof acts.$inferSelect;
+
+/**
+ * Why the owning account can't edit or withdraw an Act right now, or null when it can: only while
+ * the Act is Registered and Registration Open is on. (Admins are exempt, and don't ask.)
+ */
+export function ownerChangeBlock(
+	status: ActRow['status'],
+	registrationOpen: boolean
+): 'act_locked' | 'registration_closed' | null {
+	if (status !== 'registered') return 'act_locked';
+	return registrationOpen ? null : 'registration_closed';
+}
+
+/**
+ * Loads an Act the actor is about to change. Admins may change any Act in any state; the owning
+ * account only while the Act is Registered and Registration Open is on.
+ */
+async function loadChangeableAct(actor: Actor, db: Db, actId: string): Promise<ActRow> {
+	if (actor.kind === 'anonymous') throw new DomainError('not_permitted');
+
+	const [act] = await db.select().from(acts).where(eq(acts.id, actId));
+	const isAdmin = actor.role === 'admin';
+	if (!act || (!isAdmin && act.ownerId !== actor.userId)) throw new DomainError('not_permitted');
+
+	if (!isAdmin) {
+		const block = ownerChangeBlock(act.status, await isRegistrationOpen(db));
+		if (block) throw new DomainError(block);
+	}
+
+	return act;
+}
+
+/** Replaces every detail of an Act, including its Performers. Its Stage Number and status are untouched. */
+export async function editAct(
+	actor: Actor,
+	db: Db,
+	actId: string,
+	input: ActDetailsInput
+): Promise<Act> {
+	await loadChangeableAct(actor, db, actId);
+	const { performers: performerNames, ...details } = parseActDetails(input);
+
+	return db.transaction(async (tx) => {
+		const [act] = await tx.update(acts).set(details).where(eq(acts.id, actId)).returning();
+
+		await tx.delete(performers).where(eq(performers.actId, actId));
+		if (performerNames.length > 0) {
+			await tx
+				.insert(performers)
+				.values(performerNames.map((name, position) => ({ ...name, actId, position })));
+		}
+
+		return { ...act, performers: performerNames };
+	});
+}
+
+/** Marks an Act Withdrawn, keeping its Stage Number reserved. Withdrawing a Withdrawn Act changes nothing. */
+export async function withdrawAct(actor: Actor, db: Db, actId: string): Promise<void> {
+	const act = await loadChangeableAct(actor, db, actId);
+	if (act.status === 'withdrawn') return;
+
+	await db
+		.update(acts)
+		.set({ status: 'withdrawn', withdrawnAt: new Date() })
+		.where(eq(acts.id, actId));
+}
+
 /** The actor's current (non-Withdrawn) Act, or null when they have none. */
 export async function getMyAct(actor: Actor, db: Db): Promise<Act | null> {
 	if (actor.kind === 'anonymous') throw new DomainError('not_permitted');

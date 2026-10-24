@@ -1,0 +1,21 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import ActForm from '#lib/components/ActForm.svelte';
+	import { getViewer } from '#lib/remote/account.remote.ts';
+	import { edit, getMyAct } from '#lib/remote/act.remote.ts';
+
+	const viewer = $derived(await getViewer());
+	const act = $derived(viewer ? await getMyAct() : null);
+
+	// Only an unlocked Act can be edited here; anything else goes back to the home page.
+	$effect(() => {
+		if (!viewer || !act || act.lock !== null) goto('/');
+	});
+</script>
+
+{#if viewer && act && act.lock === null}
+	<h1>Edit your Act</h1>
+	<p>Stage Number #{act.stageNumber} stays the same.</p>
+	<ActForm remote={edit} accountEmail={viewer.email} submitLabel="Save changes" initial={act} />
+	<p><a href="/">Cancel</a></p>
+{/if}
