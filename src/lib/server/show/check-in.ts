@@ -8,7 +8,7 @@ import { DomainError } from './errors.ts';
 
 export type RunningOrderEntry = Act & { position: number };
 
-async function withPerformers(db: Db, rows: (typeof acts.$inferSelect)[]): Promise<Act[]> {
+export async function withPerformers(db: Db, rows: (typeof acts.$inferSelect)[]): Promise<Act[]> {
 	if (rows.length === 0) return [];
 	const people = await db
 		.select()
