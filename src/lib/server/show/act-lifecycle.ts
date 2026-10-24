@@ -16,10 +16,12 @@ export const notWithdrawn = ne(acts.status, 'withdrawn');
 const actLifecycleLockKey = 7302;
 
 /**
- * Serializes every Act move show-wide, because who is On Stage is derived from all Checked In
- * Acts. Held until the transaction ends.
+ * Serializes every Act move, and every Scorecard recording, show-wide, because who is On Stage is
+ * derived from all Checked In Acts. Held until the transaction ends.
+ *
+ * Lock order, everywhere both are taken: this lock (7302) first, then the Categories lock (7301).
  */
-async function lockActLifecycle(tx: Tx): Promise<void> {
+export async function lockActLifecycle(tx: Tx): Promise<void> {
 	await tx.execute(sql`select pg_advisory_xact_lock(${actLifecycleLockKey})`);
 }
 

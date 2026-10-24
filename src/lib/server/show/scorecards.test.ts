@@ -8,6 +8,7 @@ import {
 	listScoringCategories,
 	submitScorecard
 } from '#lib/server/show/index.ts';
+import { lockActLifecycle } from './act-lifecycle.ts';
 import { db } from '../../../test/db.ts';
 import {
 	aJudge,
@@ -487,3 +488,32 @@ describe('the Admin Scoring for picker', () => {
 	});
 });
 // --- end ---
+
+describe('Scorecards are serialised with Act moves', () => {
+	it('makes a Scorecard wait for a move in progress, then refuses an Act the move demoted', async () => {
+		const judge = await aJudge();
+		const skill = await aCategory();
+		const onStage = await anActInState('checked_in', { at: minutesAgo(10) });
+		await anActInState('checked_in', { at: minutesAgo(1) });
+
+		let scoring: Promise<unknown> | undefined;
+		let settled = false;
+		await db.transaction(async (tx) => {
+			// A Send to Back that is mid-flight: lock taken, Act re-queued, not yet committed.
+			await lockActLifecycle(tx);
+			scoring = submitScorecard(judge, db, {
+				actId: onStage.act.id,
+				scores: [{ categoryId: skill, score: 3 }]
+			}).finally(() => (settled = true));
+			scoring.catch(() => {});
+			await new Promise((resolve) => setTimeout(resolve, 300));
+			expect(settled).toBe(false);
+			await tx.update(acts).set({ queuedAt: new Date() }).where(eq(acts.id, onStage.act.id));
+		});
+
+		await expect(scoring).rejects.toMatchObject({ code: 'invalid_act_state' });
+		expect(await db.select().from(scorecards).where(eq(scorecards.actId, onStage.act.id))).toEqual(
+			[]
+		);
+	});
+});
