@@ -6,6 +6,11 @@
 
 **Status:** ready-for-agent
 
-- [ ] My Scorecards query returns only the acting Judge's Scorecards, each with the Act's Stage Number and Lead Performer, per-Category scores, and Scorecard Total
-- [ ] Judge-only page linked from Judging; read-only, with no edit or delete controls
-- [ ] Tests: a Judge sees only their own Scorecards; non-Judge actors are rejected
+- [x] My Scorecards query returns only the acting Judge's Scorecards, each with the Act's Stage Number and Lead Performer, per-Category scores, and Scorecard Total
+- [x] Judge-only page linked from Judging; read-only, with no edit or delete controls
+- [x] Tests: a Judge sees only their own Scorecards; non-Judge actors are rejected
+
+## Comments
+
+- Domain read `listMyScorecards` in new `src/lib/server/show/my-scorecards.ts` (role must be exactly `judge`; filters by `judge_id`, so Admin-entered Scorecards for that Judge appear). Most recent first; scores in Category position order.
+- Page at `/judging/scorecards`, linked from `/judging`. Read-only. Admins get `not_permitted` from the query.

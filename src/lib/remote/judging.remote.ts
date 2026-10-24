@@ -34,3 +34,6 @@ export const submitScorecard = command(scorecard, async (input) => {
 	await getScorableActs(input.judgeId).refresh();
 	return result;
 });
+
+/** The signed-in Judge's own submitted Scorecards, read-only. */
+export const getMyScorecards = query(() => runAsActor(show.listMyScorecards));
