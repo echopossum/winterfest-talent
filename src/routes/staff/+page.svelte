@@ -5,4 +5,7 @@
 </script>
 
 <h1>Staff</h1>
-<p>Check-In, Backstage, and Audio will live here.</p>
+<ul>
+	<li><a href="/staff/check-in">Check-In</a></li>
+</ul>
+<p>Backstage and Audio will live here.</p>
