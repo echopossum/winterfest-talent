@@ -3,43 +3,22 @@ import * as v from 'valibot';
 import type { AudioStorage } from '../audio/audio-storage.ts';
 import type { Db } from '../db/client.ts';
 import { acts, audioTracks } from '../db/schema.ts';
-import type { Actor } from './actor.ts';
-import { loadChangeableAct } from './acts.ts';
+import { requireUser, type Actor } from './actor.ts';
+import { loadChangeableAct, requireMyActId } from './acts.ts';
+import {
+	checkAudioFile,
+	withAudioTrack,
+	type AudioTrack,
+	type AudioUpload
+} from './audio-upload.ts';
 import { DomainError } from './errors.ts';
 
-export type AudioTrack = typeof audioTracks.$inferSelect;
-
-/** What the domain needs from an uploaded file; a web `File` fits. */
-export type AudioUpload = {
-	name: string;
-	type: string;
-	size: number;
-	stream(): ReadableStream<Uint8Array>;
-};
-
-export const maxAudioBytes = 100 * 1024 * 1024;
-
-const acceptedContentTypes: Record<string, string[]> = {
-	mp3: ['audio/mpeg', 'audio/mp3'],
-	m4a: ['audio/mp4', 'audio/x-m4a', 'audio/m4a', 'audio/aac'],
-	aac: ['audio/aac', 'audio/aacp', 'audio/x-aac', 'audio/mp4'],
-	wav: ['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave'],
-	ogg: ['audio/ogg', 'application/ogg'],
-	flac: ['audio/flac', 'audio/x-flac']
-};
-
-const formatsMessage = 'Choose an audio file: mp3, m4a/aac, wav, ogg, or flac, up to 100 MB.';
-
-/** The file's lowercase extension and content type when it is an accepted audio file, else an error message. */
-function checkAudioFile(file: Pick<AudioUpload, 'name' | 'type' | 'size'>) {
-	const extension = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : '';
-	const contentType = file.type.split(';')[0].trim().toLowerCase();
-
-	if (!acceptedContentTypes[extension]?.includes(contentType)) return { error: formatsMessage };
-	if (file.size > maxAudioBytes)
-		return { error: 'That file is over 100 MB. Choose a smaller one.' };
-	return { extension, contentType };
-}
+export {
+	maxAudioBytes,
+	type AudioAttachment,
+	type AudioTrack,
+	type AudioUpload
+} from './audio-upload.ts';
 
 const validAudioFile = v.check(
 	(file: File) => !('error' in checkAudioFile(file)),
@@ -80,32 +59,26 @@ export async function attachAudioTrack(
 	if ('error' in checked) throw new DomainError('validation_failure', checked.error);
 	await loadChangeableAct(actor, db, actId);
 
-	// Write the new file first, so the old track survives any failure.
-	const storageKey = await storage.put(actId, checked.extension, file.stream());
+	return withAudioTrack(db, { storage, file }, async (_tx, store) => (await store(actId)).track);
+}
 
-	let previous: AudioTrack | undefined;
-	let track: AudioTrack;
-	try {
-		[previous] = await db.select().from(audioTracks).where(eq(audioTracks.actId, actId));
-		const values = {
-			storageKey,
-			originalFilename: file.name,
-			contentType: checked.contentType,
-			size: file.size,
-			uploadedAt: new Date()
-		};
-		[track] = await db
-			.insert(audioTracks)
-			.values({ actId, ...values })
-			.onConflictDoUpdate({ target: audioTracks.actId, set: values })
-			.returning();
-	} catch (e) {
-		await storage.delete(storageKey);
-		throw e;
-	}
+/** Attaches an Audio Track to the actor's own current Act (see `attachAudioTrack`). */
+export async function attachMyAudioTrack(
+	actor: Actor,
+	db: Db,
+	storage: AudioStorage,
+	file: AudioUpload
+): Promise<AudioTrack> {
+	return attachAudioTrack(actor, db, storage, await requireMyActId(actor, db), file);
+}
 
-	if (previous) await storage.delete(previous.storageKey);
-	return track;
+/** Removes the Audio Track from the actor's own current Act (see `removeAudioTrack`). */
+export async function removeMyAudioTrack(
+	actor: Actor,
+	db: Db,
+	storage: AudioStorage
+): Promise<void> {
+	return removeAudioTrack(actor, db, storage, await requireMyActId(actor, db));
 }
 
 /** Removes an Act's Audio Track, if it has one. Same lock rules as editing the Act. */
@@ -127,7 +100,7 @@ export async function getAudioTrack(
 	db: Db,
 	actId: string
 ): Promise<AudioTrack | null> {
-	if (actor.kind === 'anonymous') throw new DomainError('not_permitted');
+	const user = requireUser(actor);
 
 	const [row] = await db
 		.select({ track: audioTracks, ownerId: acts.ownerId })
@@ -135,6 +108,6 @@ export async function getAudioTrack(
 		.leftJoin(audioTracks, eq(audioTracks.actId, acts.id))
 		.where(eq(acts.id, actId));
 
-	if (!row || (actor.role !== 'admin' && row.ownerId !== actor.userId)) return null;
+	if (!row || (user.role !== 'admin' && row.ownerId !== user.userId)) return null;
 	return row.track;
 }

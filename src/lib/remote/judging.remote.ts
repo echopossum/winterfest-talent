@@ -2,6 +2,7 @@ import * as v from 'valibot';
 import { command, query } from '$app/server';
 import { runAsActor } from '#lib/server/adapter.ts';
 import * as show from '#lib/server/show/index.ts';
+import { scoresInput, uuid } from './schemas.ts';
 
 /** The Judging Panel, for the Admin's "Scoring for" picker. */
 export const getJudgingPanel = query(() => runAsActor(show.listJudgingPanel));
@@ -17,16 +18,10 @@ export const getScorableActs = query(v.optional(v.string()), (judgeId) =>
 /** The Categories to score, in order. */
 export const getScoringCategories = query(() => runAsActor(show.listScoringCategories));
 
-// The domain module enforces the real rules (ranges, required Categories); this checks the shape.
 const scorecard = v.object({
 	judgeId: v.optional(v.string()),
-	actId: v.pipe(v.string(), v.uuid()),
-	scores: v.array(
-		v.object({
-			categoryId: v.pipe(v.number(), v.integer()),
-			score: v.nullable(v.number())
-		})
-	)
+	actId: uuid,
+	scores: scoresInput
 });
 
 export const submitScorecard = command(scorecard, async (input) => {

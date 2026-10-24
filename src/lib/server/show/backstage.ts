@@ -1,11 +1,10 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { acts } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
-import type { Act } from './acts.ts';
+import { transitionAct, withPerformers, type Act } from './act-queries.ts';
 import { assertCanEnter } from './areas.ts';
-import { listRunningOrder, withPerformers } from './check-in.ts';
-import { DomainError } from './errors.ts';
+import { listRunningOrder } from './check-in.ts';
 
 const upNextCount = 5;
 const recentlyPerformedCount = 5;
@@ -43,28 +42,26 @@ export async function markPerformed(
 ): Promise<Act> {
 	assertCanEnter(actor, 'staff');
 
-	const [act] = await db
-		.update(acts)
-		.set({ status: 'performed', performedAt: new Date() })
-		.where(and(eq(acts.id, actId), eq(acts.status, 'checked_in')))
-		.returning();
-	if (!act) throw new DomainError('invalid_act_state', 'This Act is not in the Running Order.');
-
-	return (await withPerformers(db, [act]))[0];
+	return transitionAct(
+		db,
+		actId,
+		'checked_in',
+		{ status: 'performed', performedAt: new Date() },
+		'This Act is not in the Running Order.'
+	);
 }
 
 /** Moves a Checked In Act to the back of the Running Order. */
 export async function sendToBack(actor: Actor, db: Db, { actId }: { actId: string }): Promise<Act> {
 	assertCanEnter(actor, 'staff');
 
-	const [act] = await db
-		.update(acts)
-		.set({ queuedAt: new Date() })
-		.where(and(eq(acts.id, actId), eq(acts.status, 'checked_in')))
-		.returning();
-	if (!act) throw new DomainError('invalid_act_state', 'This Act is not in the Running Order.');
-
-	return (await withPerformers(db, [act]))[0];
+	return transitionAct(
+		db,
+		actId,
+		'checked_in',
+		{ queuedAt: new Date() },
+		'This Act is not in the Running Order.'
+	);
 }
 
 /** Performed → Checked In, keeping its queue time so it returns to its previous position. */
@@ -75,12 +72,11 @@ export async function undoPerformed(
 ): Promise<Act> {
 	assertCanEnter(actor, 'staff');
 
-	const [act] = await db
-		.update(acts)
-		.set({ status: 'checked_in', performedAt: null })
-		.where(and(eq(acts.id, actId), eq(acts.status, 'performed')))
-		.returning();
-	if (!act) throw new DomainError('invalid_act_state', 'This Act has not performed.');
-
-	return (await withPerformers(db, [act]))[0];
+	return transitionAct(
+		db,
+		actId,
+		'performed',
+		{ status: 'checked_in', performedAt: null },
+		'This Act has not performed.'
+	);
 }

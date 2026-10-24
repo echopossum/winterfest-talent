@@ -1,7 +1,7 @@
 // The show domain module: every business rule and permission check, independent of SvelteKit.
 // Operations take an actor and a database handle, and throw DomainError when a rule is broken.
 
-export { anonymous, resolveActor, type Actor, type Role } from './actor.ts';
+export { anonymous, resolveActor, type Actor, type Role, type UserActor } from './actor.ts';
 export { areas, areasFor, assertCanEnter, type Area } from './areas.ts';
 export { DomainError, type DomainErrorCode } from './errors.ts';
 export {
@@ -24,15 +24,36 @@ export {
 	type ActDetailsInput,
 	type UnitType
 } from './act-details.ts';
-export { editAct, getMyAct, ownerChangeBlock, registerAct, withdrawAct, type Act } from './acts.ts';
-export { getActForAdmin, listAllActs, restoreAct, type AdminActRow } from './admin-acts.ts';
+export {
+	editAct,
+	editMyAct,
+	getMyAct,
+	getMyActView,
+	ownerChangeBlock,
+	registerAct,
+	withdrawAct,
+	withdrawMyAct,
+	type Act,
+	type ActWriteOptions,
+	type MyActView
+} from './acts.ts';
+export {
+	getActForAdmin,
+	getAdminActView,
+	listAllActs,
+	restoreAct,
+	type AdminActRow
+} from './admin-acts.ts';
 export {
 	attachAudioTrack,
+	attachMyAudioTrack,
 	audioUploadSchema,
 	getAudioTrack,
 	maxAudioBytes,
 	removeAudioTrack,
+	removeMyAudioTrack,
 	requiredAudioUploadSchema,
+	type AudioAttachment,
 	type AudioTrack,
 	type AudioUpload
 } from './audio-track.ts';

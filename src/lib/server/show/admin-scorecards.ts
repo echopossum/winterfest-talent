@@ -1,10 +1,11 @@
-import { asc, eq, inArray } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import type { Db } from '../db/client.ts';
 import { category, scorecards, scorecardScores, user } from '../db/schema.ts';
-import type { Actor } from './actor.ts';
+import { requireUser, type Actor } from './actor.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
+import { scorecardTotal, withScores } from './scorecard-queries.ts';
 import { completeScores, type ScoreInput } from './scorecards.ts';
 
 export type AdminScorecard = {
@@ -32,7 +33,7 @@ export async function editScorecard(
 	{ scorecardId, scores }: { scorecardId: string; scores: ScoreInput[] }
 ): Promise<{ total: number }> {
 	assertCanEnter(actor, 'admin');
-	const editorId = actor.kind === 'user' ? actor.userId : '';
+	const admin = requireUser(actor);
 
 	return db.transaction(async (tx) => {
 		const [card] = await tx
@@ -47,9 +48,9 @@ export async function editScorecard(
 		await tx.insert(scorecardScores).values(rows.map((r) => ({ ...r, scorecardId })));
 		await tx
 			.update(scorecards)
-			.set({ lastEditedById: editorId, lastEditedAt: new Date() })
+			.set({ lastEditedById: admin.userId, lastEditedAt: new Date() })
 			.where(eq(scorecards.id, scorecardId));
-		return { total: rows.reduce((sum, r) => sum + r.score, 0) };
+		return { total: scorecardTotal(rows) };
 	});
 }
 
@@ -103,30 +104,9 @@ export async function listScorecardsForAct(
 		.leftJoin(editor, eq(editor.id, scorecards.lastEditedById))
 		.where(eq(scorecards.actId, actId))
 		.orderBy(asc(scorecards.createdAt), asc(scorecards.id));
-	if (cards.length === 0) return [];
-
-	const scoreRows = await db
-		.select({
-			scorecardId: scorecardScores.scorecardId,
-			categoryId: category.id,
-			categoryName: category.name,
-			maximum: category.maximum,
-			score: scorecardScores.score
-		})
-		.from(scorecardScores)
-		.innerJoin(category, eq(category.id, scorecardScores.categoryId))
-		.where(
-			inArray(
-				scorecardScores.scorecardId,
-				cards.map((c) => c.id)
-			)
-		)
-		.orderBy(asc(category.position), asc(category.id));
-
-	return cards.map((card) => {
-		const scores = scoreRows
-			.filter((r) => r.scorecardId === card.id)
-			.map(({ scorecardId: _, ...rest }) => rest);
-		return { ...card, scores, total: scores.reduce((sum, s) => sum + s.score, 0) };
-	});
+	const withTotals = await withScores(db, cards);
+	return withTotals.map(({ scores, ...card }) => ({
+		...card,
+		scores: scores.map(({ name, ...rest }) => ({ ...rest, categoryName: name }))
+	}));
 }

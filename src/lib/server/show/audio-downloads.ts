@@ -37,8 +37,6 @@ type Row = {
 	uploadedAt: Date;
 };
 
-const assertAudioPerson = (actor: Actor) => assertCanEnter(actor, 'staff');
-
 const safe = (text: string) => text.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim();
 
 function downloadNameFor(row: Row): string {
@@ -79,7 +77,7 @@ async function selectTracks(db: Db, options: { since?: Date; actId?: string } = 
 
 /** Every non-Withdrawn Act with an Audio Track. For Staff and Admins. */
 export async function listAudioTracks(actor: Actor, db: Db): Promise<AudioListEntry[]> {
-	assertAudioPerson(actor);
+	assertCanEnter(actor, 'staff');
 	const rows = await selectTracks(db);
 	return rows.map((row) => ({
 		actId: row.actId,
@@ -100,7 +98,7 @@ export async function downloadAudioTrack(
 	storage: AudioStorage,
 	actId: string
 ): Promise<AudioDownload> {
-	assertAudioPerson(actor);
+	assertCanEnter(actor, 'staff');
 	const [row] = await selectTracks(db, { actId });
 	if (!row) throw new DomainError('invalid_act_state', 'That Act has no Audio Track to download.');
 	return {
@@ -170,7 +168,7 @@ export async function downloadAllAudio(
 	db: Db,
 	storage: AudioStorage
 ): Promise<ReadableStream<Uint8Array>> {
-	assertAudioPerson(actor);
+	assertCanEnter(actor, 'staff');
 	return zipOf(storage, await selectTracks(db));
 }
 
@@ -181,6 +179,6 @@ export async function downloadAudioChangedSince(
 	storage: AudioStorage,
 	since: Date
 ): Promise<ReadableStream<Uint8Array>> {
-	assertAudioPerson(actor);
+	assertCanEnter(actor, 'staff');
 	return zipOf(storage, await selectTracks(db, { since }));
 }

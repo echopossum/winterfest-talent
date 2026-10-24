@@ -1,11 +1,11 @@
 import { and, asc, desc, eq, notExists } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { acts, category, scorecards, scorecardScores, user } from '../db/schema.ts';
-import type { Actor } from './actor.ts';
-import type { Act } from './acts.ts';
+import { requireUser, type Actor } from './actor.ts';
+import { withPerformers, type Act } from './act-queries.ts';
 import { assertCanEnter } from './areas.ts';
-import type { Category } from './categories.ts';
-import { withPerformers } from './check-in.ts';
+import { lockCategories, type Category } from './categories.ts';
+import { scorecardTotal } from './scorecard-queries.ts';
 import { DomainError } from './errors.ts';
 
 /**
@@ -49,13 +49,13 @@ export async function listScorableActs(
  * Judging Panel, so they must choose a Judge to Score on Behalf of.
  */
 async function scoringJudgeId(actor: Actor, db: Db, chosenJudgeId?: string): Promise<string> {
-	if (actor.kind !== 'user') throw new DomainError('not_permitted');
-	if (actor.role === 'judge') {
-		if (chosenJudgeId !== undefined && chosenJudgeId !== actor.userId)
+	assertCanEnter(actor, 'judging');
+	const scorer = requireUser(actor);
+	if (scorer.role === 'judge') {
+		if (chosenJudgeId !== undefined && chosenJudgeId !== scorer.userId)
 			throw new DomainError('not_permitted');
-		return actor.userId;
+		return scorer.userId;
 	}
-	if (actor.role !== 'admin') throw new DomainError('not_permitted');
 
 	if (!chosenJudgeId) throw new DomainError('validation_failure', 'Choose a Judge to score for.');
 	const [chosen] = await db
@@ -108,12 +108,13 @@ export async function submitScorecard(
 	}: { actId: string; scores: ScoreInput[]; judgeId?: string }
 ): Promise<{ id: string; total: number }> {
 	const judgeId = await scoringJudgeId(actor, db, chosenJudgeId);
-	// Never null here: scoringJudgeId only returns for a user actor.
-	const enteredById = (actor as { userId: string }).userId;
+	const { userId: enteredById } = requireUser(actor);
 
 	try {
 		let rows: { categoryId: number; score: number }[] = [];
 		const id = await db.transaction(async (tx) => {
+			// The first Scorecard locks the Categories, so no Category change may run beside it.
+			await lockCategories(tx, 'score');
 			const [target] = await tx.select().from(acts).where(eq(acts.id, actId));
 			const onStage = target?.status === 'checked_in' && (await onStageActId(tx)) === target.id;
 			if (!target || !(onStage || target.status === 'performed')) {
@@ -132,7 +133,7 @@ export async function submitScorecard(
 			await tx.insert(scorecardScores).values(rows.map((r) => ({ ...r, scorecardId: card.id })));
 			return card.id;
 		});
-		return { id, total: rows.reduce((sum, r) => sum + r.score, 0) };
+		return { id, total: scorecardTotal(rows) };
 	} catch (e) {
 		if (isDuplicateScorecard(e))
 			throw new DomainError('duplicate_scorecard', 'duplicate Scorecard');
