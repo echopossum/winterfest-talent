@@ -1,11 +1,13 @@
 import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
 import { acts, scorecards, user } from '#lib/server/db/schema.ts';
+import { lockActLifecycle } from '#lib/server/show/act-lifecycle.ts';
 import {
 	createCategory,
 	deleteAccount,
 	deleteScorecard,
 	listUsers,
+	moveAct,
 	registerAct,
 	setRegistrationOpen,
 	setUserRole,
@@ -103,7 +105,7 @@ describe('Users and roles', () => {
 	it('does not warn when the Act is Withdrawn or when removing a role', async () => {
 		const admin = await anAdmin();
 		const { owner, act } = await aLeadPerformer();
-		await db.update(acts).set({ status: 'withdrawn' }).where(eq(acts.id, act.id));
+		await moveAct(owner, db, act.id, 'withdraw');
 
 		expect(await setUserRole(admin, db, { userId: owner.userId, role: 'staff' })).toEqual({
 			status: 'changed'
@@ -188,5 +190,92 @@ describe('deleting an account that has Scorecards', () => {
 		await deleteAccount(admin, db, { userId: judge.userId });
 
 		expect(await db.select().from(user).where(eq(user.id, judge.userId))).toHaveLength(0);
+	});
+});
+
+describe('deleting an account that owns Acts', () => {
+	async function actRow(id: string) {
+		const [row] = await db.select().from(acts).where(eq(acts.id, id));
+		return row;
+	}
+
+	it.each(['registered', 'checked_in'] as const)(
+		'withdraws a %s Act, sets its withdrawn time and detaches it',
+		async (status) => {
+			const admin = await anAdmin();
+			const { act, owner } = await anActInState(status);
+
+			await deleteAccount(admin, db, { userId: owner.userId });
+
+			const row = await actRow(act.id);
+			expect(row.status).toBe('withdrawn');
+			expect(row.withdrawnAt).toBeInstanceOf(Date);
+			expect(row.ownerId).toBeNull();
+		}
+	);
+
+	it('keeps a Performed Act in Results, detached from the deleted account', async () => {
+		const admin = await anAdmin();
+		const { act, owner } = await anActInState('performed');
+
+		await deleteAccount(admin, db, { userId: owner.userId });
+
+		const row = await actRow(act.id);
+		expect(row.status).toBe('performed');
+		expect(row.withdrawnAt).toBeNull();
+		expect(row.ownerId).toBeNull();
+	});
+
+	it('leaves a scored Act that has not Performed active, detached, with its Scorecards', async () => {
+		const admin = await anAdmin();
+		const { act, owner } = await anActInState('checked_in');
+		const { id: categoryId } = await createCategory(admin, db, {
+			name: `Category ${crypto.randomUUID()}`,
+			maximum: 10,
+			bonus: false
+		});
+		await submitScorecard(await aJudge(), db, {
+			actId: act.id,
+			scores: [{ categoryId, score: 5 }]
+		});
+
+		await deleteAccount(admin, db, { userId: owner.userId });
+
+		const row = await actRow(act.id);
+		expect(row.status).toBe('checked_in');
+		expect(row.withdrawnAt).toBeNull();
+		expect(row.ownerId).toBeNull();
+		expect(await db.select().from(scorecards).where(eq(scorecards.actId, act.id))).toHaveLength(1);
+	});
+
+	it('detaches an already Withdrawn Act without changing its withdrawn time', async () => {
+		const admin = await anAdmin();
+		const at = new Date('2026-01-01T00:00:00Z');
+		const { act, owner } = await anActInState('withdrawn', { at });
+
+		await deleteAccount(admin, db, { userId: owner.userId });
+
+		const row = await actRow(act.id);
+		expect(row.withdrawnAt).toEqual(at);
+		expect(row.ownerId).toBeNull();
+	});
+
+	it('waits for the show-wide lifecycle lock before withdrawing', async () => {
+		const admin = await anAdmin();
+		const { act, owner } = await anActInState('checked_in');
+
+		let deleting: Promise<unknown> | undefined;
+		let settled = false;
+		await db.transaction(async (tx) => {
+			await lockActLifecycle(tx);
+			deleting = deleteAccount(admin, db, { userId: owner.userId }).finally(() => (settled = true));
+			deleting.catch(() => {});
+			await new Promise((resolve) => setTimeout(resolve, 300));
+			expect(settled).toBe(false);
+			expect((await actRow(act.id)).status).toBe('checked_in');
+		});
+
+		await deleting;
+		expect((await actRow(act.id)).status).toBe('withdrawn');
 	});
 });

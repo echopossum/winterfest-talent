@@ -1,14 +1,11 @@
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-	checkIn,
 	getBackstage,
 	listRunningOrder,
-	markPerformed,
+	moveAct,
 	registerAct,
-	sendToBack,
 	setRegistrationOpen,
-	undoPerformed,
 	type ActDetailsInput,
 	type Actor
 } from '#lib/server/show/index.ts';
@@ -35,7 +32,7 @@ async function queued(staff: Actor, count: number) {
 	const created = [];
 	for (let i = 0; i < count; i++) {
 		const act = await anAct();
-		await checkIn(staff, db, { actId: act.id });
+		await moveAct(staff, db, act.id, 'checkIn');
 		created.push(act);
 	}
 	return created;
@@ -66,11 +63,24 @@ describe('the Backstage view', () => {
 	it('lists the five most recently performed Acts, most recent first', async () => {
 		const staff = await aStaffMember();
 		const created = await queued(staff, 7);
-		for (const act of created) await markPerformed(staff, db, { actId: act.id });
+		for (const act of created) await moveAct(staff, db, act.id, 'markPerformed');
 
 		const view = await getBackstage(staff, db);
 
 		expect(stageNumbers(view.recentlyPerformed)).toEqual(stageNumbers(created.slice(2).reverse()));
+	});
+
+	it('orders Acts performed at the same moment by Stage Number, highest first', async () => {
+		const staff = await aStaffMember();
+		const created = await queued(staff, 3);
+		const tie = new Date('2030-01-01T20:00:00Z');
+		for (const act of [created[1], created[2], created[0]]) {
+			await moveAct(staff, db, act.id, 'markPerformed', { now: tie });
+		}
+
+		const view = await getBackstage(staff, db);
+
+		expect(stageNumbers(view.recentlyPerformed)).toEqual(stageNumbers([...created].reverse()));
 	});
 });
 
@@ -79,7 +89,7 @@ describe('marking an Act performed', () => {
 		const staff = await aStaffMember();
 		const [a, b] = await queued(staff, 2);
 
-		const done = await markPerformed(staff, db, { actId: a.id });
+		const done = await moveAct(staff, db, a.id, 'markPerformed');
 
 		expect(done.status).toBe('performed');
 		expect(done.performedAt).toBeInstanceOf(Date);
@@ -91,11 +101,11 @@ describe('marking an Act performed', () => {
 		const staff = await aStaffMember();
 		const registered = await anAct();
 		const [queuedAct] = await queued(staff, 1);
-		await markPerformed(staff, db, { actId: queuedAct.id });
+		await moveAct(staff, db, queuedAct.id, 'markPerformed');
 		const invalid = expect.objectContaining({ code: 'invalid_act_state' });
 
-		await expect(markPerformed(staff, db, { actId: registered.id })).rejects.toEqual(invalid);
-		await expect(markPerformed(staff, db, { actId: queuedAct.id })).rejects.toEqual(invalid);
+		await expect(moveAct(staff, db, registered.id, 'markPerformed')).rejects.toEqual(invalid);
+		await expect(moveAct(staff, db, queuedAct.id, 'markPerformed')).rejects.toEqual(invalid);
 	});
 });
 
@@ -104,7 +114,7 @@ describe('sending an Act to the back', () => {
 		const staff = await aStaffMember();
 		const [a, b, c] = await queued(staff, 3);
 
-		const moved = await sendToBack(staff, db, { actId: a.id });
+		const moved = await moveAct(staff, db, a.id, 'sendToBack');
 
 		expect(moved.status).toBe('checked_in');
 		expect(await order(staff)).toEqual([b.stageNumber, c.stageNumber, a.stageNumber]);
@@ -114,7 +124,7 @@ describe('sending an Act to the back', () => {
 		const staff = await aStaffMember();
 		const registered = await anAct();
 
-		await expect(sendToBack(staff, db, { actId: registered.id })).rejects.toEqual(
+		await expect(moveAct(staff, db, registered.id, 'sendToBack')).rejects.toEqual(
 			expect.objectContaining({ code: 'invalid_act_state' })
 		);
 	});
@@ -125,15 +135,15 @@ describe('undoing Performed', () => {
 		const staff = await aStaffMember();
 		const [a, b, c] = await queued(staff, 3);
 		const [before] = await db.select().from(acts).where(eq(acts.id, a.id));
-		await markPerformed(staff, db, { actId: a.id });
-		await markPerformed(staff, db, { actId: b.id });
+		await moveAct(staff, db, a.id, 'markPerformed');
+		await moveAct(staff, db, b.id, 'markPerformed');
 
-		const restored = await undoPerformed(staff, db, { actId: b.id });
+		const restored = await moveAct(staff, db, b.id, 'undoPerformed');
 
 		expect(restored.status).toBe('checked_in');
 		expect(restored.performedAt).toBeNull();
 		expect(await order(staff)).toEqual([b.stageNumber, c.stageNumber]);
-		await undoPerformed(staff, db, { actId: a.id });
+		await moveAct(staff, db, a.id, 'undoPerformed');
 		expect(await order(staff)).toEqual([a.stageNumber, b.stageNumber, c.stageNumber]);
 		const [after] = await db.select().from(acts).where(eq(acts.id, a.id));
 		expect(after.queuedAt).toEqual(before.queuedAt);
@@ -143,7 +153,7 @@ describe('undoing Performed', () => {
 		const staff = await aStaffMember();
 		const [a] = await queued(staff, 1);
 
-		await expect(undoPerformed(staff, db, { actId: a.id })).rejects.toEqual(
+		await expect(moveAct(staff, db, a.id, 'undoPerformed')).rejects.toEqual(
 			expect.objectContaining({ code: 'invalid_act_state' })
 		);
 	});
@@ -165,9 +175,9 @@ describe('who can use Backstage', () => {
 		const [a, b] = await queued(await aStaffMember(), 2);
 
 		expect((await getBackstage(actor, db)).onStage?.id).toBe(a.id);
-		await sendToBack(actor, db, { actId: a.id });
-		await markPerformed(actor, db, { actId: b.id });
-		await undoPerformed(actor, db, { actId: b.id });
+		await moveAct(actor, db, a.id, 'sendToBack');
+		await moveAct(actor, db, b.id, 'markPerformed');
+		await moveAct(actor, db, b.id, 'undoPerformed');
 		expect(await order(actor)).toEqual([b.stageNumber, a.stageNumber]);
 	});
 
@@ -177,8 +187,8 @@ describe('who can use Backstage', () => {
 		const notPermitted = expect.objectContaining({ code: 'not_permitted' });
 
 		await expect(getBackstage(actor, db)).rejects.toEqual(notPermitted);
-		await expect(markPerformed(actor, db, { actId: a.id })).rejects.toEqual(notPermitted);
-		await expect(sendToBack(actor, db, { actId: a.id })).rejects.toEqual(notPermitted);
-		await expect(undoPerformed(actor, db, { actId: a.id })).rejects.toEqual(notPermitted);
+		await expect(moveAct(actor, db, a.id, 'markPerformed')).rejects.toEqual(notPermitted);
+		await expect(moveAct(actor, db, a.id, 'sendToBack')).rejects.toEqual(notPermitted);
+		await expect(moveAct(actor, db, a.id, 'undoPerformed')).rejects.toEqual(notPermitted);
 	});
 });

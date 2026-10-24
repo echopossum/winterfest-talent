@@ -34,6 +34,7 @@ async function isLocked(db: Pick<Db, 'select'>): Promise<boolean> {
 	return first !== undefined;
 }
 
+// Lock order: the Act lifecycle lock (7302, see lockActLifecycle) is always taken before this one.
 const categoriesLockKey = 7301;
 
 /**

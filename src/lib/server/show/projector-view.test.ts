@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-	checkIn,
+	moveAct,
 	projectorView,
 	registerAct,
 	setRegistrationOpen,
@@ -21,7 +21,7 @@ beforeEach(async () => {
 
 async function aCheckedInAct(overrides: Partial<ActDetailsInput> = {}) {
 	const act = await registerAct(await aUserWithNoRole(), db, actDetails(overrides));
-	await checkIn(await aStaffMember(), db, { actId: act.id });
+	await moveAct(await aStaffMember(), db, act.id, 'checkIn');
 	return act;
 }
 

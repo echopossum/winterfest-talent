@@ -7,10 +7,11 @@ import {
 	attachMyAudioTrack,
 	editMyAct,
 	getMyActView,
+	moveAct,
 	registerAct,
 	removeMyAudioTrack,
 	requiredAudioUploadSchema,
-	withdrawMyAct
+	requireMyActId
 } from '#lib/server/show/index.ts';
 import { actFormSchema, withAudio } from './act-forms.ts';
 
@@ -33,7 +34,9 @@ export const edit = form(actFormSchema, async ({ audio, ...details }) => {
 
 /** Withdraws the signed-in account's own current Act. */
 export const withdraw = form(async () => {
-	await runFormAsActor(withdrawMyAct);
+	await runFormAsActor(async (actor, db) =>
+		moveAct(actor, db, await requireMyActId(actor, db), 'withdraw')
+	);
 	redirect(303, '/');
 });
 

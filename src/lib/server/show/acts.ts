@@ -1,8 +1,8 @@
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { isUniqueViolation, type Db, type Tx } from '../db/client.ts';
 import { acts, audioTracks, performers } from '../db/schema.ts';
 import { requireUser, type Actor } from './actor.ts';
-import { withPerformers, type Act } from './act-queries.ts';
+import { notWithdrawn, withPerformers, type Act } from './act-queries.ts';
 import { canEnter } from './areas.ts';
 import { formatPhone, parseActDetails, type ActDetailsInput } from './act-details.ts';
 import { withAudioTrack, type AudioAttachment } from './audio-upload.ts';
@@ -132,19 +132,6 @@ export async function editAct(
 	});
 }
 
-/** Marks an Act Withdrawn, keeping its Stage Number reserved. Withdrawing a Withdrawn Act changes nothing. */
-export async function withdrawAct(actor: Actor, db: Db, actId: string): Promise<void> {
-	await db.transaction(async (tx) => {
-		const act = await loadChangeableAct(actor, tx, actId);
-		if (act.status === 'withdrawn') return;
-
-		await tx
-			.update(acts)
-			.set({ status: 'withdrawn', withdrawnAt: new Date() })
-			.where(eq(acts.id, actId));
-	});
-}
-
 /** The actor's current (non-Withdrawn) Act, or null when they have none. */
 export async function getMyAct(actor: Actor, db: Db): Promise<Act | null> {
 	const { userId } = requireUser(actor);
@@ -152,7 +139,7 @@ export async function getMyAct(actor: Actor, db: Db): Promise<Act | null> {
 	const [act] = await db
 		.select()
 		.from(acts)
-		.where(and(eq(acts.ownerId, userId), ne(acts.status, 'withdrawn')));
+		.where(and(eq(acts.ownerId, userId), notWithdrawn));
 
 	return act ? (await withPerformers(db, [act]))[0] : null;
 }
@@ -172,11 +159,6 @@ export async function editMyAct(
 	options: ActWriteOptions = {}
 ): Promise<Act> {
 	return editAct(actor, db, await requireMyActId(actor, db), input, options);
-}
-
-/** Withdraws the actor's own current Act (see `withdrawAct`). */
-export async function withdrawMyAct(actor: Actor, db: Db): Promise<void> {
-	return withdrawAct(actor, db, await requireMyActId(actor, db));
 }
 
 export type MyActView = Act & {

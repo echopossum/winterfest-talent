@@ -1,7 +1,8 @@
-import { asc, count, eq, ne, sql } from 'drizzle-orm';
+import { asc, count, eq, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { acts, scorecards, scorecardScores, user } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
+import { notWithdrawn } from './act-queries.ts';
 import { assertCanEnter } from './areas.ts';
 import { scorecardTotalSql } from './scorecard-queries.ts';
 
@@ -59,7 +60,7 @@ export async function getResults(actor: Actor, db: Db): Promise<Results> {
 		})
 		.from(acts)
 		.leftJoin(totals, eq(totals.actId, acts.id))
-		.where(ne(acts.status, 'withdrawn'))
+		.where(notWithdrawn)
 		.groupBy(acts.id)
 		.orderBy(sql`coalesce(sum(${totals.total}), 0) desc`, asc(acts.stageNumber));
 

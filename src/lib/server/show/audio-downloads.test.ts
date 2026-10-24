@@ -12,6 +12,7 @@ import {
 	downloadAudioChangedSince,
 	downloadAudioTrack,
 	listAudioTracks,
+	moveAct,
 	setRegistrationOpen
 } from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
@@ -47,7 +48,7 @@ async function anActWithTrack(
 		uploadedAt?: Date;
 	} = {}
 ) {
-	const { act, owner } = await anActInState(options.status ?? 'registered');
+	const { act, owner } = await anActInState('registered');
 	const [updated] = await db
 		.update(acts)
 		.set({
@@ -60,14 +61,9 @@ async function anActWithTrack(
 	const file = new File([options.contents ?? 'audio'], options.filename ?? 'song.mp3', {
 		type: options.filename?.endsWith('.wav') ? 'audio/wav' : 'audio/mpeg'
 	});
-	// Attaching is locked for withdrawn Acts, so attach while registered.
-	if (options.status === 'withdrawn') {
-		await db.update(acts).set({ status: 'registered' }).where(eq(acts.id, act.id));
-		await attachAudioTrack(owner, db, storage, act.id, file);
-		await db.update(acts).set({ status: 'withdrawn' }).where(eq(acts.id, act.id));
-	} else {
-		await attachAudioTrack(owner, db, storage, act.id, file);
-	}
+	// Attaching is locked for withdrawn Acts, so attach while registered, then withdraw.
+	await attachAudioTrack(owner, db, storage, act.id, file);
+	if (options.status === 'withdrawn') await moveAct(owner, db, act.id, 'withdraw');
 	if (options.uploadedAt)
 		await db
 			.update(audioTracks)

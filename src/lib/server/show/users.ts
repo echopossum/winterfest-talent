@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { hashPassword } from 'better-auth/crypto';
-import { and, asc, eq, ne, notInArray, or, sql } from 'drizzle-orm';
+import { and, asc, eq, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { account, acts, scorecards, session, user } from '../db/schema.ts';
 import type { Actor, Role } from './actor.ts';
+import { notWithdrawn } from './act-queries.ts';
+import { bulkWithdrawForAccount } from './act-lifecycle.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
 
@@ -34,7 +36,7 @@ export async function listUsers(actor: Actor, db: Db): Promise<UserSummary[]> {
 			email: user.email,
 			role: user.role,
 			hasActiveAct: sql<boolean>`exists (
-				select 1 from ${acts} where ${acts.ownerId} = "user"."id" and ${acts.status} <> 'withdrawn'
+				select 1 from ${acts} where ${acts.ownerId} = "user"."id" and ${notWithdrawn}
 			)`
 		})
 		.from(user)
@@ -94,7 +96,7 @@ export async function setUserRole(
 			const [active] = await tx
 				.select({ id: acts.id })
 				.from(acts)
-				.where(and(eq(acts.ownerId, input.userId), ne(acts.status, 'withdrawn')))
+				.where(and(eq(acts.ownerId, input.userId), notWithdrawn))
 				.limit(1);
 			if (active) {
 				return {
@@ -244,12 +246,7 @@ export async function deleteAccount(
 			);
 		}
 
-		await tx
-			.update(acts)
-			.set({ status: 'withdrawn', withdrawnAt: new Date() })
-			.where(
-				and(eq(acts.ownerId, input.userId), notInArray(acts.status, ['withdrawn', 'performed']))
-			);
+		await bulkWithdrawForAccount(tx, input.userId);
 		await tx.update(acts).set({ ownerId: null }).where(eq(acts.ownerId, input.userId));
 		await tx.delete(user).where(eq(user.id, input.userId));
 	});

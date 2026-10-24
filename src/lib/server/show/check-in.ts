@@ -2,15 +2,8 @@ import { and, asc, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { acts } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
-import {
-	actSearchMatches,
-	runningOrder,
-	transitionAct,
-	withPerformers,
-	type Act
-} from './act-queries.ts';
+import { actSearchMatches, runningOrder, withPerformers, type Act } from './act-queries.ts';
 import { assertCanEnter } from './areas.ts';
-import { DomainError } from './errors.ts';
 
 export type RunningOrderEntry = Act & { position: number };
 
@@ -44,35 +37,4 @@ export async function listRunningOrder(actor: Actor, db: Db): Promise<RunningOrd
 		.orderBy(...runningOrder.orderBy);
 
 	return (await withPerformers(db, rows)).map((act, index) => ({ ...act, position: index + 1 }));
-}
-
-/** Registered → Checked In, joining the back of the Running Order. */
-export async function checkIn(actor: Actor, db: Db, { actId }: { actId: string }): Promise<Act> {
-	assertCanEnter(actor, 'staff');
-
-	const now = new Date();
-	return transitionAct(
-		db,
-		actId,
-		'registered',
-		{ status: 'checked_in', checkedInAt: now, queuedAt: now },
-		'This Act cannot be checked in.'
-	);
-}
-
-/** Checked In → Registered, clearing the check-in and queue times. */
-export async function undoCheckIn(
-	actor: Actor,
-	db: Db,
-	{ actId }: { actId: string }
-): Promise<Act> {
-	assertCanEnter(actor, 'staff');
-
-	return transitionAct(
-		db,
-		actId,
-		'checked_in',
-		{ status: 'registered', checkedInAt: null, queuedAt: null },
-		'This Act is not Checked In.'
-	);
 }

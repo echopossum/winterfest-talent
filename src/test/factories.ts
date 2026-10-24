@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { acts, user } from '#lib/server/db/schema.ts';
-import { anonymous, type Actor, type ActDetailsInput, type Role } from '#lib/server/show/index.ts';
+import {
+	anonymous,
+	moveAct,
+	type ActMove,
+	type Actor,
+	type ActDetailsInput,
+	type Role
+} from '#lib/server/show/index.ts';
 import { db } from './db.ts';
 
 export type UserActor = Extract<Actor, { kind: 'user' }>;
@@ -48,16 +55,16 @@ export function actDetails(overrides: Partial<ActDetailsInput> = {}): ActDetails
 }
 
 /**
- * Creates an Act directly in the database in any status, owned by `owner` (a new account by default),
- * bypassing registration rules. Returns the Act and its owner.
+ * Creates an Act owned by `owner` (a new account by default), bypassing registration rules, and
+ * walks it to `status` with real moves, so it has the timestamps production would give it.
+ * `at` is the clock for every move. Returns the Act and its owner.
  */
 export async function anActInState(
 	status: 'registered' | 'checked_in' | 'performed' | 'withdrawn',
 	options: { owner?: UserActor; at?: Date } = {}
 ) {
 	const owner = options.owner ?? (await aUserWithNoRole());
-	const now = options.at ?? new Date();
-	const [act] = await db
+	const [registered] = await db
 		.insert(acts)
 		.values({
 			ownerId: owner.userId,
@@ -68,13 +75,22 @@ export async function anActInState(
 			unitType: 'Post',
 			unitNumber: '224',
 			council: 'Golden Empire',
-			status,
-			checkedInAt: status === 'checked_in' || status === 'performed' ? now : null,
-			queuedAt: status === 'checked_in' ? now : null,
-			performedAt: status === 'performed' ? now : null,
-			withdrawnAt: status === 'withdrawn' ? now : null
+			status: 'registered'
 		})
 		.returning();
+
+	const moves: Record<typeof status, [() => Promise<Actor>, ActMove][]> = {
+		registered: [],
+		checked_in: [[aStaffMember, 'checkIn']],
+		performed: [
+			[aStaffMember, 'checkIn'],
+			[aStaffMember, 'markPerformed']
+		],
+		withdrawn: [[anAdmin, 'withdraw']]
+	};
+	let act = registered;
+	for (const [anActor, move] of moves[status])
+		act = await moveAct(await anActor(), db, act.id, move, { now: options.at });
 
 	return { act, owner };
 }
