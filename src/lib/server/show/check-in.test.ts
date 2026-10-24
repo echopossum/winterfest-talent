@@ -1,15 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-	checkIn,
 	DomainError,
 	listRunningOrder,
+	moveAct,
 	registerAct,
 	searchCheckIn,
-	markPerformed,
-	moveAct,
 	setRegistrationOpen,
-	undoCheckIn,
-	withdrawAct,
 	type ActDetailsInput,
 	type Actor
 } from '#lib/server/show/index.ts';
@@ -43,8 +39,8 @@ describe('the check-in list', () => {
 		const second = await anAct();
 		const third = await anAct();
 		const fourth = await anAct();
-		await checkIn(staff, db, { actId: second.id });
-		await withdrawAct(await anAdmin(), db, third.id);
+		await moveAct(staff, db, second.id, 'checkIn');
+		await moveAct(await anAdmin(), db, third.id, 'withdraw');
 
 		expect(await searchStageNumbers(staff)).toEqual([first.stageNumber, fourth.stageNumber]);
 	});
@@ -103,7 +99,7 @@ describe('checking in', () => {
 		const act = await anAct();
 		const before = Date.now();
 
-		const result = await checkIn(staff, db, { actId: act.id });
+		const result = await moveAct(staff, db, act.id, 'checkIn');
 
 		expect(result).toMatchObject({ status: 'checked_in' });
 		expect(result.checkedInAt!.getTime()).toBeGreaterThanOrEqual(before - 1000);
@@ -114,9 +110,9 @@ describe('checking in', () => {
 	it('cannot check in an Act that is already Checked In', async () => {
 		const staff = await aStaffMember();
 		const act = await anAct();
-		await checkIn(staff, db, { actId: act.id });
+		await moveAct(staff, db, act.id, 'checkIn');
 
-		await expect(checkIn(staff, db, { actId: act.id })).rejects.toMatchObject({
+		await expect(moveAct(staff, db, act.id, 'checkIn')).rejects.toMatchObject({
 			code: 'invalid_act_state'
 		});
 	});
@@ -124,16 +120,16 @@ describe('checking in', () => {
 	it('cannot check in a Withdrawn Act', async () => {
 		const staff = await aStaffMember();
 		const act = await anAct();
-		await withdrawAct(await anAdmin(), db, act.id);
+		await moveAct(await anAdmin(), db, act.id, 'withdraw');
 
-		await expect(checkIn(staff, db, { actId: act.id })).rejects.toMatchObject({
+		await expect(moveAct(staff, db, act.id, 'checkIn')).rejects.toMatchObject({
 			code: 'invalid_act_state'
 		});
 	});
 
 	it('cannot check in an Act that does not exist', async () => {
 		await expect(
-			checkIn(await aStaffMember(), db, { actId: crypto.randomUUID() })
+			moveAct(await aStaffMember(), db, crypto.randomUUID(), 'checkIn')
 		).rejects.toMatchObject({ code: 'invalid_act_state' });
 	});
 });
@@ -142,9 +138,9 @@ describe('undoing a check-in', () => {
 	it('returns the Act to Registered and clears both times', async () => {
 		const staff = await aStaffMember();
 		const act = await anAct();
-		await checkIn(staff, db, { actId: act.id });
+		await moveAct(staff, db, act.id, 'checkIn');
 
-		const result = await undoCheckIn(staff, db, { actId: act.id });
+		const result = await moveAct(staff, db, act.id, 'undoCheckIn');
 
 		expect(result).toMatchObject({ status: 'registered', checkedInAt: null, queuedAt: null });
 		expect(await searchStageNumbers(staff)).toEqual([act.stageNumber]);
@@ -155,7 +151,7 @@ describe('undoing a check-in', () => {
 		const staff = await aStaffMember();
 		const act = await anAct();
 
-		await expect(undoCheckIn(staff, db, { actId: act.id })).rejects.toMatchObject({
+		await expect(moveAct(staff, db, act.id, 'undoCheckIn')).rejects.toMatchObject({
 			code: 'invalid_act_state'
 		});
 	});
@@ -167,9 +163,9 @@ describe('the Running Order', () => {
 		const a = await anAct();
 		const b = await anAct();
 		const c = await anAct();
-		await checkIn(staff, db, { actId: c.id });
-		await checkIn(staff, db, { actId: a.id });
-		await checkIn(staff, db, { actId: b.id });
+		await moveAct(staff, db, c.id, 'checkIn');
+		await moveAct(staff, db, a.id, 'checkIn');
+		await moveAct(staff, db, b.id, 'checkIn');
 
 		const order = await listRunningOrder(staff, db);
 
@@ -199,8 +195,8 @@ describe('the Running Order', () => {
 	it('leaves out Performed Acts', async () => {
 		const staff = await aStaffMember();
 		const a = await anAct();
-		await checkIn(staff, db, { actId: a.id });
-		await markPerformed(staff, db, { actId: a.id });
+		await moveAct(staff, db, a.id, 'checkIn');
+		await moveAct(staff, db, a.id, 'markPerformed');
 
 		expect(await listRunningOrder(staff, db)).toEqual([]);
 	});
@@ -222,9 +218,9 @@ describe('who can use the check-in desk', () => {
 		const act = await anAct();
 
 		expect(await searchCheckIn(actor, db, { query: '' })).toHaveLength(1);
-		await checkIn(actor, db, { actId: act.id });
+		await moveAct(actor, db, act.id, 'checkIn');
 		expect(await listRunningOrder(actor, db)).toHaveLength(1);
-		await undoCheckIn(actor, db, { actId: act.id });
+		await moveAct(actor, db, act.id, 'undoCheckIn');
 		expect(await listRunningOrder(actor, db)).toHaveLength(0);
 	});
 
@@ -234,8 +230,8 @@ describe('who can use the check-in desk', () => {
 		const notPermitted = expect.objectContaining({ code: 'not_permitted' });
 
 		await expect(searchCheckIn(actor, db, { query: '' })).rejects.toEqual(notPermitted);
-		await expect(checkIn(actor, db, { actId: act.id })).rejects.toEqual(notPermitted);
-		await expect(undoCheckIn(actor, db, { actId: act.id })).rejects.toEqual(notPermitted);
+		await expect(moveAct(actor, db, act.id, 'checkIn')).rejects.toEqual(notPermitted);
+		await expect(moveAct(actor, db, act.id, 'undoCheckIn')).rejects.toEqual(notPermitted);
 		await expect(listRunningOrder(actor, db)).rejects.toEqual(notPermitted);
 		await expect(listRunningOrder(actor, db)).rejects.toBeInstanceOf(DomainError);
 	});

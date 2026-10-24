@@ -24,13 +24,8 @@ export {
 	type ActDetailsInput,
 	type UnitType
 } from './act-details.ts';
-export {
-	moveAct,
-	notWithdrawn,
-	withdrawAct,
-	withdrawMyAct,
-	type ActMove
-} from './act-lifecycle.ts';
+export { moveAct, type ActMove } from './act-lifecycle.ts';
+export { notWithdrawn } from './act-queries.ts';
 export {
 	editAct,
 	editMyAct,
@@ -38,17 +33,12 @@ export {
 	getMyActView,
 	ownerChangeBlock,
 	registerAct,
+	requireMyActId,
 	type Act,
 	type ActWriteOptions,
 	type MyActView
 } from './acts.ts';
-export {
-	getActForAdmin,
-	getAdminActView,
-	listAllActs,
-	restoreAct,
-	type AdminActRow
-} from './admin-acts.ts';
+export { getActForAdmin, getAdminActView, listAllActs, type AdminActRow } from './admin-acts.ts';
 export {
 	attachAudioTrack,
 	attachMyAudioTrack,
@@ -62,21 +52,9 @@ export {
 	type AudioTrack,
 	type AudioUpload
 } from './audio-track.ts';
-export {
-	checkIn,
-	listRunningOrder,
-	searchCheckIn,
-	undoCheckIn,
-	type RunningOrderEntry
-} from './check-in.ts';
+export { listRunningOrder, searchCheckIn, type RunningOrderEntry } from './check-in.ts';
 export { projectorView, type ProjectorRow, type ProjectorView } from './projector-view.ts';
-export {
-	getBackstage,
-	markPerformed,
-	sendToBack,
-	undoPerformed,
-	type Backstage
-} from './backstage.ts';
+export { getBackstage, type Backstage } from './backstage.ts';
 export { isRegistrationOpen, setRegistrationOpen } from './settings.ts';
 export {
 	createCategory,

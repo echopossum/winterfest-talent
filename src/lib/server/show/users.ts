@@ -4,7 +4,8 @@ import { and, asc, eq, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { account, acts, scorecards, session, user } from '../db/schema.ts';
 import type { Actor, Role } from './actor.ts';
-import { bulkWithdrawForAccount, notWithdrawn } from './act-lifecycle.ts';
+import { notWithdrawn } from './act-queries.ts';
+import { bulkWithdrawForAccount } from './act-lifecycle.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
 

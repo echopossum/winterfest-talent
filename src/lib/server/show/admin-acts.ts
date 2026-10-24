@@ -3,7 +3,6 @@ import type { Db } from '../db/client.ts';
 import { acts, audioTracks } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import { actSearchMatches, findAct, withPerformers, type Act } from './act-queries.ts';
-import { moveAct } from './act-lifecycle.ts';
 import { assertCanEnter } from './areas.ts';
 import { formatPhone } from './act-details.ts';
 
@@ -61,12 +60,4 @@ export async function getAdminActView(
 ): Promise<AdminActRow | null> {
 	const act = await getActForAdmin(actor, db, actId);
 	return act && { ...act, phone: formatPhone(act.phone) };
-}
-
-/**
- * Withdrawn → Registered, keeping the original Stage Number. Fails when the owning account has
- * since registered another Act that is not Withdrawn.
- */
-export async function restoreAct(actor: Actor, db: Db, actId: string): Promise<Act> {
-	return moveAct(actor, db, actId, 'restore');
 }

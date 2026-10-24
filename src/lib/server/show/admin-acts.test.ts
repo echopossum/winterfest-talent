@@ -6,15 +6,14 @@ import { eq } from 'drizzle-orm';
 import { createAudioStorage } from '#lib/server/audio/audio-storage.ts';
 import { acts } from '#lib/server/db/schema.ts';
 import {
-	DomainError,
 	attachAudioTrack,
-	getAudioTrack,
-	removeAudioTrack,
+	DomainError,
 	editAct,
+	getAudioTrack,
 	listAllActs,
-	restoreAct,
+	moveAct,
+	removeAudioTrack,
 	setRegistrationOpen,
-	withdrawAct,
 	type Actor
 } from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
@@ -82,7 +81,7 @@ describe('an Admin editing and withdrawing any Act', () => {
 		const admin = await anAdmin();
 		for (const status of ['registered', 'checked_in', 'performed'] as const) {
 			const { act } = await anActInState(status);
-			await withdrawAct(admin, db, act.id);
+			await moveAct(admin, db, act.id, 'withdraw');
 			const [stored] = await db.select().from(acts).where(eq(acts.id, act.id));
 			expect(stored.status).toBe('withdrawn');
 		}
@@ -94,7 +93,7 @@ describe('restoring a Withdrawn Act', () => {
 		const admin = await anAdmin();
 		const { act } = await anActInState('withdrawn');
 
-		const restored = await restoreAct(admin, db, act.id);
+		const restored = await moveAct(admin, db, act.id, 'restore');
 
 		expect(restored).toMatchObject({
 			stageNumber: act.stageNumber,
@@ -112,7 +111,7 @@ describe('restoring a Withdrawn Act', () => {
 		const { act, owner } = await anActInState('withdrawn');
 		await anActInState('registered', { owner });
 
-		await expect(restoreAct(admin, db, act.id)).rejects.toMatchObject({
+		await expect(moveAct(admin, db, act.id, 'restore')).rejects.toMatchObject({
 			code: 'already_has_act'
 		});
 		const [stored] = await db.select().from(acts).where(eq(acts.id, act.id));
@@ -123,7 +122,7 @@ describe('restoring a Withdrawn Act', () => {
 		const admin = await anAdmin();
 		const { act } = await anActInState('registered');
 
-		await expect(restoreAct(admin, db, act.id)).rejects.toMatchObject({
+		await expect(moveAct(admin, db, act.id, 'restore')).rejects.toMatchObject({
 			code: 'invalid_act_state'
 		});
 	});
@@ -132,7 +131,7 @@ describe('restoring a Withdrawn Act', () => {
 		const { act, owner } = await anActInState('withdrawn');
 		const actors: Actor[] = [anAnonymousVisitor(), owner, await aStaffMember(), await aJudge()];
 		for (const actor of actors) {
-			await expect(restoreAct(actor, db, act.id)).rejects.toMatchObject({
+			await expect(moveAct(actor, db, act.id, 'restore')).rejects.toMatchObject({
 				code: 'not_permitted'
 			});
 		}

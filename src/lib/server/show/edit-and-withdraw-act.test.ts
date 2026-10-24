@@ -4,9 +4,9 @@ import { acts } from '#lib/server/db/schema.ts';
 import {
 	editAct,
 	getMyAct,
+	moveAct,
 	registerAct,
-	setRegistrationOpen,
-	withdrawAct
+	setRegistrationOpen
 } from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
 import {
@@ -111,7 +111,7 @@ describe('a Lead Performer withdrawing their Act', () => {
 	it('marks it Withdrawn with the time, and the account then has no current Act', async () => {
 		const { act, owner } = await anActInState('registered');
 
-		await withdrawAct(owner, db, act.id);
+		await moveAct(owner, db, act.id, 'withdraw');
 
 		const stored = await storedAct(act.id);
 		expect(stored.status).toBe('withdrawn');
@@ -122,7 +122,7 @@ describe('a Lead Performer withdrawing their Act', () => {
 	it("can't withdraw another user's Act", async () => {
 		const { act } = await anActInState('registered');
 
-		await expect(withdrawAct(await aUserWithNoRole(), db, act.id)).rejects.toMatchObject({
+		await expect(moveAct(await aUserWithNoRole(), db, act.id, 'withdraw')).rejects.toMatchObject({
 			code: 'not_permitted'
 		});
 		expect((await storedAct(act.id)).status).toBe('registered');
@@ -133,7 +133,9 @@ describe('a Lead Performer withdrawing their Act', () => {
 		async (status) => {
 			const { act, owner } = await anActInState(status);
 
-			await expect(withdrawAct(owner, db, act.id)).rejects.toMatchObject({ code: 'act_locked' });
+			await expect(moveAct(owner, db, act.id, 'withdraw')).rejects.toMatchObject({
+				code: 'act_locked'
+			});
 			expect((await storedAct(act.id)).status).toBe(status);
 		}
 	);
@@ -142,7 +144,7 @@ describe('a Lead Performer withdrawing their Act', () => {
 		const { act, owner } = await anActInState('registered');
 		await setOpen(false);
 
-		await expect(withdrawAct(owner, db, act.id)).rejects.toMatchObject({
+		await expect(moveAct(owner, db, act.id, 'withdraw')).rejects.toMatchObject({
 			code: 'registration_closed'
 		});
 	});
@@ -150,7 +152,7 @@ describe('a Lead Performer withdrawing their Act', () => {
 	it('lets the account register a new Act with a new, higher Stage Number', async () => {
 		const owner = await aUserWithNoRole();
 		const first = await registerAct(owner, db, actDetails());
-		await withdrawAct(owner, db, first.id);
+		await moveAct(owner, db, first.id, 'withdraw');
 
 		const second = await registerAct(owner, db, actDetails());
 
@@ -180,7 +182,7 @@ describe('an Admin editing and withdrawing any Act', () => {
 			await setOpen(false);
 			const { act } = await anActInState(status);
 
-			await withdrawAct(await anAdmin(), db, act.id);
+			await moveAct(await anAdmin(), db, act.id, 'withdraw');
 
 			const stored = await storedAct(act.id);
 			expect(stored.status).toBe('withdrawn');
@@ -192,7 +194,7 @@ describe('an Admin editing and withdrawing any Act', () => {
 		const { act } = await anActInState('withdrawn');
 		const before = await storedAct(act.id);
 
-		await withdrawAct(await anAdmin(), db, act.id);
+		await moveAct(await anAdmin(), db, act.id, 'withdraw');
 
 		expect((await storedAct(act.id)).withdrawnAt).toEqual(before.withdrawnAt);
 	});
@@ -207,6 +209,8 @@ describe('Staff', () => {
 		await expect(editAct(staff, db, act.id, actDetails())).rejects.toMatchObject({
 			code: 'not_permitted'
 		});
-		await expect(withdrawAct(staff, db, act.id)).rejects.toMatchObject({ code: 'not_permitted' });
+		await expect(moveAct(staff, db, act.id, 'withdraw')).rejects.toMatchObject({
+			code: 'not_permitted'
+		});
 	});
 });

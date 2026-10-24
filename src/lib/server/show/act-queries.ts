@@ -1,6 +1,9 @@
-import { asc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
+import { asc, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { acts, performers } from '../db/schema.ts';
+
+/** The one definition of "not Withdrawn", for every query that needs it. */
+export const notWithdrawn = ne(acts.status, 'withdrawn');
 
 export type Act = typeof acts.$inferSelect & {
 	performers: { firstName: string; lastName: string }[];

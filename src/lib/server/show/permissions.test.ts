@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createAudioStorage } from '#lib/server/audio/audio-storage.ts';
 import {
-	checkIn,
 	createAccount,
 	createCategory,
 	deleteAccount,
@@ -26,19 +25,15 @@ import {
 	listScorecardsForAct,
 	listScoringCategories,
 	listUsers,
-	markPerformed,
+	moveAct,
 	moveCategory,
 	resetPassword,
-	restoreAct,
 	searchCheckIn,
-	sendToBack,
 	setRegistrationOpen,
 	setUserRole,
 	submitScorecard,
-	undoCheckIn,
-	undoPerformed,
-	updateCategory,
-	type Actor
+	type Actor,
+	updateCategory
 } from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
 import {
@@ -67,7 +62,7 @@ const adminOnly: Record<string, Command> = {
 	listAllActs: (a) => listAllActs(a, db, { query: '' }),
 	getActForAdmin: (a) => getActForAdmin(a, db, id()),
 	getAdminActView: (a) => getAdminActView(a, db, id()),
-	restoreAct: (a) => restoreAct(a, db, id()),
+	restoreAct: (a) => moveAct(a, db, id(), 'restore'),
 	listCategories: (a) => listCategories(a, db),
 	createCategory: (a) => createCategory(a, db, { name: 'C', maximum: 5, bonus: false }),
 	updateCategory: (a) => updateCategory(a, db, { id: 1, name: 'C', maximum: 5, bonus: false }),
@@ -83,12 +78,12 @@ const adminOnly: Record<string, Command> = {
 const staffOrAdmin: Record<string, Command> = {
 	searchCheckIn: (a) => searchCheckIn(a, db, { query: '' }),
 	listRunningOrder: (a) => listRunningOrder(a, db),
-	checkIn: (a) => checkIn(a, db, { actId: id() }),
-	undoCheckIn: (a) => undoCheckIn(a, db, { actId: id() }),
+	checkIn: (a) => moveAct(a, db, id(), 'checkIn'),
+	undoCheckIn: (a) => moveAct(a, db, id(), 'undoCheckIn'),
 	getBackstage: (a) => getBackstage(a, db),
-	markPerformed: (a) => markPerformed(a, db, { actId: id() }),
-	sendToBack: (a) => sendToBack(a, db, { actId: id() }),
-	undoPerformed: (a) => undoPerformed(a, db, { actId: id() }),
+	markPerformed: (a) => moveAct(a, db, id(), 'markPerformed'),
+	sendToBack: (a) => moveAct(a, db, id(), 'sendToBack'),
+	undoPerformed: (a) => moveAct(a, db, id(), 'undoPerformed'),
 	listAudioTracks: (a) => listAudioTracks(a, db),
 	downloadAudioTrack: (a) => downloadAudioTrack(a, db, storage, id()),
 	downloadAllAudio: (a) => downloadAllAudio(a, db, storage),

@@ -2,9 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
 	formatPhone,
 	getMyAct,
+	moveAct,
 	registerAct,
-	setRegistrationOpen,
-	withdrawAct
+	setRegistrationOpen
 } from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
 import {
@@ -88,7 +88,7 @@ describe('registering an Act', () => {
 		const owner = await aUserWithNoRole();
 		const first = await registerAct(owner, db, actDetails());
 
-		await withdrawAct(owner, db, first.id);
+		await moveAct(owner, db, first.id, 'withdraw');
 		const second = await registerAct(owner, db, actDetails());
 		const third = await registerAct(await aUserWithNoRole(), db, actDetails());
 

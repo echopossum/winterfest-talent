@@ -4,7 +4,7 @@ import type { AudioStorage } from '../audio/audio-storage.ts';
 import type { Db } from '../db/client.ts';
 import { acts, audioTracks } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
-import { notWithdrawn } from './act-lifecycle.ts';
+import { notWithdrawn } from './act-queries.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
 
