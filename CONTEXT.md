@@ -39,7 +39,7 @@ The admin-controlled switch that decides whether new Acts can register and wheth
 _Avoid_: Deadline, registration window
 
 **Withdrawn**:
-An Act that has pulled out of the show. It is kept on record (its Stage Number stays reserved) but takes no further part. A Lead Performer can withdraw their own Act until it is Checked In; after that only an Admin can. An Admin can also withdraw a Performed Act (for example a disqualification), which removes it from Results; a scored Act that has not Performed cannot be withdrawn (mark it Performed first). An Admin can restore a Withdrawn Act with its original Stage Number: an Act that had Performed returns to Performed (Scorecards intact, back in Results), any other returns to Registered and must be checked in again. Deleting an account never withdraws a Performed Act; it only detaches it from its owner.
+An Act that has pulled out of the show. It is kept on record (its Stage Number stays reserved) but takes no further part. A Lead Performer can withdraw their own Act until it is Checked In; after that only an Admin can. An Admin can also withdraw a Performed Act (for example a disqualification), which removes it from Results; a scored Act that has not Performed cannot be withdrawn (mark it Performed first). An Admin can restore a Withdrawn Act with its original Stage Number: an Act that had Performed returns to Performed (Scorecards intact, back in Results), any other returns to Registered and must be checked in again. Deleting an account never withdraws a Performed Act or a scored Act that has not Performed; it only detaches them from their owner.
 _Avoid_: Deleted, cancelled
 
 ### People and Roles

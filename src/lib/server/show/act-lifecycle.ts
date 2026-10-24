@@ -1,4 +1,4 @@
-import { and, eq, notInArray, sql } from 'drizzle-orm';
+import { and, eq, notExists, notInArray, sql } from 'drizzle-orm';
 import type { Db, Tx } from '../db/client.ts';
 import { acts, scorecards } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
@@ -103,9 +103,11 @@ async function loadScorecardFacts(tx: Tx, move: ActMove, actId: string): Promise
 }
 
 /**
- * Withdraws every Act an account owns that has not Performed, setting their withdrawn time as a
- * single withdraw does. Runs in the caller's transaction (account deletion), so it takes no actor
- * and makes no permission check. Withdrawn and Performed Acts are left as they are. Takes the
+ * Withdraws every Act an account owns that has not Performed and has no Scorecard, setting their
+ * withdrawn time as a single withdraw does. A scored Act that has not Performed is left active
+ * (the Scorecard invariant forbids withdrawing it); the caller still detaches it. Runs in the
+ * caller's transaction (account deletion), so it takes no actor and makes no permission check.
+ * Withdrawn and Performed Acts are left as they are. Takes the
  * lifecycle lock (re-entrant within the transaction) so it is serialised with moves and Scorecard
  * recording; the caller must not hold the Categories lock.
  */
@@ -118,5 +120,16 @@ export async function bulkWithdrawForAccount(
 	await tx
 		.update(acts)
 		.set({ status: 'withdrawn', withdrawnAt: now })
-		.where(and(eq(acts.ownerId, userId), notInArray(acts.status, ['withdrawn', 'performed'])));
+		.where(
+			and(
+				eq(acts.ownerId, userId),
+				notInArray(acts.status, ['withdrawn', 'performed']),
+				notExists(
+					tx
+						.select({ one: sql`1` })
+						.from(scorecards)
+						.where(eq(scorecards.actId, acts.id))
+				)
+			)
+		);
 }
