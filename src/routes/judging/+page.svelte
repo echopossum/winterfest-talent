@@ -89,6 +89,7 @@
 </svelte:head>
 
 <h1>Judging</h1>
+<p><a href="/judging/scorecards">My Scorecards</a></p>
 
 {#if failure}
 	<p class="issue" role="alert">{failure}</p>
