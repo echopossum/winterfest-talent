@@ -13,7 +13,7 @@ export type Act = typeof acts.$inferSelect & {
 const oneActivePerOwner = 'acts_one_active_per_owner';
 
 /** True for the Postgres error raised when the "one non-Withdrawn Act per owner" index is violated. */
-function isSecondActiveAct(e: unknown): boolean {
+export function isSecondActiveAct(e: unknown): boolean {
 	for (let error = e; error instanceof Error; error = error.cause) {
 		const pg = error as Error & { code?: string; constraint_name?: string };
 		if (pg.code === '23505' && pg.constraint_name === oneActivePerOwner) return true;
