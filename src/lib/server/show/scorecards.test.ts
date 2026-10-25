@@ -27,9 +27,9 @@ import {
 
 const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000);
 
-async function aCategory(options: { maximum?: number; bonus?: boolean } = {}) {
+async function aCategory(options: { name?: string; maximum?: number; bonus?: boolean } = {}) {
 	const { id } = await createCategory(await anAdmin(), db, {
-		name: `Category ${crypto.randomUUID()}`,
+		name: options.name ?? `Category ${crypto.randomUUID()}`,
 		maximum: options.maximum ?? 10,
 		bonus: options.bonus ?? false
 	});
@@ -525,22 +525,13 @@ describe('Scorecards are serialised with Act moves', () => {
 	});
 });
 
-async function aNamedCategory(name: string, options: { maximum?: number; bonus?: boolean } = {}) {
-	const { id } = await createCategory(await anAdmin(), db, {
-		name,
-		maximum: options.maximum ?? 10,
-		bonus: options.bonus ?? false
-	});
-	return id;
-}
-
 describe("an Admin's view of an Act's Scorecards", () => {
 	it('shows each Category score, the Total, the Judge, who entered it and the edit stamps', async () => {
 		const admin = await anAdmin();
 		const judge = await aJudge();
 		const { act } = await anActInState('performed');
-		const skill = await aNamedCategory(`Skill ${crypto.randomUUID()}`);
-		const flair = await aNamedCategory(`Flair ${crypto.randomUUID()}`, { bonus: true });
+		const skill = await aCategory({ name: `Skill ${crypto.randomUUID()}` });
+		const flair = await aCategory({ name: `Flair ${crypto.randomUUID()}`, bonus: true });
 		await submitScorecard(judge, db, {
 			actId: act.id,
 			scores: [
@@ -584,8 +575,8 @@ async function aSubmittedScorecard() {
 	const { act } = await anActInState('performed');
 	let { categories } = await listCategories(await anAdmin(), db);
 	if (categories.length === 0) {
-		await aNamedCategory('Skill', { maximum: 10 });
-		await aNamedCategory('Flair', { bonus: true });
+		await aCategory({ name: 'Skill', maximum: 10 });
+		await aCategory({ name: 'Flair', bonus: true });
 		({ categories } = await listCategories(await anAdmin(), db));
 	}
 	const [skill, flair] = categories.map((c) => c.id);
@@ -621,6 +612,12 @@ describe('deleting a Scorecard', () => {
 		await deleteScorecard(admin, db, { scorecardId: second.id });
 
 		expect((await listCategories(admin, db)).locked).toBe(false);
+	});
+
+	it('fails with a validation failure when the Scorecard does not exist', async () => {
+		await expect(
+			deleteScorecard(await anAdmin(), db, { scorecardId: crypto.randomUUID() })
+		).rejects.toMatchObject({ code: 'validation_failure' });
 	});
 
 	it('rejects Judges and Staff, leaving the Scorecard in place', async () => {
@@ -732,19 +729,18 @@ describe('editing a Scorecard', () => {
 	});
 });
 
-async function aScoredCategory(name: string, maximum: number, bonus = false) {
-	const { id } = await createCategory(await anAdmin(), db, { name, maximum, bonus });
-	return id;
-}
-
 describe('My Scorecards', () => {
 	it("lists only the acting Judge's Scorecards, with Act, per-Category scores and Total", async () => {
 		const me = await aJudge();
 		const other = await aJudge();
 		const { act } = await anActInState('performed');
 		const { act: otherAct } = await anActInState('performed');
-		const talent = await aScoredCategory(`Talent ${crypto.randomUUID()}`, 10);
-		const flair = await aScoredCategory(`Flair ${crypto.randomUUID()}`, 5, true);
+		const talent = await aCategory({ name: `Talent ${crypto.randomUUID()}`, maximum: 10 });
+		const flair = await aCategory({
+			name: `Flair ${crypto.randomUUID()}`,
+			maximum: 5,
+			bonus: true
+		});
 		await submitScorecard(me, db, {
 			actId: act.id,
 			scores: [

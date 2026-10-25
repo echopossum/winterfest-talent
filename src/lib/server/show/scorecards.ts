@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
-import { isUniqueViolation, type Db } from '../db/client.ts';
+import { isUniqueViolation, type Db, type Tx } from '../db/client.ts';
 import { acts, category, scorecards, scorecardScores, user } from '../db/schema.ts';
 import { requireUser, type Actor } from './actor.ts';
 import { onStageActId, withPerformers, type Act } from './act-queries.ts';
@@ -100,20 +100,18 @@ export async function listScoringCategories(actor: Actor, db: Db): Promise<Categ
 		.orderBy(asc(category.position), asc(category.id));
 }
 
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
-
 /**
  * Runs a Scorecard write (submit, edit or delete) in a transaction holding the shared Categories
  * lock, so every write is safe against Category changes by one visible rule (ADR 0005). Submitting
- * also passes `lifecycle` to take the Act lifecycle lock first, in the ADR 0004 order.
+ * also passes `lifecycleLock` to take the Act lifecycle lock first, in the ADR 0004 order.
  */
 function scorecardWrite<T>(
 	db: Db,
-	{ lifecycle }: { lifecycle?: boolean },
+	{ lifecycleLock }: { lifecycleLock?: boolean },
 	fn: (tx: Tx) => Promise<T>
 ): Promise<T> {
 	return db.transaction(async (tx) => {
-		if (lifecycle) await lockActLifecycle(tx);
+		if (lifecycleLock) await lockActLifecycle(tx);
 		await lockCategories(tx, 'score');
 		return fn(tx);
 	});
@@ -136,7 +134,7 @@ export async function submitScorecard(
 
 	try {
 		let rows: { categoryId: number; score: number }[] = [];
-		const id = await scorecardWrite(db, { lifecycle: true }, async (tx) => {
+		const id = await scorecardWrite(db, { lifecycleLock: true }, async (tx) => {
 			const [target] = await tx.select().from(acts).where(eq(acts.id, actId));
 			const onStage = target?.status === 'checked_in' && (await onStageActId(tx)) === target.id;
 			if (!target || !(onStage || target.status === 'performed')) {
@@ -167,7 +165,7 @@ export async function submitScorecard(
  * One whole-number score from 0 to its maximum for every Category: required Categories must be
  * scored, a blank Bonus Category is 0, and nothing may be scored that isn't a Category.
  */
-export function completeScores(
+function completeScores(
 	categories: (typeof category.$inferSelect)[],
 	scores: ScoreInput[]
 ): { categoryId: number; score: number }[] {
@@ -305,7 +303,7 @@ export type MyScorecard = {
 	stageNumber: number;
 	firstName: string;
 	lastName: string;
-	scores: { categoryId: number; name: string; maximum: number; score: number }[];
+	scores: CategoryScore[];
 	total: number;
 };
 
@@ -331,19 +329,19 @@ export async function listMyScorecards(actor: Actor, db: Db): Promise<MyScorecar
 	return withScores(db, cards);
 }
 
-export type CategoryScore = { categoryId: number; name: string; maximum: number; score: number };
+type CategoryScore = { categoryId: number; name: string; maximum: number; score: number };
 
 /** A Scorecard Total: the sum of its Category scores. */
-export function scorecardTotal(scores: { score: number }[]): number {
+function scorecardTotal(scores: { score: number }[]): number {
 	return scores.reduce((sum, s) => sum + s.score, 0);
 }
 
+export type ActScore = { actScore: number; scorecardCount: number };
+
 /** Act Score (the sum of its Scorecard Totals) and Scorecard count for each Act that has Scorecards. */
-export async function actScores(
-	db: Db
-): Promise<Map<string, { actScore: number; scorecardCount: number }>> {
+export async function actScores(db: Db): Promise<Map<string, ActScore>> {
 	const cards = await db.select({ id: scorecards.id, actId: scorecards.actId }).from(scorecards);
-	const result = new Map<string, { actScore: number; scorecardCount: number }>();
+	const result = new Map<string, ActScore>();
 	for (const { actId, total } of await withScores(db, cards)) {
 		const current = result.get(actId) ?? { actScore: 0, scorecardCount: 0 };
 		result.set(actId, {
@@ -377,7 +375,7 @@ async function loadScores(db: Db, scorecardIds: string[]): Promise<Map<string, C
 }
 
 /** Adds each Scorecard's Category scores and Scorecard Total. */
-export async function withScores<T extends { id: string }>(
+async function withScores<T extends { id: string }>(
 	db: Db,
 	cards: T[]
 ): Promise<(T & { scores: CategoryScore[]; total: number })[]> {
