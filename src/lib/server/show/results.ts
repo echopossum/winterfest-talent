@@ -4,7 +4,7 @@ import { acts, user } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import { notWithdrawn } from './act-queries.ts';
 import { assertCanEnter } from './areas.ts';
-import { actScores } from './scorecards.ts';
+import { actScores, type ActScore } from './scorecards.ts';
 
 export type ResultRow = {
 	id: string;
@@ -23,6 +23,7 @@ export type ResultRow = {
 };
 
 const finalistCount = 5;
+const noScorecards: ActScore = { actScore: 0, scorecardCount: 0 };
 
 export type Results = {
 	/** Current number of accounts with the Judge role. */
@@ -51,7 +52,7 @@ export async function getResults(actor: Actor, db: Db): Promise<Results> {
 		actScores(db)
 	]);
 	const rows = actRows
-		.map((a) => ({ ...a, ...(scores.get(a.id) ?? { actScore: 0, scorecardCount: 0 }) }))
+		.map((a) => ({ ...a, ...(scores.get(a.id) ?? noScorecards) }))
 		.sort((x, y) => y.actScore - x.actScore || x.stageNumber - y.stageNumber);
 
 	const [{ panelSize }] = await db
