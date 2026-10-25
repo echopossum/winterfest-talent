@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { statusLabels, unitLabel } from '#lib/act-display.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import { getAllActs } from '#lib/remote/admin-acts.remote.ts';
 
@@ -6,16 +7,6 @@
 
 	let search = $state('');
 	const acts = $derived(await getAllActs(search));
-
-	const statusLabels = {
-		registered: 'Registered',
-		checked_in: 'Checked In',
-		performed: 'Performed',
-		withdrawn: 'Withdrawn'
-	} as const;
-
-	const unitLabel = (act: { unitType: string; unitNumber: string | null }) =>
-		act.unitType === 'Other' ? 'Other' : `${act.unitType} ${act.unitNumber ?? ''}`.trim();
 </script>
 
 <h1>Acts</h1>
@@ -49,7 +40,7 @@
 				<tr>
 					<td><a href="/admin/acts/{act.id}">#{act.stageNumber}</a></td>
 					<td>{act.firstName} {act.lastName}</td>
-					<td>{unitLabel(act)}</td>
+					<td>{unitLabel(act) ?? 'Other'}</td>
 					<td>{act.council}</td>
 					<td>{statusLabels[act.status]}</td>
 					<td>{act.audioFilename ? 'Yes' : 'No'}</td>

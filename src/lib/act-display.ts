@@ -1,0 +1,37 @@
+// How an Act reads on screen, the same on every page. Pure and browser-safe: the database schema
+// builds its enums from these lists, so the form and the server can't drift apart.
+
+export const unitTypes = ['Post', 'Crew', 'Ship', 'Troop', 'Other'] as const;
+export type UnitType = (typeof unitTypes)[number];
+
+export const actStatuses = ['registered', 'checked_in', 'performed', 'withdrawn'] as const;
+export type ActStatus = (typeof actStatuses)[number];
+
+export const statusLabels: Record<ActStatus, string> = {
+	registered: 'Registered',
+	checked_in: 'Checked In',
+	performed: 'Performed',
+	withdrawn: 'Withdrawn'
+};
+
+/**
+ * The Unit as "Post 224", or null for unit type Other, which has no number. Staff and Admin
+ * screens show `?? 'Other'`; the Projector View shows nothing.
+ */
+export function unitLabel(act: { unitType: UnitType; unitNumber: string | null }): string | null {
+	return act.unitType === 'Other' ? null : `${act.unitType} ${act.unitNumber}`;
+}
+
+/** The Lead Performer's full name. */
+export function leadName(act: { firstName: string; lastName: string }): string {
+	return `${act.firstName} ${act.lastName}`;
+}
+
+/** The Act as "#12 Jane Doe". */
+export function actTitle(act: {
+	stageNumber: number;
+	firstName: string;
+	lastName: string;
+}): string {
+	return `#${act.stageNumber} ${leadName(act)}`;
+}

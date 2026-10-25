@@ -124,5 +124,5 @@ An Act that has finished on stage and been marked so by backstage. It leaves the
 _Avoid_: Done, completed
 
 **Projector View**:
-A public, sign-in-free screen showing the Running Order and nothing else. Each Act appears only as Stage Number, Lead Performer's first name and last initial, and Unit (e.g. `#73 · Jamie R. · Troop 123`).
+A public, sign-in-free screen showing the Running Order and nothing else. Each Act appears only as Stage Number, Lead Performer's first name and last initial, and Unit (e.g. `#73 · Jamie R. · Troop 123`). A Unit of type Other is left off (`#73 · Jamie R.`).
 _Avoid_: Waitlist display, board

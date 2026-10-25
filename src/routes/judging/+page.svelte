@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { actTitle, leadName } from '#lib/act-display.ts';
 	import { enterArea, getViewer } from '#lib/remote/account.remote.ts';
 	import {
 		getJudgingPanel,
@@ -49,10 +50,6 @@
 	const complete = $derived(categories.every((c) => c.bonus || scoreOf(c.id) !== ''));
 	const total = $derived(categories.reduce((sum, c) => sum + Number(scoreOf(c.id) || 0), 0));
 	const maximumTotal = $derived(categories.reduce((sum, c) => sum + c.maximum, 0));
-
-	const name = (p: { firstName: string; lastName: string }) => `${p.firstName} ${p.lastName}`;
-	const label = (a: { stageNumber: number; firstName: string; lastName: string }) =>
-		`#${a.stageNumber} ${name(a)}`;
 
 	// A different Judge means a different Scorecard, so nothing typed carries over.
 	function chooseJudge(id: string) {
@@ -133,9 +130,9 @@
 	<label>
 		Act
 		<select value={selectedId} onchange={(e) => pick(e.currentTarget.value)}>
-			{#each options as act, index (act.id)}
+			{#each options as act (act.id)}
 				<option value={act.id}>
-					{label(act)}{index === 0 && act.status === 'checked_in' ? ' (On Stage)' : ''}
+					{actTitle(act)}{act.onStage ? ' (On Stage)' : ''}
 				</option>
 			{/each}
 		</select>
@@ -143,9 +140,9 @@
 
 	{#if selected}
 		<section class="act" aria-label="About this Act">
-			<h2>{label(selected)}</h2>
+			<h2>{actTitle(selected)}</h2>
 			{#if selected.performers.length > 0}
-				<p>Performers: {selected.performers.map(name).join(', ')}</p>
+				<p>Performers: {selected.performers.map(leadName).join(', ')}</p>
 			{/if}
 			<p>{selected.description || 'No description.'}</p>
 		</section>
@@ -195,7 +192,7 @@
 
 		<dialog bind:this={dialog} aria-labelledby="confirm-title">
 			<h2 id="confirm-title">Submit this Scorecard?</h2>
-			<p><strong>{label(selected)}</strong></p>
+			<p><strong>{actTitle(selected)}</strong></p>
 			<table>
 				<tbody>
 					{#each categories as c (c.id)}

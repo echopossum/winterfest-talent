@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { actTitle, leadName } from '#lib/act-display.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import {
 		getBackstage,
@@ -19,9 +20,6 @@
 		const timer = setInterval(() => getBackstage().refresh(), 3000);
 		return () => clearInterval(timer);
 	});
-
-	const leadName = (act: { firstName: string; lastName: string }) =>
-		`${act.firstName} ${act.lastName}`;
 
 	async function run(action: () => Promise<void>) {
 		failure = null;
@@ -65,10 +63,10 @@
 		</div>
 		<div class="buttons">
 			<button class="primary" onclick={() => markPerformed(act.id)}>
-				Mark Performed<span class="visually-hidden"> #{act.stageNumber} {leadName(act)}</span>
+				Mark Performed<span class="visually-hidden"> {actTitle(act)}</span>
 			</button>
 			<button class="secondary" onclick={() => sendToBack(act.id)}>
-				Send to Back<span class="visually-hidden"> #{act.stageNumber} {leadName(act)}</span>
+				Send to Back<span class="visually-hidden"> {actTitle(act)}</span>
 			</button>
 		</div>
 	</div>
@@ -88,7 +86,7 @@
 				<strong>{leadName(act)}</strong>
 			</div>
 			<button class="secondary" onclick={() => sendToBack(act.id)}>
-				Send to Back<span class="visually-hidden"> #{act.stageNumber} {leadName(act)}</span>
+				Send to Back<span class="visually-hidden"> {actTitle(act)}</span>
 			</button>
 		</li>
 	{/each}
@@ -106,7 +104,7 @@
 				<strong>{leadName(act)}</strong>
 			</div>
 			<button class="secondary" onclick={() => undoPerformed(act.id)}>
-				Undo<span class="visually-hidden"> performed for #{act.stageNumber} {leadName(act)}</span>
+				Undo<span class="visually-hidden"> performed for {actTitle(act)}</span>
 			</button>
 		</li>
 	{/each}

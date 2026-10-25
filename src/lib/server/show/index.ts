@@ -86,5 +86,6 @@ export {
 	listScorableActs,
 	listScoringCategories,
 	submitScorecard,
+	type ScorableAct,
 	type ScoreInput
 } from './scorecards.ts';

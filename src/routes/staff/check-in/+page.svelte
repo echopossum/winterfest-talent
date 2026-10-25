@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { actTitle, leadName, unitLabel } from '#lib/act-display.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import {
 		checkInAct,
@@ -26,9 +27,6 @@
 		return () => clearInterval(timer);
 	});
 
-	const leadName = (act: { firstName: string; lastName: string }) =>
-		`${act.firstName} ${act.lastName}`;
-
 	async function run(action: () => Promise<void>) {
 		failure = null;
 		try {
@@ -49,7 +47,7 @@
 		return run(async () => {
 			await checkInAct({ actId: act.id }).updates(getCheckInList(search), getRunningOrder());
 			clearTimeout(toastTimer);
-			toast = { actId: act.id, label: `#${act.stageNumber} ${leadName(act)} checked in.` };
+			toast = { actId: act.id, label: `${actTitle(act)} checked in.` };
 			toastTimer = setTimeout(() => (toast = null), 8000);
 		});
 	}
@@ -96,15 +94,13 @@
 			<div class="who">
 				<span class="stage">#{act.stageNumber}</span>
 				<strong>{leadName(act)}</strong>
-				<span class="unit"
-					>{act.unitType}{act.unitNumber ? ` ${act.unitNumber}` : ''} · {act.council}</span
-				>
+				<span class="unit">{unitLabel(act) ?? 'Other'} · {act.council}</span>
 				{#if act.performers.length > 0}
 					<span class="performers">With {act.performers.map(leadName).join(', ')}</span>
 				{/if}
 			</div>
 			<button class="primary" onclick={() => checkIn(act)}>
-				Check in<span class="visually-hidden"> #{act.stageNumber} {leadName(act)}</span>
+				Check in<span class="visually-hidden"> {actTitle(act)}</span>
 			</button>
 		</li>
 	{/each}
@@ -127,7 +123,7 @@
 				</span>
 			</div>
 			<button class="secondary" onclick={() => undo(act.id)}>
-				Undo<span class="visually-hidden"> check-in of #{act.stageNumber} {leadName(act)}</span>
+				Undo<span class="visually-hidden"> check-in of {actTitle(act)}</span>
 			</button>
 		</li>
 	{/each}

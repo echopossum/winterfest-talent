@@ -13,6 +13,7 @@ import {
 	uniqueIndex,
 	uuid
 } from 'drizzle-orm/pg-core';
+import { actStatuses, unitTypes } from '../../act-display.ts';
 
 export const roleEnum = pgEnum('role', ['staff', 'judge', 'admin']);
 
@@ -104,13 +105,8 @@ export const settings = pgTable(
 	(table) => [check('settings_single_row', sql`${table.id} = 1`)]
 );
 
-export const unitTypeEnum = pgEnum('unit_type', ['Post', 'Crew', 'Ship', 'Troop', 'Other']);
-export const actStatusEnum = pgEnum('act_status', [
-	'registered',
-	'checked_in',
-	'performed',
-	'withdrawn'
-]);
+export const unitTypeEnum = pgEnum('unit_type', unitTypes);
+export const actStatusEnum = pgEnum('act_status', actStatuses);
 
 /** Stage Numbers: sequential from 1, never reused. Gaps (e.g. from a rejected insert) are fine. */
 export const stageNumberSequence = pgSequence('stage_number_seq', { startWith: 1 });

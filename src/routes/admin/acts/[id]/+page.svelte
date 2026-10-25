@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { statusLabels, unitLabel } from '#lib/act-display.ts';
 	import ActScorecards from '#lib/components/ActScorecards.svelte';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import {
@@ -14,13 +15,6 @@
 
 	const actId = $derived(page.params.id ?? '');
 	const act = $derived(await getAdminAct(actId));
-
-	const statusLabels = {
-		registered: 'Registered',
-		checked_in: 'Checked In',
-		performed: 'Performed',
-		withdrawn: 'Withdrawn'
-	} as const;
 </script>
 
 <p><a href="/admin/acts">Back to Acts</a></p>
@@ -47,9 +41,7 @@
 		{/if}
 
 		<dt>Unit</dt>
-		<dd>
-			{act.unitType === 'Other' ? 'Other' : `${act.unitType} ${act.unitNumber ?? ''}`.trim()} · {act.council}
-		</dd>
+		<dd>{unitLabel(act) ?? 'Other'} · {act.council}</dd>
 
 		<dt>Email</dt>
 		<dd>{act.email}</dd>

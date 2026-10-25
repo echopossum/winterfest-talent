@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import { unitTypes, type UnitType } from '#lib/act-display.ts';
 	import type { adminEdit } from '#lib/remote/admin-acts.remote.ts';
 	import type { edit, register } from '#lib/remote/act.remote.ts';
 
@@ -8,7 +9,7 @@
 		lastName: string;
 		email: string;
 		phone: string;
-		unitType: 'Post' | 'Crew' | 'Ship' | 'Troop' | 'Other';
+		unitType: UnitType;
 		unitNumber: string | null;
 		council: string;
 		description: string | null;
@@ -31,8 +32,6 @@
 		/** Extra content at the top of the form, e.g. a hidden field. */
 		children?: Snippet;
 	} = $props();
-
-	const unitTypes = ['Post', 'Crew', 'Ship', 'Troop', 'Other'] as const;
 
 	const {
 		firstName,
