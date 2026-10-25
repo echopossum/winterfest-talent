@@ -49,6 +49,17 @@ export const runningOrder = {
 	orderBy: [asc(acts.queuedAt), asc(acts.stageNumber)]
 };
 
+/** The head of the Running Order, or null when nothing is waiting to perform. */
+export async function onStageActId(db: Pick<Db, 'select'>): Promise<string | null> {
+	const [onStage] = await db
+		.select({ id: acts.id })
+		.from(acts)
+		.where(runningOrder.where)
+		.orderBy(...runningOrder.orderBy)
+		.limit(1);
+	return onStage?.id ?? null;
+}
+
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 /**

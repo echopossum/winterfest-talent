@@ -4,6 +4,7 @@ import {
 	DomainError,
 	createCategory,
 	getResults,
+	listScorecardsForAct,
 	moveAct,
 	type Actor
 } from '#lib/server/show/index.ts';
@@ -59,6 +60,43 @@ describe('the Results', () => {
 			[high.id, 90],
 			[low.id, 30]
 		]);
+	});
+
+	it('ranks Acts with no Scorecards with an Act Score of 0', async () => {
+		const { act } = await anActInState('performed');
+
+		const row = (await getResults(await anAdmin(), db)).rows.find((r) => r.id === act.id);
+
+		expect(row).toMatchObject({ actScore: 0, scorecardCount: 0 });
+	});
+
+	it('orders Acts with equal Act Scores by Stage Number ascending', async () => {
+		const judges = [await aJudge()];
+		const category = await aCategory();
+		const first = await aScoredAct(judges, category, [42]);
+		const second = await aScoredAct(judges, category, [42]);
+
+		const { rows } = await getResults(await anAdmin(), db);
+		const ids = rows.filter((r) => [first.id, second.id].includes(r.id)).map((r) => r.id);
+
+		expect(first.stageNumber).toBeLessThan(second.stageNumber);
+		expect(ids).toEqual([first.id, second.id]);
+	});
+
+	it("scores an Act as the sum of the Scorecard Totals the Admin's view reports", async () => {
+		const judges = [await aJudge(), await aJudge()];
+		const category = await aCategory();
+		const admin = await anAdmin();
+		const act = await aScoredAct(judges, category, [17, 33]);
+
+		const reported = (await listScorecardsForAct(admin, db, act.id)).reduce(
+			(sum, c) => sum + c.total,
+			0
+		);
+		const row = (await getResults(admin, db)).rows.find((r) => r.id === act.id);
+
+		expect(row?.actScore).toBe(reported);
+		expect(row?.actScore).toBe(50);
 	});
 
 	it('drops a withdrawn Performed Act from the Results and restores it with its Scorecards', async () => {

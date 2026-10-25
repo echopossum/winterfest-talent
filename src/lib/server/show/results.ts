@@ -1,10 +1,10 @@
-import { asc, count, eq, sql } from 'drizzle-orm';
+import { count, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { acts, scorecards, scorecardScores, user } from '../db/schema.ts';
+import { acts, user } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import { notWithdrawn } from './act-queries.ts';
 import { assertCanEnter } from './areas.ts';
-import { scorecardTotalSql } from './scorecard-queries.ts';
+import { actScores, type ActScore } from './scorecards.ts';
 
 export type ResultRow = {
 	id: string;
@@ -23,6 +23,7 @@ export type ResultRow = {
 };
 
 const finalistCount = 5;
+const noScorecards: ActScore = { actScore: 0, scorecardCount: 0 };
 
 export type Results = {
 	/** Current number of accounts with the Judge role. */
@@ -36,33 +37,23 @@ export type Results = {
 export async function getResults(actor: Actor, db: Db): Promise<Results> {
 	assertCanEnter(actor, 'admin');
 
-	const totals = db
-		.select({
-			actId: scorecards.actId,
-			scorecardId: scorecards.id,
-			total: scorecardTotalSql.as('total')
-		})
-		.from(scorecards)
-		.innerJoin(scorecardScores, eq(scorecardScores.scorecardId, scorecards.id))
-		.groupBy(scorecards.actId, scorecards.id)
-		.as('totals');
-
-	const rows = await db
-		.select({
-			id: acts.id,
-			stageNumber: acts.stageNumber,
-			firstName: acts.firstName,
-			lastName: acts.lastName,
-			email: acts.email,
-			phone: acts.phone,
-			actScore: sql<number>`coalesce(sum(${totals.total}), 0)::int`,
-			scorecardCount: sql<number>`count(${totals.scorecardId})::int`
-		})
-		.from(acts)
-		.leftJoin(totals, eq(totals.actId, acts.id))
-		.where(notWithdrawn)
-		.groupBy(acts.id)
-		.orderBy(sql`coalesce(sum(${totals.total}), 0) desc`, asc(acts.stageNumber));
+	const [actRows, scores] = await Promise.all([
+		db
+			.select({
+				id: acts.id,
+				stageNumber: acts.stageNumber,
+				firstName: acts.firstName,
+				lastName: acts.lastName,
+				email: acts.email,
+				phone: acts.phone
+			})
+			.from(acts)
+			.where(notWithdrawn),
+		actScores(db)
+	]);
+	const rows = actRows
+		.map((a) => ({ ...a, ...(scores.get(a.id) ?? noScorecards) }))
+		.sort((x, y) => y.actScore - x.actScore || x.stageNumber - y.stageNumber);
 
 	const [{ panelSize }] = await db
 		.select({ panelSize: count() })

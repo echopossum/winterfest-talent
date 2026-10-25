@@ -87,7 +87,7 @@ The sum of an Act's Scorecard Totals across all Judges. Acts are ranked by Act S
 _Avoid_: Final score, average
 
 **Categories Locked**:
-Once the first Scorecard is submitted, Categories can no longer be added, removed, or changed, so every Scorecard is measured against the same Categories.
+While any Scorecard exists, Categories can no longer be added, removed, or changed, so every Scorecard is measured against the same Categories. Deleting the last Scorecard unlocks them.
 
 **Results**:
 The ranking of Acts by Act Score, visible only to Admins, used by the show's team to pick Finalists and contact them. Shows, per Act, how many Scorecards it has against the size of the Judging Panel, so missing Scorecards are caught before Finalists are chosen. Never shown publicly.
