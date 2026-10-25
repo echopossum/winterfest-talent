@@ -4,12 +4,12 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `editScorecard`, `deleteScorecard`, `listScorecardsForAct` and `AdminScorecard` move from `admin-scorecards.ts`; `listMyScorecards` and `MyScorecard` from `my-scorecards.ts`; `scorecardTotal`, `scorecardTotalSql`, `withScores` and `CategoryScore` from `scorecard-queries.ts`, all into `scorecards.ts`. Keep their current behaviour and locking exactly as they are (ticket 02 changes locking, ticket 03 removes `scorecardTotalSql`)
-- [ ] `admin-scorecards.ts`, `my-scorecards.ts` and `scorecard-queries.ts` are deleted; `results.ts` imports `scorecardTotalSql` from `scorecards.ts` for now
-- [ ] `onStageActId` moves to `act-queries.ts` (exported there, not from `index.ts`), and `act-lifecycle.ts`'s `loadScorecardFacts` uses it instead of its hand-written On Stage query
-- [ ] `show/index.ts` exports the same public names as before, now from `scorecards.ts`
-- [ ] `admin-scorecards.test.ts` and `my-scorecards.test.ts` are merged into `scorecards.test.ts` (as `describe` blocks) and deleted, with no test removed or weakened
-- [ ] No file outside `src/lib/server/show/` changes
-- [ ] `npm run verify` passes
+- [x] `editScorecard`, `deleteScorecard`, `listScorecardsForAct` and `AdminScorecard` move from `admin-scorecards.ts`; `listMyScorecards` and `MyScorecard` from `my-scorecards.ts`; `scorecardTotal`, `scorecardTotalSql`, `withScores` and `CategoryScore` from `scorecard-queries.ts`, all into `scorecards.ts`. Keep their current behaviour and locking exactly as they are (ticket 02 changes locking, ticket 03 removes `scorecardTotalSql`)
+- [x] `admin-scorecards.ts`, `my-scorecards.ts` and `scorecard-queries.ts` are deleted; `results.ts` imports `scorecardTotalSql` from `scorecards.ts` for now
+- [x] `onStageActId` moves to `act-queries.ts` (exported there, not from `index.ts`), and `act-lifecycle.ts`'s `loadScorecardFacts` uses it instead of its hand-written On Stage query
+- [x] `show/index.ts` exports the same public names as before, now from `scorecards.ts`
+- [x] `admin-scorecards.test.ts` and `my-scorecards.test.ts` are merged into `scorecards.test.ts` (as `describe` blocks) and deleted, with no test removed or weakened
+- [x] No file outside `src/lib/server/show/` changes
+- [x] `npm run verify` passes

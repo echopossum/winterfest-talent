@@ -1,6 +1,6 @@
 # Spec: Gather the Scorecard module
 
-Status: ready-for-agent
+Status: resolved
 
 Vocabulary follows `CONTEXT.md`. Relevant ADRs: `docs/adr/0003-remote-functions-and-async-svelte.md` (remote functions are thin adapters; the show module stays framework-agnostic), `docs/adr/0004-act-lifecycle-one-module-show-wide-lock.md` (lifecycle lock and lock order) and `docs/adr/0005-scorecard-writes-share-the-categories-lock.md` (introduced by this spec, already written).
 

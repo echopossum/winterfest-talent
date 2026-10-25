@@ -4,11 +4,11 @@
 
 **Blocked by:** 01 (Gather the Scorecard module)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] One private helper in `scorecards.ts` opens the transaction and takes the shared Categories lock; it optionally takes `lockActLifecycle` first (ADR 0004 order), and only `submitScorecard` asks for that
-- [ ] `submitScorecard`, `editScorecard` and `deleteScorecard` all use the helper; `deleteScorecard` now runs in a transaction
-- [ ] The helper's comment states the rule and points to ADR 0005 instead of re-arguing it; the old ad-hoc lock comments in `submitScorecard` go
-- [ ] Deleting a missing Scorecard still fails with `validation_failure`; deleting the last Scorecard still unlocks Categories (test exists or is added); a duplicate Scorecard still maps to `duplicate_scorecard`
-- [ ] No concurrency tests are added (spec, Out of Scope)
-- [ ] `npm run verify` passes
+- [x] One private helper in `scorecards.ts` opens the transaction and takes the shared Categories lock; it optionally takes `lockActLifecycle` first (ADR 0004 order), and only `submitScorecard` asks for that
+- [x] `submitScorecard`, `editScorecard` and `deleteScorecard` all use the helper; `deleteScorecard` now runs in a transaction
+- [x] The helper's comment states the rule and points to ADR 0005 instead of re-arguing it; the old ad-hoc lock comments in `submitScorecard` go
+- [x] Deleting a missing Scorecard still fails with `validation_failure`; deleting the last Scorecard still unlocks Categories (test exists or is added); a duplicate Scorecard still maps to `duplicate_scorecard`
+- [x] No concurrency tests are added (spec, Out of Scope)
+- [x] `npm run verify` passes
