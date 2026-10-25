@@ -100,6 +100,25 @@ export async function listScoringCategories(actor: Actor, db: Db): Promise<Categ
 		.orderBy(asc(category.position), asc(category.id));
 }
 
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+/**
+ * Runs a Scorecard write (submit, edit or delete) in a transaction holding the shared Categories
+ * lock, so every write is safe against Category changes by one visible rule (ADR 0005). Submitting
+ * also passes `lifecycle` to take the Act lifecycle lock first, in the ADR 0004 order.
+ */
+function scorecardWrite<T>(
+	db: Db,
+	{ lifecycle }: { lifecycle?: boolean },
+	fn: (tx: Tx) => Promise<T>
+): Promise<T> {
+	return db.transaction(async (tx) => {
+		if (lifecycle) await lockActLifecycle(tx);
+		await lockCategories(tx, 'score');
+		return fn(tx);
+	});
+}
+
 export type ScoreInput = { categoryId: number; score: number | null };
 
 /** A Judge's Scorecard for one Act. A blank Bonus Category is scored as 0. */
@@ -117,12 +136,7 @@ export async function submitScorecard(
 
 	try {
 		let rows: { categoryId: number; score: number }[] = [];
-		const id = await db.transaction(async (tx) => {
-			// Lock order: lifecycle first, then Categories (see lockActLifecycle). The lifecycle lock
-			// keeps the Act from being moved between the state check below and the insert.
-			await lockActLifecycle(tx);
-			// The first Scorecard locks the Categories, so no Category change may run beside it.
-			await lockCategories(tx, 'score');
+		const id = await scorecardWrite(db, { lifecycle: true }, async (tx) => {
 			const [target] = await tx.select().from(acts).where(eq(acts.id, actId));
 			const onStage = target?.status === 'checked_in' && (await onStageActId(tx)) === target.id;
 			if (!target || !(onStage || target.status === 'performed')) {
@@ -207,7 +221,7 @@ export async function editScorecard(
 	assertCanEnter(actor, 'admin');
 	const admin = requireUser(actor);
 
-	return db.transaction(async (tx) => {
+	return scorecardWrite(db, {}, async (tx) => {
 		const [card] = await tx
 			.select({ id: scorecards.id })
 			.from(scorecards)
@@ -237,13 +251,15 @@ export async function deleteScorecard(
 ): Promise<void> {
 	assertCanEnter(actor, 'admin');
 
-	const deleted = await db
-		.delete(scorecards)
-		.where(eq(scorecards.id, scorecardId))
-		.returning({ id: scorecards.id });
-	if (deleted.length === 0) {
-		throw new DomainError('validation_failure', 'That Scorecard no longer exists.');
-	}
+	await scorecardWrite(db, {}, async (tx) => {
+		const deleted = await tx
+			.delete(scorecards)
+			.where(eq(scorecards.id, scorecardId))
+			.returning({ id: scorecards.id });
+		if (deleted.length === 0) {
+			throw new DomainError('validation_failure', 'That Scorecard no longer exists.');
+		}
+	});
 }
 
 /** Every Scorecard for an Act with its per-Category scores, oldest first. Admin only. */
