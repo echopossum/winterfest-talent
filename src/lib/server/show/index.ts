@@ -74,18 +74,17 @@ export {
 	type AudioListEntry
 } from './audio-downloads.ts';
 export { getResults, type ResultRow, type Results } from './results.ts';
-export { listMyScorecards, type MyScorecard } from './my-scorecards.ts';
 export {
 	deleteScorecard,
 	editScorecard,
-	listScorecardsForAct,
-	type AdminScorecard
-} from './admin-scorecards.ts';
-export {
 	listJudgingPanel,
+	listMyScorecards,
 	listScorableActs,
+	listScorecardsForAct,
 	listScoringCategories,
 	submitScorecard,
+	type AdminScorecard,
+	type MyScorecard,
 	type ScorableAct,
 	type ScoreInput
 } from './scorecards.ts';

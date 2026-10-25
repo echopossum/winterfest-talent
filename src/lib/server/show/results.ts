@@ -4,7 +4,7 @@ import { acts, scorecards, scorecardScores, user } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import { notWithdrawn } from './act-queries.ts';
 import { assertCanEnter } from './areas.ts';
-import { scorecardTotalSql } from './scorecard-queries.ts';
+import { scorecardTotalSql } from './scorecards.ts';
 
 export type ResultRow = {
 	id: string;
