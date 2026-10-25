@@ -333,12 +333,25 @@ export async function listMyScorecards(actor: Actor, db: Db): Promise<MyScorecar
 
 export type CategoryScore = { categoryId: number; name: string; maximum: number; score: number };
 
-/** The same Scorecard Total as `scorecardTotal`, for aggregating in SQL. */
-export const scorecardTotalSql = sql<number>`sum(${scorecardScores.score})`;
-
 /** A Scorecard Total: the sum of its Category scores. */
 export function scorecardTotal(scores: { score: number }[]): number {
 	return scores.reduce((sum, s) => sum + s.score, 0);
+}
+
+/** Act Score (the sum of its Scorecard Totals) and Scorecard count for each Act that has Scorecards. */
+export async function actScores(
+	db: Db
+): Promise<Map<string, { actScore: number; scorecardCount: number }>> {
+	const cards = await db.select({ id: scorecards.id, actId: scorecards.actId }).from(scorecards);
+	const result = new Map<string, { actScore: number; scorecardCount: number }>();
+	for (const { actId, total } of await withScores(db, cards)) {
+		const current = result.get(actId) ?? { actScore: 0, scorecardCount: 0 };
+		result.set(actId, {
+			actScore: current.actScore + total,
+			scorecardCount: current.scorecardCount + 1
+		});
+	}
+	return result;
 }
 
 /** Each Scorecard's per-Category scores, in Category order. */
