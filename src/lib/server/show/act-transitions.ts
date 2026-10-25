@@ -1,7 +1,8 @@
 // The Act transition table: pure data and a pure planner, no database. `moveAct` applies it.
 
-export const actStatuses = ['registered', 'checked_in', 'performed', 'withdrawn'] as const;
-export type ActStatus = (typeof actStatuses)[number];
+import type { ActStatus } from '../../act-display.ts';
+
+export { actStatuses, type ActStatus } from '../../act-display.ts';
 
 export const actMoves = [
 	'checkIn',

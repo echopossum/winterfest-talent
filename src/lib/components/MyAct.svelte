@@ -1,14 +1,11 @@
 <script lang="ts">
+	import { statusLabels, unitLabel } from '#lib/act-display.ts';
 	import { removeAudio, replaceAudio, withdraw } from '#lib/remote/act.remote.ts';
 	import type { getMyAct } from '#lib/remote/act.remote.ts';
 
 	type Act = NonNullable<Awaited<ReturnType<typeof getMyAct>>>;
 
 	let { act }: { act: Act } = $props();
-
-	const unit = $derived(
-		act.unitType === 'Other' ? 'Other' : `${act.unitType} ${act.unitNumber ?? ''}`.trim()
-	);
 </script>
 
 <section class="stage-number" aria-labelledby="stage-number-label">
@@ -35,7 +32,7 @@
 	{/if}
 
 	<dt>Unit</dt>
-	<dd>{unit} · {act.council}</dd>
+	<dd>{unitLabel(act) ?? 'Other'} · {act.council}</dd>
 
 	<dt>Email</dt>
 	<dd>{act.email}</dd>
@@ -99,8 +96,7 @@
 	</details>
 {:else if act.lock === 'act_locked'}
 	<p class="notice" role="status">
-		Your Act is {act.status === 'performed' ? 'Performed' : 'Checked In'}, so it is locked. To
-		change or withdraw it, ask an Admin.
+		Your Act is {statusLabels[act.status]}, so it is locked. To change or withdraw it, ask an Admin.
 	</p>
 {:else}
 	<p class="notice" role="status">

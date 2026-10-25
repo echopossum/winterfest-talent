@@ -1,3 +1,4 @@
+import { unitLabel } from '../../act-display.ts';
 import type { Db } from '../db/client.ts';
 import { acts } from '../db/schema.ts';
 import { runningOrder } from './act-queries.ts';
@@ -30,7 +31,7 @@ export async function projectorView(_actor: Actor, db: Db): Promise<ProjectorVie
 	const entries: ProjectorRow[] = rows.map((row) => ({
 		stageNumber: row.stageNumber,
 		name: `${row.firstName} ${row.lastName.trim().charAt(0).toUpperCase()}.`,
-		unit: row.unitType === 'Other' || !row.unitNumber ? null : `${row.unitType} ${row.unitNumber}`
+		unit: unitLabel(row)
 	}));
 
 	const [onStage = null, ...queue] = entries;

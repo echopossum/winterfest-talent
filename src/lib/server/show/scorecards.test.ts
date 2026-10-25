@@ -44,6 +44,7 @@ describe("a Judge's list of Acts to score", () => {
 		const acts = await listScorableActs(judge, db);
 
 		expect(stageNumbers(acts)).toEqual(stageNumbers([onStage.act, newest.act, oldest.act]));
+		expect(acts.map((a) => a.onStage)).toEqual([true, false, false]);
 	});
 
 	it('carries the description and Performer names', async () => {

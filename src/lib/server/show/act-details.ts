@@ -1,9 +1,8 @@
 import * as v from 'valibot';
-import { unitTypeEnum } from '../db/schema.ts';
+import { unitTypes } from '../../act-display.ts';
 import { DomainError } from './errors.ts';
 
-export const unitTypes = unitTypeEnum.enumValues;
-export type UnitType = (typeof unitTypes)[number];
+export { unitTypes, type UnitType } from '../../act-display.ts';
 
 /**
  * A US phone number in any common format (with or without +1, punctuation, or spaces)

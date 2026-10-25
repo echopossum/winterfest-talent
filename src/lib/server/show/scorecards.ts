@@ -9,6 +9,9 @@ import { lockCategories, type Category } from './categories.ts';
 import { scorecardTotal } from './scorecard-queries.ts';
 import { DomainError } from './errors.ts';
 
+/** An Act a Judge can score, flagged when it is the On Stage Act. */
+export type ScorableAct = Act & { onStage: boolean };
+
 /**
  * The Acts a Judge can still score: the On Stage Act first, then Performed Acts by most recent
  * performance. Withdrawn Acts and Acts the Judge already has a Scorecard for are left out.
@@ -17,7 +20,7 @@ export async function listScorableActs(
 	actor: Actor,
 	db: Db,
 	{ judgeId: chosenJudgeId }: { judgeId?: string } = {}
-): Promise<Act[]> {
+): Promise<ScorableAct[]> {
 	assertCanEnter(actor, 'judging');
 	const judgeId = await scoringJudgeId(actor, db, chosenJudgeId);
 
@@ -42,7 +45,8 @@ export async function listScorableActs(
 		.where(and(eq(acts.status, 'performed'), notScoredByJudge))
 		.orderBy(desc(acts.performedAt), desc(acts.stageNumber));
 
-	return withPerformers(db, [...unscoredOnStage, ...performed]);
+	const scorable = await withPerformers(db, [...unscoredOnStage, ...performed]);
+	return scorable.map((act) => ({ ...act, onStage: act.id === onStageId }));
 }
 
 /**
