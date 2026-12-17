@@ -8,6 +8,8 @@ Run every Svelte change through the Svelte MCP `svelte-autofixer` until it is cl
 
 When Grilling, ask one question at a time
 
+When implementing a spec or its tickets, delegate each ticket to the `implementer` agent (Sonnet, medium effort), never to `general-purpose` or a fork, and don't override its model or effort.
+
 ### Issue tracker
 
 Issues and specs are local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
