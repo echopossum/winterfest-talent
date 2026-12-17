@@ -3,7 +3,9 @@ import postgres from 'postgres';
 import * as schema from './schema.ts';
 
 export function createDb(url: string) {
-	const client = postgres(url);
+	// Neon's pooler runs in transaction mode and can't hold prepared statements; keep each serverless
+	// instance's share of the pool small.
+	const client = postgres(url, { prepare: false, max: 3 });
 	return drizzle(client, { schema });
 }
 
