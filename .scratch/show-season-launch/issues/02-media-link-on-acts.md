@@ -6,13 +6,13 @@ Audio Tracks are left in place; ticket 03 removes them. This ticket's migration 
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Acts have a nullable Media Link and a nullable Media Link changed-at time, added by a new migration
-- [ ] The Media Link is a field of the Act details schema, saved by register, owner edit and Admin edit under their existing rules (owner only while Registered; Admin any time)
-- [ ] Input is trimmed; blank means no Media Link (and clears an existing one)
-- [ ] Only absolute `http:`/`https:` URLs of at most 2048 characters are accepted; `ftp:`, relative, `javascript:` and over-length values are refused with `validation_failure` and the message "Enter a full web address starting with https://"
-- [ ] The changed-at time is set when the stored link is set, replaced or cleared, and left alone by an edit that doesn't change it
-- [ ] My Act, the Admin Acts list and the Admin Act detail page show the link, opening in a new tab with `rel="noopener noreferrer"`
-- [ ] Show module tests prove the rules above and that the Media Link appears in neither the Projector View data nor the Judging data
-- [ ] `npm run verify` passes; Svelte changes are clean in `svelte-autofixer`
+- [x] Acts have a nullable Media Link and a nullable Media Link changed-at time, added by a new migration
+- [x] The Media Link is a field of the Act details schema, saved by register, owner edit and Admin edit under their existing rules (owner only while Registered; Admin any time)
+- [x] Input is trimmed; blank means no Media Link (and clears an existing one)
+- [x] Only absolute `http:`/`https:` URLs of at most 2048 characters are accepted; `ftp:`, relative, `javascript:` and over-length values are refused with `validation_failure` and the message "Enter a full web address starting with https://"
+- [x] The changed-at time is set when the stored link is set, replaced or cleared, and left alone by an edit that doesn't change it
+- [x] My Act, the Admin Acts list and the Admin Act detail page show the link, opening in a new tab with `rel="noopener noreferrer"`
+- [x] Show module tests prove the rules above and that the Media Link appears in neither the Projector View data nor the Judging data
+- [x] `npm run verify` passes; Svelte changes are clean in `svelte-autofixer`

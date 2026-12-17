@@ -130,6 +130,9 @@ export const acts = pgTable(
 		unitNumber: text('unit_number'),
 		council: text('council').notNull(),
 		description: text('description'),
+		// An optional web address for the Act's media; the app never fetches or stores the media.
+		mediaLink: text('media_link'),
+		mediaLinkChangedAt: timestamp('media_link_changed_at', { withTimezone: true }),
 		status: actStatusEnum('status').default('registered').notNull(),
 		checkedInAt: timestamp('checked_in_at'),
 		queuedAt: timestamp('queued_at'),

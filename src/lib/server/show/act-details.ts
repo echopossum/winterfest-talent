@@ -26,6 +26,24 @@ export function formatPhone(digits: string): string {
 
 const requiredText = (message: string) => v.pipe(v.string(), v.trim(), v.nonEmpty(message));
 
+const mediaLinkMessage = 'Enter a full web address starting with https://';
+
+/** Blank means no Media Link; otherwise an absolute http(s) URL of at most 2048 characters. */
+const mediaLink = v.pipe(
+	v.optional(v.string(), ''),
+	v.trim(),
+	v.check((link) => {
+		if (link === '') return true;
+		if (link.length > 2048) return false;
+		try {
+			const { protocol } = new URL(link);
+			return protocol === 'http:' || protocol === 'https:';
+		} catch {
+			return false;
+		}
+	}, mediaLinkMessage)
+);
+
 const optionalText = v.pipe(v.optional(v.string(), ''), v.trim());
 
 /**
@@ -51,6 +69,7 @@ export const actDetailsSchema = v.pipe(
 		unitNumber: optionalText,
 		council: requiredText('Enter your Council.'),
 		description: optionalText,
+		mediaLink,
 		performers: v.optional(
 			v.array(
 				v.object({
@@ -80,16 +99,22 @@ export type ActDetailsInput = v.InferInput<typeof actDetailsSchema>;
 /** Valid Act details as stored: phone as 10 digits, blank optional fields as null. */
 export type ActDetails = Omit<
 	v.InferOutput<typeof actDetailsSchema>,
-	'unitNumber' | 'description'
+	'unitNumber' | 'description' | 'mediaLink'
 > & {
 	unitNumber: string | null;
 	description: string | null;
+	mediaLink: string | null;
 };
 
 export function parseActDetails(input: ActDetailsInput): ActDetails {
 	const result = v.safeParse(actDetailsSchema, input);
 	if (!result.success) throw new DomainError('validation_failure', result.issues[0].message);
 
-	const { unitNumber, description, ...rest } = result.output;
-	return { ...rest, unitNumber: unitNumber || null, description: description || null };
+	const { unitNumber, description, mediaLink, ...rest } = result.output;
+	return {
+		...rest,
+		unitNumber: unitNumber || null,
+		description: description || null,
+		mediaLink: mediaLink || null
+	};
 }

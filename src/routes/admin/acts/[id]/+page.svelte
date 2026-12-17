@@ -54,6 +54,15 @@
 			<dd>{act.description}</dd>
 		{/if}
 
+		<dt>Media Link</dt>
+		<dd>
+			{#if act.mediaLink}
+				<a href={act.mediaLink} target="_blank" rel="noopener noreferrer">{act.mediaLink}</a>
+			{:else}
+				None
+			{/if}
+		</dd>
+
 		<dt>Audio Track</dt>
 		<dd>{act.audioFilename ?? 'None'}</dd>
 	</dl>

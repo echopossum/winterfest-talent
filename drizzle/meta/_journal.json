@@ -43,6 +43,13 @@
       "when": 1792801955842,
       "tag": "0005_scorecards_restrict_account_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797475209346,
+      "tag": "0006_media_link_on_acts",
+      "breakpoints": true
     }
   ]
 }

@@ -13,6 +13,7 @@
 		unitNumber: string | null;
 		council: string;
 		description: string | null;
+		mediaLink?: string | null;
 		performers: { firstName: string; lastName: string }[];
 		audioFilename?: string | null;
 	};
@@ -42,6 +43,7 @@
 		unitNumber,
 		council,
 		description,
+		mediaLink,
 		performers,
 		audio
 	} = $derived(remote.fields);
@@ -58,6 +60,7 @@
 			unitNumber: initial.unitNumber ?? '',
 			council: initial.council,
 			description: initial.description ?? '',
+			mediaLink: initial.mediaLink ?? '',
 			performers: initial.performers
 		});
 	}
@@ -189,6 +192,15 @@
 		<span class="hint">Tell us about your Act. This may be read aloud when you're introduced.</span>
 		<textarea {...description.as('text')} rows="4"></textarea>
 		{@render fieldIssues(description.issues())}
+	</label>
+
+	<label>
+		Media Link (optional)
+		<span class="hint">
+			A link to the music or video for your Act, like a YouTube or Google Drive address.
+		</span>
+		<input {...mediaLink.as('text')} inputmode="url" placeholder="https://" />
+		{@render fieldIssues(mediaLink.issues())}
 	</label>
 
 	<label>
