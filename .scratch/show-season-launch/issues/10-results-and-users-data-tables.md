@@ -4,11 +4,18 @@
 
 **Blocked by:** 09 (Admin Acts data table).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The Users list uses the shared data table, sortable and filterable, with role controls in the expanded row
-- [ ] Revoking a role or deleting an account goes through the shared confirmation dialog
-- [ ] Results uses the shared data table; expanding a row shows each Judge's Scorecard Total and any missing Scorecards
-- [ ] Results rules are unchanged; only presentation changes
+- [x] The Users list uses the shared data table, sortable and filterable, with role controls in the expanded row
+- [x] Revoking a role or deleting an account goes through the shared confirmation dialog
+- [x] Results uses the shared data table; expanding a row shows each Judge's Scorecard Total and any missing Scorecards
+- [x] Results rules are unchanged; only presentation changes
 - [ ] Both pages work at phone width
-- [ ] `npm run verify` passes; Svelte changes are clean in `svelte-autofixer`
+- [x] `npm run verify` passes; Svelte changes are clean in `svelte-autofixer`
+
+## Comments
+
+- "Both pages work at phone width" is left unticked: I did not open either page in a browser. Both use the shared DataTable, which scrolls sideways inside its own box, and the role and action buttons are 44 px tall, but that is unchecked.
+- Results rules are untouched. The expanded row reads the existing Judging Panel and per-Act Scorecard queries; `judgeScorecardTotals` (src/lib/results-display.ts, unit-tested) lines the panel up against the Scorecards to show missing ones.
+- Users role controls are buttons in the expanded row (not a select) so that revoking can be cancelled from the shared confirmation dialog. Revoking a role and deleting an account both use it. The "give the role anyway" warning for an Act owner is unchanged.
+- Page markup was not exercised in a browser or by tests, per the spec.
