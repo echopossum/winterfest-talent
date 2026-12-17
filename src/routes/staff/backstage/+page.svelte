@@ -1,5 +1,8 @@
 <script lang="ts">
+	import { errorMessage } from '#lib/remote-error.ts';
 	import { actTitle, leadName } from '#lib/act-display.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import {
 		getBackstage,
@@ -10,6 +13,9 @@
 	import { getRunningOrder } from '#lib/remote/check-in.remote.ts';
 
 	await enterArea('staff');
+
+	// 48 px tall: easy to hit in a dark wing.
+	const tapTarget = 'h-12 min-w-32 px-6 text-base';
 
 	let failure = $state<string | null>(null);
 
@@ -26,7 +32,7 @@
 		try {
 			await action();
 		} catch (e) {
-			failure = (e as { body?: { message?: string } })?.body?.message ?? 'Something went wrong.';
+			failure = errorMessage(e);
 			getBackstage().refresh();
 		}
 	}
@@ -43,6 +49,11 @@
 	<title>Backstage · Winterfest Talent Show</title>
 </svelte:head>
 
+{#snippet who(act: { stageNumber: number; firstName: string; lastName: string })}
+	<span class="text-xl font-extrabold text-primary">#{act.stageNumber}</span>
+	<strong>{leadName(act)}</strong>
+{/snippet}
+
 <p><a href="/staff">Staff</a></p>
 <h1>Backstage</h1>
 
@@ -53,23 +64,24 @@
 <h2>On Stage</h2>
 {#if backstage.onStage}
 	{@const act = backstage.onStage}
-	<div class="on-stage">
-		<div class="who">
-			<span class="stage">#{act.stageNumber}</span>
-			<strong>{leadName(act)}</strong>
+	<Card.Card class="mb-6 border-2 border-primary">
+		<div class="flex flex-wrap items-baseline gap-x-3 text-xl">
+			{@render who(act)}
 			{#if act.performers.length > 0}
-				<span class="performers">With {act.performers.map(leadName).join(', ')}</span>
+				<span class="text-sm text-muted-foreground">
+					With {act.performers.map(leadName).join(', ')}
+				</span>
 			{/if}
 		</div>
-		<div class="buttons">
-			<button class="primary" onclick={() => markPerformed(act.id)}>
-				Mark Performed<span class="visually-hidden"> {actTitle(act)}</span>
-			</button>
-			<button class="secondary" onclick={() => sendToBack(act.id)}>
-				Send to Back<span class="visually-hidden"> {actTitle(act)}</span>
-			</button>
+		<div class="grid gap-3 sm:grid-cols-2">
+			<Button class={tapTarget} onclick={() => markPerformed(act.id)}>
+				Mark Performed<span class="sr-only"> {actTitle(act)}</span>
+			</Button>
+			<Button variant="outline" class={tapTarget} onclick={() => sendToBack(act.id)}>
+				Send to Back<span class="sr-only"> {actTitle(act)}</span>
+			</Button>
 		</div>
-	</div>
+	</Card.Card>
 {:else}
 	<p>No Acts are waiting to perform.</p>
 {/if}
@@ -78,16 +90,15 @@
 {#if backstage.next.length === 0}
 	<p>No more Acts in the Running Order.</p>
 {/if}
-<ol class="acts">
+<ol class="mb-6 grid list-none gap-3 p-0">
 	{#each backstage.next as act (act.id)}
 		<li>
-			<div class="who">
-				<span class="stage">#{act.stageNumber}</span>
-				<strong>{leadName(act)}</strong>
-			</div>
-			<button class="secondary" onclick={() => sendToBack(act.id)}>
-				Send to Back<span class="visually-hidden"> {actTitle(act)}</span>
-			</button>
+			<Card.Card class="flex-row flex-wrap items-center justify-between gap-3 p-4">
+				<div class="flex flex-wrap items-baseline gap-x-3">{@render who(act)}</div>
+				<Button variant="outline" class={tapTarget} onclick={() => sendToBack(act.id)}>
+					Send to Back<span class="sr-only"> {actTitle(act)}</span>
+				</Button>
+			</Card.Card>
 		</li>
 	{/each}
 </ol>
@@ -96,88 +107,15 @@
 {#if backstage.recentlyPerformed.length === 0}
 	<p>No Acts have performed yet.</p>
 {/if}
-<ul class="acts">
+<ul class="grid list-none gap-3 p-0">
 	{#each backstage.recentlyPerformed as act (act.id)}
 		<li>
-			<div class="who">
-				<span class="stage">#{act.stageNumber}</span>
-				<strong>{leadName(act)}</strong>
-			</div>
-			<button class="secondary" onclick={() => undoPerformed(act.id)}>
-				Undo<span class="visually-hidden"> performed for {actTitle(act)}</span>
-			</button>
+			<Card.Card class="flex-row flex-wrap items-center justify-between gap-3 p-4">
+				<div class="flex flex-wrap items-baseline gap-x-3">{@render who(act)}</div>
+				<Button variant="outline" class={tapTarget} onclick={() => undoPerformed(act.id)}>
+					Undo<span class="sr-only"> performed for {actTitle(act)}</span>
+				</Button>
+			</Card.Card>
 		</li>
 	{/each}
 </ul>
-
-<style>
-	.acts {
-		display: grid;
-		gap: 0.5rem;
-		padding: 0;
-		list-style: none;
-	}
-
-	.acts li,
-	.on-stage {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		padding: 0.75rem 1rem;
-		border: 1px solid #d0d0cc;
-		border-radius: 0.5rem;
-		background: white;
-	}
-
-	.on-stage {
-		flex-wrap: wrap;
-		border-width: 2px;
-		border-color: #10325c;
-		font-size: 1.25rem;
-	}
-
-	.who {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0 0.75rem;
-	}
-
-	.buttons {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-	}
-
-	.stage {
-		font-weight: 700;
-		color: #10325c;
-	}
-
-	.performers {
-		color: #555;
-		font-size: 0.9rem;
-	}
-
-	button {
-		min-width: 5.5rem;
-		min-height: 2.75rem;
-	}
-
-	.secondary {
-		padding: 0.5rem 1rem;
-		border: 1px solid #8a8a8a;
-		border-radius: 0.375rem;
-		background: white;
-	}
-
-	.visually-hidden {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-</style>

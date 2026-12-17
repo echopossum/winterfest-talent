@@ -1,11 +1,10 @@
 import { and, eq } from 'drizzle-orm';
 import { isUniqueViolation, type Db, type Tx } from '../db/client.ts';
-import { acts, audioTracks, performers } from '../db/schema.ts';
+import { acts, performers } from '../db/schema.ts';
 import { requireUser, type Actor } from './actor.ts';
 import { notWithdrawn, withPerformers, type Act } from './act-queries.ts';
 import { canEnter } from './areas.ts';
 import { formatPhone, parseActDetails, type ActDetailsInput } from './act-details.ts';
-import { withAudioTrack, type AudioAttachment } from './audio-upload.ts';
 import { DomainError } from './errors.ts';
 import { isRegistrationOpen } from './settings.ts';
 
@@ -26,45 +25,26 @@ async function replacePerformers(tx: Tx, actId: string, names: Performers): Prom
 }
 
 /**
- * Runs `write` in a transaction. With an Audio Track attached, the file is stored in the same
- * transaction (`store`), so the Act change and the track commit or fail together.
- */
-function writeActWithAudio<T>(
-	db: Db,
-	audio: AudioAttachment | undefined,
-	write: (tx: Tx, store: (actId: string) => Promise<unknown>) => Promise<T>
-): Promise<T> {
-	if (audio) return withAudioTrack(db, audio, write);
-	return db.transaction((tx) => write(tx, async () => undefined));
-}
-
-/** An Audio Track saved together with the Act's details. */
-export type ActWriteOptions = { audio?: AudioAttachment };
-
-/**
  * Registers a new Act owned by the signed-in actor and assigns its permanent Stage Number.
  * Requires Registration Open, and the account must not already have a non-Withdrawn Act.
- * An Audio Track, when given, is saved with the Act or not at all.
  */
-export async function registerAct(
-	actor: Actor,
-	db: Db,
-	input: ActDetailsInput,
-	options: ActWriteOptions = {}
-): Promise<Act> {
+export async function registerAct(actor: Actor, db: Db, input: ActDetailsInput): Promise<Act> {
 	const { userId } = requireUser(actor);
 	if (!(await isRegistrationOpen(db))) throw new DomainError('registration_closed');
 
 	const { performers: performerNames, ...details } = parseActDetails(input);
 
 	try {
-		return await writeActWithAudio(db, options.audio, async (tx, store) => {
+		return await db.transaction(async (tx) => {
 			const [act] = await tx
 				.insert(acts)
-				.values({ ...details, ownerId: userId })
+				.values({
+					...details,
+					ownerId: userId,
+					mediaLinkChangedAt: details.mediaLink ? new Date() : null
+				})
 				.returning();
 			await replacePerformers(tx, act.id, performerNames);
-			await store(act.id);
 
 			return { ...act, performers: performerNames };
 		});
@@ -78,20 +58,16 @@ type ActRow = typeof acts.$inferSelect;
 
 /**
  * Why the owning account can't edit or withdraw an Act right now, or null when it can: only while
- * the Act is Registered and Registration Open is on. (Admins are exempt, and don't ask.)
+ * the Act is Registered; Registration Open only governs new Acts. (Admins are exempt, and don't ask.)
  */
-export function ownerChangeBlock(
-	status: ActRow['status'],
-	registrationOpen: boolean
-): 'act_locked' | 'registration_closed' | null {
-	if (status !== 'registered') return 'act_locked';
-	return registrationOpen ? null : 'registration_closed';
+export function ownerChangeBlock(status: ActRow['status']): 'act_locked' | null {
+	return status === 'registered' ? null : 'act_locked';
 }
 
 /**
  * Loads and locks an Act the actor is about to change in this transaction, so its status can't
  * change (say, by Check In) before the change commits. Admins may change any Act in any state; the
- * owning account only while the Act is Registered and Registration Open is on. Someone else's Act,
+ * owning account only while the Act is Registered. Someone else's Act,
  * and one that does not exist, are both "not permitted".
  */
 export async function loadChangeableAct(actor: Actor, tx: Tx, actId: string): Promise<ActRow> {
@@ -102,7 +78,7 @@ export async function loadChangeableAct(actor: Actor, tx: Tx, actId: string): Pr
 	if (!act || (!isAdmin && act.ownerId !== user.userId)) throw new DomainError('not_permitted');
 
 	if (!isAdmin) {
-		const block = ownerChangeBlock(act.status, await isRegistrationOpen(tx));
+		const block = ownerChangeBlock(act.status);
 		if (block) throw new DomainError(block);
 	}
 
@@ -111,22 +87,27 @@ export async function loadChangeableAct(actor: Actor, tx: Tx, actId: string): Pr
 
 /**
  * Replaces every detail of an Act, including its Performers. Its Stage Number and status are
- * untouched. An Audio Track, when given, replaces the current one in the same step.
+ * untouched.
  */
 export async function editAct(
 	actor: Actor,
 	db: Db,
 	actId: string,
-	input: ActDetailsInput,
-	options: ActWriteOptions = {}
+	input: ActDetailsInput
 ): Promise<Act> {
-	return writeActWithAudio(db, options.audio, async (tx, store) => {
-		await loadChangeableAct(actor, tx, actId);
+	return db.transaction(async (tx) => {
+		const current = await loadChangeableAct(actor, tx, actId);
 		const { performers: performerNames, ...details } = parseActDetails(input);
 
-		const [act] = await tx.update(acts).set(details).where(eq(acts.id, actId)).returning();
+		// The changed-at time moves only when the stored link itself changes (set, replaced, cleared).
+		const linkChange =
+			details.mediaLink === current.mediaLink ? {} : { mediaLinkChangedAt: new Date() };
+		const [act] = await tx
+			.update(acts)
+			.set({ ...details, ...linkChange })
+			.where(eq(acts.id, actId))
+			.returning();
 		await replacePerformers(tx, actId, performerNames);
-		await store(actId);
 
 		return { ...act, performers: performerNames };
 	});
@@ -152,21 +133,15 @@ export async function requireMyActId(actor: Actor, db: Db): Promise<string> {
 }
 
 /** Edits the actor's own current Act (see `editAct`). */
-export async function editMyAct(
-	actor: Actor,
-	db: Db,
-	input: ActDetailsInput,
-	options: ActWriteOptions = {}
-): Promise<Act> {
-	return editAct(actor, db, await requireMyActId(actor, db), input, options);
+export async function editMyAct(actor: Actor, db: Db, input: ActDetailsInput): Promise<Act> {
+	return editAct(actor, db, await requireMyActId(actor, db), input);
 }
 
 export type MyActView = Act & {
-	audioFilename: string | null;
 	/** The phone formatted for display. */
 	phone: string;
 	/** Why the Lead Performer can't edit or withdraw the Act right now; null when they can. */
-	lock: 'act_locked' | 'registration_closed' | null;
+	lock: 'act_locked' | null;
 };
 
 /** The actor's current Act as the "my Act" page shows it; null when they have none. */
@@ -174,15 +149,9 @@ export async function getMyActView(actor: Actor, db: Db): Promise<MyActView | nu
 	const act = await getMyAct(actor, db);
 	if (!act) return null;
 
-	const [track] = await db
-		.select({ originalFilename: audioTracks.originalFilename })
-		.from(audioTracks)
-		.where(eq(audioTracks.actId, act.id));
-
 	return {
 		...act,
-		audioFilename: track?.originalFilename ?? null,
 		phone: formatPhone(act.phone),
-		lock: ownerChangeBlock(act.status, await isRegistrationOpen(db))
+		lock: ownerChangeBlock(act.status)
 	};
 }

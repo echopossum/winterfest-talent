@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { errorMessage } from '#lib/remote-error.ts';
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import { getRegistrationOpen, setRegistrationOpen } from '#lib/remote/settings.remote.ts';
 
@@ -12,7 +16,7 @@
 		try {
 			await setRegistrationOpen(!open);
 		} catch (e) {
-			failure = (e as { body?: { message?: string } })?.body?.message ?? 'That didn’t work.';
+			failure = errorMessage(e, 'That didn’t work.');
 		}
 	}
 </script>
@@ -20,20 +24,33 @@
 <p><a href="/admin">← Admin</a></p>
 <h1>Settings</h1>
 
-<section>
-	<h2>Registration Open</h2>
-	<p role="status">
+<Card.Card>
+	<h2 class="mb-0">Registration Open</h2>
+	<p class="mb-0" role="status">
 		Registration is <strong>{open ? 'open' : 'closed'}</strong>.
-		{open
-			? 'New Acts can register, and Lead Performers can edit their Act.'
-			: 'New Acts can’t register, and Lead Performers can’t edit their Act. The site stays live.'}
+		{open ? 'New Acts can register.' : 'New Acts can’t register.'}
+		This switch controls new registrations only. It doesn’t lock existing Acts: Lead Performers can still
+		edit or withdraw their Registered Act.
 	</p>
 
-	<button class="primary" onclick={toggle} disabled={setRegistrationOpen.pending > 0}>
-		{open ? 'Close registration' : 'Open registration'}
-	</button>
+	<div>
+		{#if open}
+			<ConfirmDialog
+				triggerLabel="Close registration"
+				title="Close registration?"
+				description="New Acts won’t be able to register. Existing Acts are not affected, and you can open registration again at any time."
+				confirmLabel="Close registration"
+				variant="default"
+				onconfirm={toggle}
+			/>
+		{:else}
+			<Button size="lg" onclick={toggle} disabled={setRegistrationOpen.pending > 0}>
+				Open registration
+			</Button>
+		{/if}
+	</div>
 
 	{#if failure}
-		<p class="issue" role="alert">{failure}</p>
+		<p class="issue mb-0" role="alert">{failure}</p>
 	{/if}
-</section>
+</Card.Card>

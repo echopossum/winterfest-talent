@@ -1,27 +1,12 @@
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { acts, audioTracks } from '../db/schema.ts';
+import { acts } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import { actSearchMatches, findAct, withPerformers, type Act } from './act-queries.ts';
 import { assertCanEnter } from './areas.ts';
 import { formatPhone } from './act-details.ts';
 
-export type AdminActRow = Act & { audioFilename: string | null };
-
-async function withAudioFilenames(db: Db, rows: Act[]): Promise<AdminActRow[]> {
-	if (rows.length === 0) return [];
-	const tracks = await db
-		.select({ actId: audioTracks.actId, originalFilename: audioTracks.originalFilename })
-		.from(audioTracks)
-		.where(
-			inArray(
-				audioTracks.actId,
-				rows.map((act) => act.id)
-			)
-		);
-	const filenames = new Map(tracks.map((t) => [t.actId, t.originalFilename]));
-	return rows.map((act) => ({ ...act, audioFilename: filenames.get(act.id) ?? null }));
-}
+export type AdminActRow = Act;
 
 /** Every Act in any state, by Stage Number, narrowed by the search text. Admin only. */
 export async function listAllActs(
@@ -37,10 +22,10 @@ export async function listAllActs(
 		.where(and(...actSearchMatches(query)))
 		.orderBy(asc(acts.stageNumber));
 
-	return withAudioFilenames(db, await withPerformers(db, rows));
+	return withPerformers(db, rows);
 }
 
-/** One Act in any state, with its Audio Track filename. Admin only; null when there is no such Act. */
+/** One Act in any state. Admin only; null when there is no such Act. */
 export async function getActForAdmin(
 	actor: Actor,
 	db: Db,
@@ -48,8 +33,7 @@ export async function getActForAdmin(
 ): Promise<AdminActRow | null> {
 	assertCanEnter(actor, 'admin');
 
-	const act = await findAct(db, actId);
-	return act && (await withAudioFilenames(db, [act]))[0];
+	return findAct(db, actId);
 }
 
 /** `getActForAdmin` with the phone formatted for display, as the Admin Act page shows it. */

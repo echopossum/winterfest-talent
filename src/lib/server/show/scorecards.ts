@@ -3,14 +3,14 @@ import { alias } from 'drizzle-orm/pg-core';
 import { isUniqueViolation, type Db, type Tx } from '../db/client.ts';
 import { acts, category, scorecards, scorecardScores, user } from '../db/schema.ts';
 import { requireUser, type Actor } from './actor.ts';
-import { onStageActId, withPerformers, type Act } from './act-queries.ts';
+import { onStageActId, withPerformers, withoutMediaLink, type Act } from './act-queries.ts';
 import { lockActLifecycle } from './act-lifecycle.ts';
 import { assertCanEnter, assertIsJudge, canEnter } from './areas.ts';
 import { lockCategories, type Category } from './categories.ts';
 import { DomainError } from './errors.ts';
 
 /** An Act a Judge can score, flagged when it is the On Stage Act. */
-export type ScorableAct = Act & { onStage: boolean };
+export type ScorableAct = Omit<Act, 'mediaLink' | 'mediaLinkChangedAt'> & { onStage: boolean };
 
 /**
  * The Acts a Judge can still score: the On Stage Act first, then Performed Acts by most recent
@@ -46,7 +46,11 @@ export async function listScorableActs(
 		.orderBy(desc(acts.performedAt), desc(acts.stageNumber));
 
 	const scorable = await withPerformers(db, [...unscoredOnStage, ...performed]);
-	return scorable.map((act) => ({ ...act, onStage: act.id === onStageId }));
+	// Judges see nothing about media, so the Media Link is left out.
+	return scorable.map((act) => ({
+		...withoutMediaLink(act),
+		onStage: act.id === onStageId
+	}));
 }
 
 /**

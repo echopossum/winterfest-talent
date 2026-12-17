@@ -22,6 +22,11 @@ export function unitLabel(act: { unitType: UnitType; unitNumber: string | null }
 	return act.unitType === 'Other' ? null : `${act.unitType} ${act.unitNumber}`;
 }
 
+/** The Unit as "Post 224", or "Other" for unit type Other. For Staff and Admin screens. */
+export function unitOrOther(act: { unitType: UnitType; unitNumber: string | null }): string {
+	return unitLabel(act) ?? 'Other';
+}
+
 /** The Lead Performer's full name. */
 export function leadName(act: { firstName: string; lastName: string }): string {
 	return `${act.firstName} ${act.lastName}`;
@@ -34,4 +39,34 @@ export function actTitle(act: {
 	lastName: string;
 }): string {
 	return `#${act.stageNumber} ${leadName(act)}`;
+}
+
+/** A moment as "Feb 26, 2027, 7:05 PM", in the viewer's time zone unless one is given. */
+export function formatTimestamp(date: Date, timeZone?: string): string {
+	return new Intl.DateTimeFormat('en-US', {
+		dateStyle: 'medium',
+		timeStyle: 'short',
+		timeZone
+	}).format(date);
+}
+
+/** Whether a Media Link changed within the last day, so the audio person's list can flag it. */
+export function isRecentlyChanged(changedAt: Date, now: Date): boolean {
+	return now.getTime() - changedAt.getTime() < 24 * 60 * 60 * 1000;
+}
+
+/** When the Act reached each status it has reached, oldest first. */
+export function statusHistory(act: {
+	createdAt: Date;
+	checkedInAt: Date | null;
+	performedAt: Date | null;
+	withdrawnAt: Date | null;
+}): { label: string; at: Date }[] {
+	const steps: [string, Date | null][] = [
+		[statusLabels.registered, act.createdAt],
+		[statusLabels.checked_in, act.checkedInAt],
+		[statusLabels.performed, act.performedAt],
+		[statusLabels.withdrawn, act.withdrawnAt]
+	];
+	return steps.flatMap(([label, at]) => (at ? [{ label, at }] : []));
 }

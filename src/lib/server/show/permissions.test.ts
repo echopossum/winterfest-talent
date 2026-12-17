@@ -1,23 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { createAudioStorage } from '#lib/server/audio/audio-storage.ts';
 import {
 	createAccount,
 	createCategory,
 	deleteAccount,
 	deleteCategory,
 	deleteScorecard,
-	downloadAllAudio,
-	downloadAudioChangedSince,
-	downloadAudioTrack,
 	editScorecard,
 	getActForAdmin,
 	getAdminActView,
 	getBackstage,
 	getResults,
 	listAllActs,
-	listAudioTracks,
 	listCategories,
+	listMediaLinks,
+	mediaLinksCsv,
 	listJudgingPanel,
 	listMyScorecards,
 	listRunningOrder,
@@ -47,7 +44,6 @@ import {
 type Command = (actor: Actor) => Promise<unknown>;
 
 const id = () => randomUUID();
-const storage = createAudioStorage('/nonexistent-audio-root');
 
 // Each command, grouped by who may run it. Everyone else must be "not permitted", whatever the
 // input, before anything is read or written.
@@ -84,10 +80,8 @@ const staffOrAdmin: Record<string, Command> = {
 	markPerformed: (a) => moveAct(a, db, id(), 'markPerformed'),
 	sendToBack: (a) => moveAct(a, db, id(), 'sendToBack'),
 	undoPerformed: (a) => moveAct(a, db, id(), 'undoPerformed'),
-	listAudioTracks: (a) => listAudioTracks(a, db),
-	downloadAudioTrack: (a) => downloadAudioTrack(a, db, storage, id()),
-	downloadAllAudio: (a) => downloadAllAudio(a, db, storage),
-	downloadAudioChangedSince: (a) => downloadAudioChangedSince(a, db, storage, new Date())
+	listMediaLinks: (a) => listMediaLinks(a, db),
+	mediaLinksCsv: (a) => mediaLinksCsv(a, db)
 };
 
 const judgeOrAdmin: Record<string, Command> = {

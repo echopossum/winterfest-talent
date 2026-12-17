@@ -1,4 +1,10 @@
 <script lang="ts">
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import { errorMessage } from '#lib/remote-error.ts';
+	import Field from '#lib/components/Field.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
 	import {
 		deleteScorecard,
 		editScorecard,
@@ -28,14 +34,13 @@
 				actId,
 				scorecardId: card.id,
 				scores: card.scores.map((s) => {
-					const text = (drafts[s.categoryId] ?? '').trim();
+					const text = String(drafts[s.categoryId] ?? '').trim();
 					return { categoryId: s.categoryId, score: text === '' ? null : Number(text) };
 				})
 			});
 			editingId = null;
 		} catch (e) {
-			error =
-				(e as { body?: { message?: string } }).body?.message ?? 'Could not save the Scorecard.';
+			error = errorMessage(e, 'Could not save the Scorecard.');
 		}
 	}
 
@@ -44,8 +49,7 @@
 		try {
 			await deleteScorecard({ actId, scorecardId });
 		} catch (e) {
-			error =
-				(e as { body?: { message?: string } }).body?.message ?? 'Could not delete the Scorecard.';
+			error = errorMessage(e, 'Could not delete the Scorecard.');
 		}
 	}
 </script>
@@ -57,64 +61,73 @@
 {#if cards.length === 0}
 	<p>No Scorecards for this Act yet.</p>
 {:else}
-	<ul>
+	<ul class="grid list-none gap-3 p-0">
 		{#each cards as card (card.id)}
 			<li>
-				<h3>{card.judgeName}: {card.total}</h3>
-				<p>
-					Entered by {card.enteredByName}.
-					{#if card.lastEditedAt}
-						Last edited by {card.lastEditedByName ?? 'a deleted account'} at {formatTime(
-							card.lastEditedAt
-						)}.
-					{:else}
-						Not edited since.
-					{/if}
-				</p>
+				<Card.Card>
+					<h3 class="mb-0">{card.judgeName}: {card.total}</h3>
+					<p class="mb-0 text-sm text-muted-foreground">
+						Entered by {card.enteredByName}.
+						{#if card.lastEditedAt}
+							Last edited by {card.lastEditedByName ?? 'a deleted account'} at {formatTime(
+								card.lastEditedAt
+							)}.
+						{:else}
+							Not edited since.
+						{/if}
+					</p>
 
-				{#if editingId === card.id}
-					<form
-						onsubmit={(event) => {
-							event.preventDefault();
-							void save(card);
-						}}
-					>
-						{#each card.scores as score (score.categoryId)}
-							<label>
-								{score.categoryName} (0 to {score.maximum})
-								<input
-									type="number"
-									min="0"
-									max={score.maximum}
-									step="1"
-									bind:value={drafts[score.categoryId]}
-								/>
-							</label>
-						{/each}
-						<button type="submit">Save</button>
-						<button type="button" onclick={() => (editingId = null)}>Cancel</button>
-					</form>
-				{:else}
-					<table>
-						<tbody>
-							{#each card.scores as score (score.categoryId)}
-								<tr>
-									<th scope="row">{score.categoryName}</th>
-									<td>{score.score} / {score.maximum}</td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-					<button type="button" onclick={() => startEditing(card)}>Edit scores</button>
-					<details>
-						<summary>Delete this Scorecard</summary>
-						<p>
-							This frees {card.judgeName} to score this Act again. Deleting every Scorecard unlocks Categories.
-						</p>
-						<button type="button" onclick={() => remove(card.id)}>Yes, delete this Scorecard</button
+					{#if editingId === card.id}
+						<form
+							class="grid gap-4"
+							onsubmit={(event) => {
+								event.preventDefault();
+								void save(card);
+							}}
 						>
-					</details>
-				{/if}
+							{#each card.scores as score (score.categoryId)}
+								<Field label="{score.categoryName} (0 to {score.maximum})">
+									<Input
+										type="number"
+										min={0}
+										max={score.maximum}
+										step={1}
+										bind:value={drafts[score.categoryId]}
+									/>
+								</Field>
+							{/each}
+							<div class="flex gap-3">
+								<Button type="submit">Save</Button>
+								<Button type="button" variant="outline" onclick={() => (editingId = null)}>
+									Cancel
+								</Button>
+							</div>
+						</form>
+					{:else}
+						<table class="w-full">
+							<tbody>
+								{#each card.scores as score (score.categoryId)}
+									<tr>
+										<th scope="row" class="py-1 text-left font-semibold">{score.categoryName}</th>
+										<td class="py-1">{score.score} / {score.maximum}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+						<div class="flex flex-wrap gap-3">
+							<Button type="button" variant="outline" onclick={() => startEditing(card)}>
+								Edit scores
+							</Button>
+							<ConfirmDialog
+								triggerLabel="Delete this Scorecard"
+								title="Delete this Scorecard?"
+								description="This frees {card.judgeName} to score this Act again. Deleting every Scorecard unlocks Categories."
+								confirmLabel="Yes, delete this Scorecard"
+								onconfirm={() => remove(card.id)}
+							/>
+						</div>
+					{/if}
+				</Card.Card>
 			</li>
 		{/each}
 	</ul>

@@ -130,6 +130,9 @@ export const acts = pgTable(
 		unitNumber: text('unit_number'),
 		council: text('council').notNull(),
 		description: text('description'),
+		// An optional web address for the Act's media; the app never fetches or stores the media.
+		mediaLink: text('media_link'),
+		mediaLinkChangedAt: timestamp('media_link_changed_at', { withTimezone: true }),
 		status: actStatusEnum('status').default('registered').notNull(),
 		checkedInAt: timestamp('checked_in_at'),
 		queuedAt: timestamp('queued_at'),
@@ -208,17 +211,3 @@ export const scorecardScores = pgTable(
 	},
 	(table) => [primaryKey({ columns: [table.scorecardId, table.categoryId] })]
 );
-
-/** An Act's optional Audio Track: the file lives in audio storage, this row says which one. */
-export const audioTracks = pgTable('audio_tracks', {
-	id: uuid('id').primaryKey().defaultRandom(),
-	actId: uuid('act_id')
-		.notNull()
-		.unique()
-		.references(() => acts.id, { onDelete: 'cascade' }),
-	storageKey: text('storage_key').notNull(),
-	originalFilename: text('original_filename').notNull(),
-	contentType: text('content_type').notNull(),
-	size: integer('size').notNull(),
-	uploadedAt: timestamp('uploaded_at').defaultNow().notNull()
-});

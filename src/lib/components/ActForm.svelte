@@ -1,5 +1,12 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Field from '#lib/components/Field.svelte';
+	import FormIssues from '#lib/components/FormIssues.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
+	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
+	import { Textarea } from '#lib/components/ui/textarea/index.ts';
 	import { unitTypes, type UnitType } from '#lib/act-display.ts';
 	import type { adminEdit } from '#lib/remote/admin-acts.remote.ts';
 	import type { edit, register } from '#lib/remote/act.remote.ts';
@@ -13,8 +20,8 @@
 		unitNumber: string | null;
 		council: string;
 		description: string | null;
+		mediaLink?: string | null;
 		performers: { firstName: string; lastName: string }[];
-		audioFilename?: string | null;
 	};
 
 	// Registering and editing share the form: same fields, same validation.
@@ -42,8 +49,8 @@
 		unitNumber,
 		council,
 		description,
-		performers,
-		audio
+		mediaLink,
+		performers
 	} = $derived(remote.fields);
 
 	// Prefill once, when editing.
@@ -58,6 +65,7 @@
 			unitNumber: initial.unitNumber ?? '',
 			council: initial.council,
 			description: initial.description ?? '',
+			mediaLink: initial.mediaLink ?? '',
 			performers: initial.performers
 		});
 	}
@@ -78,180 +86,110 @@
 	}
 </script>
 
-{#snippet fieldIssues(issues: { message: string }[] | undefined)}
-	{#each issues ?? [] as issue (issue.message)}
-		<span class="issue">{issue.message}</span>
-	{/each}
-{/snippet}
-
-<form {...remote} enctype="multipart/form-data">
-	{#each remote.fields.issues() ?? [] as issue (issue.message)}
-		<p class="issue" role="alert">{issue.message}</p>
-	{/each}
+<form {...remote} enctype="multipart/form-data" class="grid gap-4">
+	<FormIssues issues={remote.fields.issues()} />
 
 	{@render children?.()}
 
-	<fieldset>
-		<legend>Lead Performer</legend>
-		<p class="hint">The person on stage who represents the Act.</p>
+	<Card.Card>
+		<h2 class="mb-0">Lead Performer</h2>
+		<p class="mb-0 text-sm text-muted-foreground">The person on stage who represents the Act.</p>
 
-		<div class="pair">
-			<label>
-				First name
-				<input {...firstName.as('text')} autocomplete="given-name" required />
-				{@render fieldIssues(firstName.issues())}
-			</label>
+		<div class="grid gap-4 sm:grid-cols-2">
+			<Field label="First name" issues={firstName.issues()}>
+				<Input {...firstName.as('text')} autocomplete="given-name" required />
+			</Field>
 
-			<label>
-				Last name
-				<input {...lastName.as('text')} autocomplete="family-name" required />
-				{@render fieldIssues(lastName.issues())}
-			</label>
+			<Field label="Last name" issues={lastName.issues()}>
+				<Input {...lastName.as('text')} autocomplete="family-name" required />
+			</Field>
 		</div>
 
-		<label>
-			Email
-			<input {...email.as('email', accountEmail)} autocomplete="email" required />
-			{@render fieldIssues(email.issues())}
-		</label>
+		<Field label="Email" issues={email.issues()}>
+			<Input {...email.as('email', accountEmail)} autocomplete="email" required />
+		</Field>
 
-		<label>
-			Phone
-			<input {...phone.as('tel')} autocomplete="tel" placeholder="(555) 123-4567" required />
-			{@render fieldIssues(phone.issues())}
-		</label>
-	</fieldset>
+		<Field label="Phone" issues={phone.issues()}>
+			<Input {...phone.as('tel')} autocomplete="tel" placeholder="(555) 123-4567" required />
+		</Field>
+	</Card.Card>
 
-	<fieldset>
-		<legend>Unit</legend>
+	<Card.Card>
+		<h2 class="mb-0">Unit</h2>
 
-		<div class="pair">
-			<label>
-				Unit type
-				<select {...unitType.as('select')} required>
-					<option value="" disabled>Choose…</option>
+		<div class="grid gap-4 sm:grid-cols-2">
+			<Field label="Unit type" issues={unitType.issues()}>
+				<NativeSelect.Root class="w-full" {...unitType.as('select')} required>
+					<NativeSelect.Option value="" disabled>Choose…</NativeSelect.Option>
 					{#each unitTypes as type (type)}
-						<option value={type}>{type}</option>
+						<NativeSelect.Option value={type}>{type}</NativeSelect.Option>
 					{/each}
-				</select>
-				{@render fieldIssues(unitType.issues())}
-			</label>
+				</NativeSelect.Root>
+			</Field>
 
-			<label>
-				Unit number {#if !unitNumberRequired}<span class="hint">(not needed for Other)</span>{/if}
-				<input {...unitNumber.as('text')} required={unitNumberRequired} />
-				{@render fieldIssues(unitNumber.issues())}
-			</label>
+			<Field
+				label="Unit number"
+				hint={unitNumberRequired ? undefined : '(not needed for Other)'}
+				issues={unitNumber.issues()}
+			>
+				<Input {...unitNumber.as('text')} required={unitNumberRequired} />
+			</Field>
 		</div>
 
-		<label>
-			Council
-			<input {...council.as('text')} required />
-			{@render fieldIssues(council.issues())}
-		</label>
-	</fieldset>
+		<Field label="Council" issues={council.issues()}>
+			<Input {...council.as('text')} required />
+		</Field>
+	</Card.Card>
 
-	<fieldset>
-		<legend>Performers</legend>
-		<p class="hint">Anyone else on stage with the Lead Performer. Leave empty for a solo Act.</p>
+	<Card.Card>
+		<h2 class="mb-0">Performers</h2>
+		<p class="mb-0 text-sm text-muted-foreground">
+			Anyone else on stage with the Lead Performer. Leave empty for a solo Act.
+		</p>
 
 		{#each performerRows as _row, index (index)}
 			{@const performer = performers[index]}
-			<div class="pair performer">
-				<label>
-					First name
-					<input {...performer.firstName.as('text')} required />
-					{@render fieldIssues(performer.firstName.issues())}
-				</label>
+			<div class="grid items-start gap-4 sm:grid-cols-[1fr_1fr_auto]">
+				<Field label="First name" issues={performer.firstName.issues()}>
+					<Input {...performer.firstName.as('text')} required />
+				</Field>
 
-				<label>
-					Last name
-					<input {...performer.lastName.as('text')} required />
-					{@render fieldIssues(performer.lastName.issues())}
-				</label>
+				<Field label="Last name" issues={performer.lastName.issues()}>
+					<Input {...performer.lastName.as('text')} required />
+				</Field>
 
-				<button
+				<Button
 					type="button"
-					class="remove"
+					variant="outline"
+					class="sm:mt-6"
 					aria-label="Remove performer {index + 1}"
 					onclick={() => removePerformer(index)}
 				>
 					Remove
-				</button>
+				</Button>
 			</div>
 		{/each}
 
-		<button type="button" class="secondary" onclick={addPerformer}>+ Add performer</button>
-	</fieldset>
+		<Button type="button" variant="outline" class="self-start" onclick={addPerformer}>
+			+ Add performer
+		</Button>
+	</Card.Card>
 
-	<label>
-		Description (optional)
-		<span class="hint">Tell us about your Act. This may be read aloud when you're introduced.</span>
-		<textarea {...description.as('text')} rows="4"></textarea>
-		{@render fieldIssues(description.issues())}
-	</label>
+	<Field
+		label="Description (optional)"
+		hint="Tell us about your Act. This may be read aloud when you're introduced."
+		issues={description.issues()}
+	>
+		<Textarea {...description.as('text')} rows={4} />
+	</Field>
 
-	<label>
-		Audio Track (optional)
-		<span class="hint">
-			Music for your Act: mp3, m4a/aac, wav, ogg, or flac, up to 100 MB.
-			{#if initial?.audioFilename}Choosing a file replaces {initial.audioFilename}.{/if}
-		</span>
-		<input {...audio.as('file')} accept=".mp3,.m4a,.aac,.wav,.ogg,.flac,audio/*" />
-		{@render fieldIssues(audio.issues())}
-	</label>
+	<Field
+		label="Media Link (optional)"
+		hint="A link to the audio or video for your Act, like a YouTube or Google Drive address."
+		issues={mediaLink.issues()}
+	>
+		<Input {...mediaLink.as('text')} inputmode="url" placeholder="https://" />
+	</Field>
 
-	<button class="primary" disabled={!!remote.pending}>{submitLabel}</button>
+	<Button type="submit" size="lg" disabled={!!remote.pending}>{submitLabel}</Button>
 </form>
-
-<style>
-	fieldset {
-		margin: 0 0 1.5rem;
-		padding: 1rem;
-		border: 1px solid #c4c4c4;
-		border-radius: 0.5rem;
-	}
-
-	legend {
-		padding: 0 0.25rem;
-		font-weight: 700;
-	}
-
-	.hint {
-		margin: 0 0 0.75rem;
-		color: #555;
-		font-weight: 400;
-	}
-
-	label .hint {
-		margin: 0;
-	}
-
-	.pair {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-		gap: 0 1rem;
-	}
-
-	.performer {
-		grid-template-columns: 1fr 1fr auto;
-		align-items: start;
-	}
-
-	.remove {
-		margin-top: 1.75rem;
-		padding: 0.5rem 0.75rem;
-		border: 1px solid #8a8a8a;
-		border-radius: 0.375rem;
-		background: white;
-	}
-
-	.secondary {
-		padding: 0.5rem 1rem;
-		border: 2px solid #10325c;
-		border-radius: 0.375rem;
-		background: white;
-		color: #10325c;
-		font-weight: 700;
-	}
-</style>

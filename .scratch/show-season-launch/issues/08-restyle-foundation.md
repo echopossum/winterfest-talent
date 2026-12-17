@@ -4,13 +4,13 @@
 
 **Blocked by:** 03 (Media Links page and CSV replace Audio Tracks).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Tailwind CSS v4 and shadcn-svelte (bits-ui) are installed, with generated components in the app's component library
-- [ ] shadcn's theme variables follow the spec's color table, dark only, with no light mode or toggle; text meets 4.5:1 contrast
-- [ ] Montserrat is self-hosted (no runtime Google Fonts); headings are ExtraBold, in capitals, with wide letter-spacing
-- [ ] The site header shows the white Winterfest roundel (the static asset `winterfest-roundel-white.png`) and no other BSA or Venturing marks
-- [ ] The layout, Staff home and Admin home use the theme and shared components instead of scoped styles, and work at phone width
-- [ ] `npm run verify` passes; Svelte changes are clean in `svelte-autofixer`
+- [x] Tailwind CSS v4 and shadcn-svelte (bits-ui) are installed, with generated components in the app's component library
+- [x] shadcn's theme variables follow the spec's color table, dark only, with no light mode or toggle; text meets 4.5:1 contrast
+- [x] Montserrat is self-hosted (no runtime Google Fonts); headings are ExtraBold, in capitals, with wide letter-spacing
+- [x] The site header shows the white Winterfest roundel (the static asset `winterfest-roundel-white.png`) and no other BSA or Venturing marks
+- [x] The layout, Staff home and Admin home use the theme and shared components instead of scoped styles, and work at phone width
+- [x] `npm run verify` passes; Svelte changes are clean in `svelte-autofixer`
 
 Note: `winterfest-roundel-white.png` is a placeholder traced from the color roundel. The show's team will later replace it with the official white file under the same name, so reference that one asset and nothing else.

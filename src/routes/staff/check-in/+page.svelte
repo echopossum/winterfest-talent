@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { actTitle, leadName, unitLabel } from '#lib/act-display.ts';
+	import { errorMessage } from '#lib/remote-error.ts';
+	import { actTitle, leadName, unitOrOther } from '#lib/act-display.ts';
+	import DataTable from '#lib/components/DataTable.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import {
 		checkInAct,
@@ -7,21 +10,35 @@
 		getRunningOrder,
 		undoCheckInAct
 	} from '#lib/remote/check-in.remote.ts';
+	import type { ColumnDef } from '@tanstack/table-core';
 
 	await enterArea('staff');
 
-	let search = $state('');
 	let toast = $state<{ actId: string; label: string } | null>(null);
 	let toastTimer: ReturnType<typeof setTimeout> | undefined;
 	let failure = $state<string | null>(null);
 
-	const candidates = $derived(await getCheckInList(search));
+	const candidates = $derived(await getCheckInList(''));
 	const runningOrder = $derived(await getRunningOrder());
+	type Candidate = (typeof candidates)[number];
+
+	const columns: ColumnDef<Candidate>[] = [
+		{ id: 'stageNumber', header: '#', accessorFn: (act) => act.stageNumber },
+		{ id: 'name', header: 'Lead Performer', accessorFn: (act) => leadName(act) },
+		{ id: 'unit', header: 'Unit', accessorFn: (act) => unitOrOther(act) },
+		{ id: 'action', header: 'Check in', enableSorting: false, accessorFn: () => '' },
+		{
+			id: 'others',
+			meta: { hidden: true },
+			accessorFn: (act) =>
+				[act.council, act.unitNumber, ...act.performers.map(leadName)].filter(Boolean).join(' ')
+		}
+	];
 
 	// Keep two desks in sync.
 	$effect(() => {
 		const timer = setInterval(() => {
-			getCheckInList(search).refresh();
+			getCheckInList('').refresh();
 			getRunningOrder().refresh();
 		}, 3000);
 		return () => clearInterval(timer);
@@ -32,8 +49,8 @@
 		try {
 			await action();
 		} catch (e) {
-			failure = (e as { body?: { message?: string } })?.body?.message ?? 'Something went wrong.';
-			getCheckInList(search).refresh();
+			failure = errorMessage(e);
+			getCheckInList('').refresh();
 			getRunningOrder().refresh();
 		}
 	}
@@ -45,7 +62,7 @@
 
 	function checkIn(act: { id: string; stageNumber: number; firstName: string; lastName: string }) {
 		return run(async () => {
-			await checkInAct({ actId: act.id }).updates(getCheckInList(search), getRunningOrder());
+			await checkInAct({ actId: act.id }).updates(getCheckInList(''), getRunningOrder());
 			clearTimeout(toastTimer);
 			toast = { actId: act.id, label: `${actTitle(act)} checked in.` };
 			toastTimer = setTimeout(() => (toast = null), 8000);
@@ -55,7 +72,7 @@
 	function undo(actId: string) {
 		return run(async () => {
 			if (toast?.actId === actId) dismissToast();
-			await undoCheckInAct({ actId }).updates(getCheckInList(search), getRunningOrder());
+			await undoCheckInAct({ actId }).updates(getCheckInList(''), getRunningOrder());
 		});
 	}
 
@@ -70,154 +87,84 @@
 <h1>Check-In</h1>
 
 {#if failure}
-	<p class="issue" role="alert">{failure}</p>
+	<p class="my-3 rounded-md border border-destructive p-3 text-destructive" role="alert">
+		{failure}
+	</p>
 {/if}
 
-<label>
-	Search
-	<input
-		type="search"
-		bind:value={search}
-		placeholder="Stage number, name, or unit number"
-		autocomplete="off"
-	/>
-</label>
-
-<h2>To check in</h2>
+<h2 class="my-4">To check in</h2>
 {#if candidates.length === 0}
-	<p>{search.trim() ? 'No Acts match that search.' : 'Every Act is checked in.'}</p>
+	<p>Every Act is checked in.</p>
+{:else}
+	<DataTable
+		data={candidates}
+		{columns}
+		getRowId={(act) => act.id}
+		filterLabel="Search"
+		filterPlaceholder="Stage number, name, or unit number"
+		emptyMessage="No Acts match that search."
+		tall
+	>
+		{#snippet cell(act, columnId)}
+			{#if columnId === 'stageNumber'}
+				#{act.stageNumber}
+			{:else if columnId === 'name'}
+				<strong>{leadName(act)}</strong>
+			{:else if columnId === 'unit'}
+				{unitOrOther(act)}
+			{:else if columnId === 'action'}
+				<Button size="lg" class="min-h-11 min-w-24" onclick={() => checkIn(act)}>
+					Check in<span class="sr-only"> {actTitle(act)}</span>
+				</Button>
+			{/if}
+		{/snippet}
+
+		{#snippet expanded(act)}
+			<dl class="grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
+				<dt class="font-bold">Performers</dt>
+				<dd>
+					{leadName(act)} (Lead){#each act.performers as performer, index (index)}, {leadName(
+							performer
+						)}{/each}
+				</dd>
+				<dt class="font-bold">Unit and Council</dt>
+				<dd>{unitOrOther(act)} · {act.council}</dd>
+			</dl>
+		{/snippet}
+	</DataTable>
 {/if}
 
-<ul class="acts">
-	{#each candidates as act (act.id)}
-		<li>
-			<div class="who">
-				<span class="stage">#{act.stageNumber}</span>
-				<strong>{leadName(act)}</strong>
-				<span class="unit">{unitLabel(act) ?? 'Other'} · {act.council}</span>
-				{#if act.performers.length > 0}
-					<span class="performers">With {act.performers.map(leadName).join(', ')}</span>
-				{/if}
-			</div>
-			<button class="primary" onclick={() => checkIn(act)}>
-				Check in<span class="visually-hidden"> {actTitle(act)}</span>
-			</button>
-		</li>
-	{/each}
-</ul>
-
-<h2>Checked in</h2>
+<h2 class="my-4">Checked in</h2>
 {#if runningOrder.length === 0}
 	<p>No Acts are checked in.</p>
 {/if}
 
-<ol class="acts">
+<ol class="grid list-none gap-2 p-0">
 	{#each runningOrder as act (act.id)}
-		<li>
-			<div class="who">
-				<span class="stage">#{act.stageNumber}</span>
+		<li class="flex items-center justify-between gap-4 rounded-lg border bg-card px-4 py-3">
+			<div class="flex flex-wrap items-baseline gap-x-3">
+				<span class="font-bold">#{act.stageNumber}</span>
 				<strong>{leadName(act)}</strong>
-				<span class="unit">
+				<span class="text-sm text-muted-foreground">
 					Position {act.position}{act.position === 1 ? ' (On Stage)' : ''}
 					· Checked in at {timeFormat.format(act.checkedInAt!)}
 				</span>
 			</div>
-			<button class="secondary" onclick={() => undo(act.id)}>
-				Undo<span class="visually-hidden"> check-in of {actTitle(act)}</span>
-			</button>
+			<Button variant="outline" size="lg" class="min-h-11 min-w-24" onclick={() => undo(act.id)}>
+				Undo<span class="sr-only"> check-in of {actTitle(act)}</span>
+			</Button>
 		</li>
 	{/each}
 </ol>
 
 {#if toast}
-	<div class="toast" role="status">
+	<div
+		class="fixed right-4 bottom-4 left-4 mx-auto flex max-w-md items-center justify-between gap-4 rounded-lg border bg-popover px-4 py-3 text-popover-foreground shadow-lg"
+		role="status"
+	>
 		<span>{toast.label}</span>
-		<button onclick={() => undo(toast!.actId)}>Undo</button>
+		<Button variant="outline" size="lg" class="min-h-11" onclick={() => undo(toast!.actId)}>
+			Undo
+		</Button>
 	</div>
 {/if}
-
-<style>
-	.acts {
-		display: grid;
-		gap: 0.5rem;
-		padding: 0;
-		list-style: none;
-	}
-
-	.acts li {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		padding: 0.75rem 1rem;
-		border: 1px solid #d0d0cc;
-		border-radius: 0.5rem;
-		background: white;
-	}
-
-	.who {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: baseline;
-		gap: 0 0.75rem;
-	}
-
-	.stage {
-		font-weight: 700;
-		color: #10325c;
-	}
-
-	.unit,
-	.performers {
-		color: #555;
-		font-size: 0.9rem;
-	}
-
-	.acts button {
-		min-width: 5.5rem;
-		min-height: 2.75rem;
-	}
-
-	.secondary {
-		padding: 0.5rem 1rem;
-		border: 1px solid #8a8a8a;
-		border-radius: 0.375rem;
-		background: white;
-	}
-
-	.toast {
-		position: fixed;
-		right: 1rem;
-		bottom: 1rem;
-		left: 1rem;
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 1rem;
-		max-width: 28rem;
-		margin-inline: auto;
-		padding: 0.75rem 1rem;
-		border-radius: 0.5rem;
-		background: #1a1a1a;
-		color: white;
-	}
-
-	.toast button {
-		min-height: 2.75rem;
-		padding: 0.5rem 1rem;
-		border: 2px solid white;
-		border-radius: 0.375rem;
-		background: transparent;
-		color: white;
-		font-weight: 700;
-	}
-
-	.visually-hidden {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-</style>

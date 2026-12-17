@@ -1,9 +1,11 @@
 import { defineConfig } from 'vitest/config';
-import adapter from '@sveltejs/adapter-node';
+import adapter from '@sveltejs/adapter-vercel';
 import { sveltekit } from '@sveltejs/kit/vite';
+import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
 	plugins: [
+		tailwindcss(),
 		sveltekit({
 			compilerOptions: {
 				// Force runes mode for the project, except for libraries. Can be removed in svelte 6.
@@ -11,10 +13,8 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true,
 				experimental: { async: true }
 			},
-			adapter: adapter(),
-			// Trusted origin for CSRF checks behind the reverse proxy. SvelteKit bakes this in at build
-			// time, so Docker Compose passes ORIGIN as a build arg.
-			paths: { origin: process.env.ORIGIN || undefined },
+			// Node.js serverless runtime (not Edge), pinned to US-East beside the Neon database.
+			adapter: adapter({ runtime: 'nodejs22.x', regions: ['iad1'] }),
 			experimental: { remoteFunctions: true }
 		})
 	],

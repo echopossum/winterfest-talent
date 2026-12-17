@@ -1,5 +1,11 @@
 <script lang="ts">
+	import { errorMessage } from '#lib/remote-error.ts';
 	import { actTitle, leadName } from '#lib/act-display.ts';
+	import Field from '#lib/components/Field.svelte';
+	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.ts';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
 	import { enterArea, getViewer } from '#lib/remote/account.remote.ts';
 	import {
 		getJudgingPanel,
@@ -33,7 +39,11 @@
 	let scores = $state<Record<number, string>>({});
 	let failure = $state<string | null>(null);
 	let submitting = $state(false);
-	let dialog = $state<HTMLDialogElement>();
+	let confirming = $state(false);
+
+	// A big tap target (48 px); the radio itself is visually hidden but stays keyboard focusable.
+	const choice =
+		'mb-0 flex h-12 min-w-12 cursor-pointer items-center justify-center rounded-md border border-input bg-card px-3 text-lg font-bold select-none has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring';
 
 	const selectedId = $derived(pickedId ?? acts[0]?.id ?? '');
 	// The Act stays shown while it is being scored, even if a refresh no longer lists it.
@@ -85,13 +95,13 @@
 					score: scoreOf(c.id) === '' ? null : Number(scoreOf(c.id))
 				}))
 			});
-			dialog?.close();
+			confirming = false;
 			pickedId = null;
 			scores = {};
 			lastSeen = null;
 		} catch (e) {
-			dialog?.close();
-			failure = (e as { body?: { message?: string } })?.body?.message ?? 'Something went wrong.';
+			confirming = false;
+			failure = errorMessage(e);
 			getScorableActs(judgeParam).refresh();
 		} finally {
 			submitting = false;
@@ -111,15 +121,18 @@
 {/if}
 
 {#if isAdmin}
-	<label>
-		Scoring for
-		<select value={judgeId} onchange={(e) => chooseJudge(e.currentTarget.value)}>
-			<option value="" disabled>Choose a Judge</option>
+	<Field label="Scoring for" class="mb-4">
+		<NativeSelect.Root
+			class="w-full"
+			value={judgeId}
+			onchange={(e) => chooseJudge(e.currentTarget.value)}
+		>
+			<NativeSelect.Option value="" disabled>Choose a Judge</NativeSelect.Option>
 			{#each panel as judge (judge.id)}
-				<option value={judge.id}>{judge.name}</option>
+				<NativeSelect.Option value={judge.id}>{judge.name}</NativeSelect.Option>
 			{/each}
-		</select>
-	</label>
+		</NativeSelect.Root>
+	</Field>
 {/if}
 
 {#if isAdmin && !judgeId}
@@ -127,41 +140,48 @@
 {:else if options.length === 0}
 	<p>There are no Acts to score right now. New Acts appear here when they go on stage.</p>
 {:else}
-	<label>
-		Act
-		<select value={selectedId} onchange={(e) => pick(e.currentTarget.value)}>
+	<Field label="Act" class="mb-4">
+		<NativeSelect.Root
+			class="w-full"
+			value={selectedId}
+			onchange={(e) => pick(e.currentTarget.value)}
+		>
 			{#each options as act (act.id)}
-				<option value={act.id}>
+				<NativeSelect.Option value={act.id}>
 					{actTitle(act)}{act.onStage ? ' (On Stage)' : ''}
-				</option>
+				</NativeSelect.Option>
 			{/each}
-		</select>
-	</label>
+		</NativeSelect.Root>
+	</Field>
 
 	{#if selected}
-		<section class="act" aria-label="About this Act">
-			<h2>{actTitle(selected)}</h2>
-			{#if selected.performers.length > 0}
-				<p>Performers: {selected.performers.map(leadName).join(', ')}</p>
-			{/if}
-			<p>{selected.description || 'No description.'}</p>
+		<section aria-label="About this Act" class="mb-6">
+			<Card.Card>
+				<h2 class="mb-0">{actTitle(selected)}</h2>
+				{#if selected.performers.length > 0}
+					<p class="mb-0">Performers: {selected.performers.map(leadName).join(', ')}</p>
+				{/if}
+				<p class="mb-0">{selected.description || 'No description.'}</p>
+			</Card.Card>
 		</section>
 
 		<form
+			class="grid gap-5"
 			onsubmit={(e) => {
 				e.preventDefault();
-				dialog?.showModal();
+				confirming = true;
 			}}
 		>
 			{#each categories as c (c.id)}
-				<fieldset>
-					<legend>
+				<fieldset class="m-0 min-w-0 border-0 p-0">
+					<legend class="mb-2 font-bold">
 						{c.name} (0 to {c.maximum}){c.bonus ? ', optional' : ''}
 					</legend>
-					<div class="choices">
+					<div class="flex flex-wrap gap-2">
 						{#if c.bonus}
-							<label class="choice">
+							<label class={choice}>
 								<input
+									class="sr-only"
 									type="radio"
 									name="category-{c.id}"
 									value=""
@@ -172,8 +192,9 @@
 							</label>
 						{/if}
 						{#each { length: c.maximum + 1 }, value (value)}
-							<label class="choice">
+							<label class={choice}>
 								<input
+									class="sr-only"
 									type="radio"
 									name="category-{c.id}"
 									value={String(value)}
@@ -187,97 +208,44 @@
 				</fieldset>
 			{/each}
 
-			<button class="primary" disabled={!complete || submitting}>Review Scorecard</button>
+			<Button type="submit" size="lg" class="h-12 text-base" disabled={!complete || submitting}>
+				Review Scorecard
+			</Button>
 		</form>
 
-		<dialog bind:this={dialog} aria-labelledby="confirm-title">
-			<h2 id="confirm-title">Submit this Scorecard?</h2>
-			<p><strong>{actTitle(selected)}</strong></p>
-			<table>
-				<tbody>
-					{#each categories as c (c.id)}
-						<tr>
-							<th scope="row">{c.name}</th>
-							<td>{scoreOf(c.id) || '0'} / {c.maximum}</td>
+		<AlertDialog.Root bind:open={confirming}>
+			<AlertDialog.Content>
+				<AlertDialog.Header>
+					<AlertDialog.Title>Submit this Scorecard?</AlertDialog.Title>
+					<AlertDialog.Description>
+						You can't change a Scorecard after you submit it. Only an Admin can change it
+						afterwards.
+					</AlertDialog.Description>
+				</AlertDialog.Header>
+				<p class="mb-0"><strong>{actTitle(selected)}</strong></p>
+				<table class="w-full">
+					<tbody>
+						{#each categories as c (c.id)}
+							<tr>
+								<th scope="row" class="py-1 text-left font-semibold">{c.name}</th>
+								<td class="py-1">{scoreOf(c.id) || '0'} / {c.maximum}</td>
+							</tr>
+						{/each}
+					</tbody>
+					<tfoot>
+						<tr class="border-t font-bold">
+							<th scope="row" class="py-1 text-left">Scorecard Total</th>
+							<td class="py-1">{total} / {maximumTotal}</td>
 						</tr>
-					{/each}
-				</tbody>
-				<tfoot>
-					<tr>
-						<th scope="row">Scorecard Total</th>
-						<td>{total} / {maximumTotal}</td>
-					</tr>
-				</tfoot>
-			</table>
-			<p>
-				You can't change a Scorecard after you submit it. Only an Admin can change it afterwards.
-			</p>
-			<div class="buttons">
-				<button type="button" onclick={() => dialog?.close()}>Go back</button>
-				<button type="button" class="primary" disabled={submitting} onclick={submit}>
-					Submit Scorecard
-				</button>
-			</div>
-		</dialog>
+					</tfoot>
+				</table>
+				<AlertDialog.Footer>
+					<AlertDialog.Cancel class="h-12 text-base">Go back</AlertDialog.Cancel>
+					<AlertDialog.Action class="h-12 text-base" disabled={submitting} onclick={submit}>
+						Submit Scorecard
+					</AlertDialog.Action>
+				</AlertDialog.Footer>
+			</AlertDialog.Content>
+		</AlertDialog.Root>
 	{/if}
 {/if}
-
-<style>
-	.act {
-		margin: 1rem 0;
-		padding: 0.75rem 1rem;
-		border: 1px solid #d0d0cc;
-		border-radius: 0.5rem;
-		background: white;
-	}
-
-	fieldset {
-		margin: 0 0 1rem;
-	}
-
-	.choices {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.5rem;
-	}
-
-	.choice {
-		display: flex;
-		align-items: center;
-		gap: 0.25rem;
-		min-width: 2.75rem;
-		min-height: 2.75rem;
-		padding: 0 0.5rem;
-		margin: 0;
-		border: 1px solid #8a8a8a;
-		border-radius: 0.375rem;
-		background: white;
-	}
-
-	.buttons {
-		display: flex;
-		gap: 0.5rem;
-		justify-content: flex-end;
-	}
-
-	button {
-		min-height: 2.75rem;
-	}
-
-	button:disabled {
-		cursor: not-allowed;
-		opacity: 0.5;
-	}
-
-	table {
-		width: 100%;
-		margin-bottom: 1rem;
-		border-collapse: collapse;
-	}
-
-	th,
-	td {
-		padding: 0.25rem 0;
-		text-align: left;
-	}
-</style>
