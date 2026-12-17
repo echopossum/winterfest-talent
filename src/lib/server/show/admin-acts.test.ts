@@ -1,18 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { mkdtemp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
-import { createAudioStorage } from '#lib/server/audio/audio-storage.ts';
 import { acts } from '#lib/server/db/schema.ts';
 import {
-	attachAudioTrack,
 	DomainError,
 	editAct,
-	getAudioTrack,
 	listAllActs,
 	moveAct,
-	removeAudioTrack,
 	setRegistrationOpen,
 	type Actor
 } from '#lib/server/show/index.ts';
@@ -134,29 +127,6 @@ describe('restoring a Withdrawn Act', () => {
 			await expect(moveAct(actor, db, act.id, 'restore')).rejects.toMatchObject({
 				code: 'not_permitted'
 			});
-		}
-	});
-});
-
-describe('an Admin managing the Audio Track of any Act', () => {
-	it('replaces and removes it in every state', async () => {
-		const admin = await anAdmin();
-		const storage = createAudioStorage(await mkdtemp(join(tmpdir(), 'audio-')));
-		const file = (name: string) => ({
-			name,
-			type: 'audio/mpeg',
-			size: 3,
-			stream: () => new Blob(['abc']).stream()
-		});
-
-		for (const status of ['registered', 'checked_in', 'performed', 'withdrawn'] as const) {
-			const { act } = await anActInState(status);
-			await attachAudioTrack(admin, db, storage, act.id, file('one.mp3'));
-			await attachAudioTrack(admin, db, storage, act.id, file('two.mp3'));
-			expect(await getAudioTrack(admin, db, act.id)).toMatchObject({ originalFilename: 'two.mp3' });
-
-			await removeAudioTrack(admin, db, storage, act.id);
-			expect(await getAudioTrack(admin, db, act.id)).toBeNull();
 		}
 	});
 });

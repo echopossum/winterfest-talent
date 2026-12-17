@@ -3,13 +3,7 @@
 	import { statusLabels, unitLabel } from '#lib/act-display.ts';
 	import ActScorecards from '#lib/components/ActScorecards.svelte';
 	import { enterArea } from '#lib/remote/account.remote.ts';
-	import {
-		adminRemoveAudio,
-		adminReplaceAudio,
-		adminRestore,
-		adminWithdraw,
-		getAdminAct
-	} from '#lib/remote/admin-acts.remote.ts';
+	import { adminRestore, adminWithdraw, getAdminAct } from '#lib/remote/admin-acts.remote.ts';
 
 	await enterArea('admin');
 
@@ -62,43 +56,9 @@
 				None
 			{/if}
 		</dd>
-
-		<dt>Audio Track</dt>
-		<dd>{act.audioFilename ?? 'None'}</dd>
 	</dl>
 
 	<p><a href="/admin/acts/{act.id}/edit">Edit this Act</a></p>
-
-	<h2>Audio Track</h2>
-	<form {...adminReplaceAudio} enctype="multipart/form-data">
-		{#each adminReplaceAudio.fields.issues() ?? [] as issue (issue.message)}
-			<p class="issue" role="alert">{issue.message}</p>
-		{/each}
-		<input {...adminReplaceAudio.fields.actId.as('hidden', act.id)} />
-		<label>
-			Audio file (mp3, m4a/aac, wav, ogg, or flac, up to 100 MB)
-			<input
-				{...adminReplaceAudio.fields.audio.as('file')}
-				accept=".mp3,.m4a,.aac,.wav,.ogg,.flac,audio/*"
-				required
-			/>
-			{#each adminReplaceAudio.fields.audio.issues() ?? [] as issue (issue.message)}
-				<span class="issue">{issue.message}</span>
-			{/each}
-		</label>
-		<button disabled={!!adminReplaceAudio.pending}>
-			{act.audioFilename ? 'Replace' : 'Upload'}
-		</button>
-	</form>
-	{#if act.audioFilename}
-		<form {...adminRemoveAudio}>
-			{#each adminRemoveAudio.fields.issues() ?? [] as issue (issue.message)}
-				<p class="issue" role="alert">{issue.message}</p>
-			{/each}
-			<input {...adminRemoveAudio.fields.actId.as('hidden', act.id)} />
-			<button disabled={!!adminRemoveAudio.pending}>Remove {act.audioFilename}</button>
-		</form>
-	{/if}
 
 	{#if act.status === 'withdrawn'}
 		<h2>Restore</h2>

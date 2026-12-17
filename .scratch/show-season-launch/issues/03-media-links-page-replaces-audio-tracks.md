@@ -4,14 +4,14 @@
 
 **Blocked by:** 02 (Media Link on Acts).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The show module returns the Media Links listing: one row per non-Withdrawn Act with a Media Link, sorted by Stage Number, under the same area permission as today's Audio page
-- [ ] Judges and accounts with no role are refused the listing and the CSV
-- [ ] The show module builds the CSV as text: columns Stage Number, Lead Performer, Unit, Council, Media Link, Changed At (ISO 8601); RFC 4180 quoting; same rows as the listing, sorted by Stage Number. The endpoint only adds the permission check and download headers
-- [ ] The Media Links page replaces the Audio page in the Staff area, the Staff home links to it, links open in a new tab with `rel="noopener noreferrer"`, and the page can re-sort by changed-at, newest first
-- [ ] All Audio Track code is gone: storage, domain code, the Audio page and its download endpoints, the replace/remove audio remote functions, file inputs, and their tests
-- [ ] `AUDIO_DIR`, the request body size limit, the audio volume, the README upload-size note and the zip dependency are removed
-- [ ] A migration drops the Audio Tracks table
-- [ ] Show module tests cover listing contents and order, permission refusals, the CSV header, quoting of commas/quotes/newlines, and CSV rows matching the listing
-- [ ] `npm run verify` passes; Svelte changes are clean in `svelte-autofixer`
+- [x] The show module returns the Media Links listing: one row per non-Withdrawn Act with a Media Link, sorted by Stage Number, under the same area permission as today's Audio page
+- [x] Judges and accounts with no role are refused the listing and the CSV
+- [x] The show module builds the CSV as text: columns Stage Number, Lead Performer, Unit, Council, Media Link, Changed At (ISO 8601); RFC 4180 quoting; same rows as the listing, sorted by Stage Number. The endpoint only adds the permission check and download headers
+- [x] The Media Links page replaces the Audio page in the Staff area, the Staff home links to it, links open in a new tab with `rel="noopener noreferrer"`, and the page can re-sort by changed-at, newest first
+- [x] All Audio Track code is gone: storage, domain code, the Audio page and its download endpoints, the replace/remove audio remote functions, file inputs, and their tests
+- [x] `AUDIO_DIR`, the request body size limit, the audio volume, the README upload-size note and the zip dependency are removed
+- [x] A migration drops the Audio Tracks table
+- [x] Show module tests cover listing contents and order, permission refusals, the CSV header, quoting of commas/quotes/newlines, and CSV rows matching the listing
+- [x] `npm run verify` passes; Svelte changes are clean in `svelte-autofixer`

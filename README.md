@@ -28,7 +28,7 @@ Sign up with the `INITIAL_ADMIN_EMAIL` address to get an Admin account.
 
 ## Deployment (Docker Compose)
 
-Runs on the home lab behind Nginx Proxy Manager (NPM). Services: `app` (SvelteKit server, publishes no host ports, joins the external NPM network), `db` (Postgres 17, internal network only), and `migrate` (one-off, behind a Compose profile). Named volumes: `pg-data` and `audio-data`.
+Runs on the home lab behind Nginx Proxy Manager (NPM). Services: `app` (SvelteKit server, publishes no host ports, joins the external NPM network), `db` (Postgres 17, internal network only), and `migrate` (one-off, behind a Compose profile). Named volume: `pg-data`.
 
 1. `cp .env.example .env` and set `POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET`, `INITIAL_ADMIN_EMAIL`, and the public URL.
    - `ORIGIN` and `BETTER_AUTH_URL` must both equal the public HTTPS URL (for example `https://talent.example.org`). `ORIGIN` is baked into the build, so after changing it run `docker compose up -d --build app`.
@@ -49,7 +49,7 @@ Runs on the home lab behind Nginx Proxy Manager (NPM). Services: `app` (SvelteKi
 
 ### Teardown after the event
 
-The show is one-off and holds minors' personal data (ADR 0001). Export anything you need to keep first, then remove the containers and both volumes (database and every stored Audio Track):
+The show is one-off and holds minors' personal data (ADR 0001). Export anything you need to keep first, then remove the containers and the database volume:
 
 ```sh
 docker compose --profile migrate down --volumes --rmi local

@@ -40,10 +40,6 @@ services:
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:?set BETTER_AUTH_URL in .env}
       INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
-      BODY_SIZE_LIMIT: 100M
-      AUDIO_DIR: /data/audio
-    volumes:
-      - audio-data:/data/audio
     depends_on:
       db:
         condition: service_healthy
@@ -58,4 +54,3 @@ networks:
 
 volumes:
   pg-data:
-  audio-data:
