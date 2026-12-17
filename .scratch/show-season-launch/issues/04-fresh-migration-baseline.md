@@ -4,10 +4,10 @@
 
 **Blocked by:** 01 (Registration Open stops only new Acts), 03 (Media Links page and CSV replace Audio Tracks).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] All existing migrations and their Drizzle journal/snapshot history are deleted
-- [ ] One initial migration is generated from the current schema, and `drizzle-kit generate` afterwards reports no pending changes
-- [ ] A fresh, empty local database migrates cleanly with `npm run db:migrate`
-- [ ] The README tells the developer how to reset their local database once (remove the database container's volume, start it, migrate)
-- [ ] `npm run verify` passes against the new baseline
+- [x] All existing migrations and their Drizzle journal/snapshot history are deleted
+- [x] One initial migration is generated from the current schema, and `drizzle-kit generate` afterwards reports no pending changes
+- [x] A fresh, empty local database migrates cleanly with `npm run db:migrate`
+- [x] The README tells the developer how to reset their local database once (remove the database container's volume, start it, migrate)
+- [x] `npm run verify` passes against the new baseline

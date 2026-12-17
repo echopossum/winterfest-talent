@@ -17,6 +17,17 @@ npm run db:migrate
 npm run dev
 ```
 
+### Resetting your local database once
+
+The migration history was restarted as a single initial migration before the first deployment. If your local database was created from the old history, reset it once: remove the container and its volume, start it again, and migrate.
+
+```sh
+docker rm -f -v talent-pg
+docker run -d --name talent-pg -e POSTGRES_USER=talent -e POSTGRES_PASSWORD=talent \
+  -e POSTGRES_DB=talent -p 5432:5432 postgres:17-alpine
+npm run db:migrate
+```
+
 Sign up with the `INITIAL_ADMIN_EMAIL` address to get an Admin account.
 
 | Command               | What it does                                                       |
