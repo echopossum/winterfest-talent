@@ -185,7 +185,7 @@
 
 	<Field
 		label="Media Link (optional)"
-		hint="A link to the music or video for your Act, like a YouTube or Google Drive address."
+		hint="A link to the audio or video for your Act, like a YouTube or Google Drive address."
 		issues={mediaLink.issues()}
 	>
 		<Input {...mediaLink.as('text')} inputmode="url" placeholder="https://" />

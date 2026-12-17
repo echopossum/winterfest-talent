@@ -52,7 +52,13 @@ export {
 	type CategoryDetails
 } from './categories.ts';
 export { listMediaLinks, mediaLinksCsv, type MediaLinkRow } from './media-links.ts';
-export { getResults, type ResultRow, type Results } from './results.ts';
+export {
+	getActJudgeTotals,
+	getResults,
+	type JudgeScorecardTotal,
+	type ResultRow,
+	type Results
+} from './results.ts';
 export {
 	deleteScorecard,
 	editScorecard,

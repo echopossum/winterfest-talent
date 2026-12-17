@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { statusLabels, unitLabel } from '#lib/act-display.ts';
+	import { statusLabels, unitOrOther } from '#lib/act-display.ts';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import FormIssues from '#lib/components/FormIssues.svelte';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
@@ -42,7 +42,7 @@
 		{/if}
 
 		<dt class="font-bold">Unit</dt>
-		<dd class="m-0">{unitLabel(act) ?? 'Other'} · {act.council}</dd>
+		<dd class="m-0">{unitOrOther(act)} · {act.council}</dd>
 
 		<dt class="font-bold">Email</dt>
 		<dd class="m-0 break-all">{act.email}</dd>

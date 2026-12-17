@@ -4,6 +4,7 @@ import { acts } from '#lib/server/db/schema.ts';
 import {
 	editAct,
 	getMyAct,
+	getMyActView,
 	moveAct,
 	registerAct,
 	setRegistrationOpen
@@ -101,7 +102,7 @@ describe('a Lead Performer editing their Act', () => {
 
 		await editAct(owner, db, act.id, actDetails({ firstName: 'Fixed' }));
 
-		expect((await storedAct(act.id)).firstName).toBe('Fixed');
+		expect((await getMyActView(owner, db))?.firstName).toBe('Fixed');
 	});
 
 	it('is still blocked as "Act locked" after Check-In while Registration Open is off', async () => {
@@ -155,7 +156,7 @@ describe('a Lead Performer withdrawing their Act', () => {
 
 		await moveAct(owner, db, act.id, 'withdraw');
 
-		expect((await storedAct(act.id)).status).toBe('withdrawn');
+		expect(await getMyActView(owner, db)).toBeNull();
 	});
 
 	it('is still blocked as "Act locked" after Check-In while Registration Open is off', async () => {

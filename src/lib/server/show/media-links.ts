@@ -1,5 +1,5 @@
 import { and, asc, isNotNull } from 'drizzle-orm';
-import { leadName, unitLabel } from '../../act-display.ts';
+import { leadName, unitOrOther } from '../../act-display.ts';
 import type { Db } from '../db/client.ts';
 import { acts } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
@@ -32,7 +32,7 @@ export async function listMediaLinks(actor: Actor, db: Db): Promise<MediaLinkRow
 		actId: act.id,
 		stageNumber: act.stageNumber,
 		leadPerformer: leadName(act),
-		unit: unitLabel(act) ?? 'Other',
+		unit: unitOrOther(act),
 		council: act.council,
 		mediaLink: act.mediaLink!,
 		changedAt: act.mediaLinkChangedAt!

@@ -22,6 +22,11 @@ export function unitLabel(act: { unitType: UnitType; unitNumber: string | null }
 	return act.unitType === 'Other' ? null : `${act.unitType} ${act.unitNumber}`;
 }
 
+/** The Unit as "Post 224", or "Other" for unit type Other. For Staff and Admin screens. */
+export function unitOrOther(act: { unitType: UnitType; unitNumber: string | null }): string {
+	return unitLabel(act) ?? 'Other';
+}
+
 /** The Lead Performer's full name. */
 export function leadName(act: { firstName: string; lastName: string }): string {
 	return `${act.firstName} ${act.lastName}`;

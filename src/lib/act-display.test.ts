@@ -7,7 +7,8 @@ import {
 	leadName,
 	statusHistory,
 	statusLabels,
-	unitLabel
+	unitLabel,
+	unitOrOther
 } from './act-display.ts';
 
 describe('unitLabel', () => {
@@ -18,6 +19,13 @@ describe('unitLabel', () => {
 	it('is null for unit type Other, whatever its number', () => {
 		expect(unitLabel({ unitType: 'Other', unitNumber: null })).toBeNull();
 		expect(unitLabel({ unitType: 'Other', unitNumber: '9' })).toBeNull();
+	});
+});
+
+describe('unitOrOther', () => {
+	it('reads a Unit with its number, and unit type Other as "Other"', () => {
+		expect(unitOrOther({ unitType: 'Post', unitNumber: '224' })).toBe('Post 224');
+		expect(unitOrOther({ unitType: 'Other', unitNumber: null })).toBe('Other');
 	});
 });
 

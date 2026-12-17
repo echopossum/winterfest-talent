@@ -60,6 +60,29 @@ describe('the Media Links listing', () => {
 	});
 });
 
+/** Reads CSV text into records of fields, honouring quoted commas, quotes and newlines. */
+function parseCsv(text: string): string[][] {
+	const records: string[][] = [];
+	let record: string[] = [];
+	let field = '';
+	let quoted = false;
+	for (let i = 0; i < text.length; i++) {
+		const char = text[i];
+		if (quoted) {
+			if (char === '"' && text[i + 1] === '"') ((field += '"'), i++);
+			else if (char === '"') quoted = false;
+			else field += char;
+		} else if (char === '"') quoted = true;
+		else if (char === ',') (record.push(field), (field = ''));
+		else if (char === '\r' && text[i + 1] === '\n') {
+			record.push(field);
+			records.push(record);
+			((record = []), (field = ''), i++);
+		} else field += char;
+	}
+	return records;
+}
+
 describe('the Media Links CSV', () => {
 	it('is just the header when there are no links', async () => {
 		expect(await mediaLinksCsv(await aStaffMember(), db)).toBe(
@@ -83,14 +106,24 @@ describe('the Media Links CSV', () => {
 		expect(csv).toContain('"Ann, ""Annie"" Lee\nSmith"');
 		expect(csv).toContain('"Council, Inc."');
 		expect(csv).toContain('"https://youtu.be/a?x=1,2"');
-		const lines = csv.split('\r\n');
-		expect(lines.at(-1)).toBe('');
-		expect(lines.filter((l) => /^\d+,/.test(l) || /^\d+,"/.test(l)).length).toBeGreaterThanOrEqual(
-			1
+		const [header, ...records] = parseCsv(csv);
+		expect(header).toEqual([
+			'Stage Number',
+			'Lead Performer',
+			'Unit',
+			'Council',
+			'Media Link',
+			'Changed At'
+		]);
+		expect(records).toEqual(
+			rows.map((row) => [
+				String(row.stageNumber),
+				row.leadPerformer,
+				row.unit,
+				row.council,
+				row.mediaLink,
+				row.changedAt.toISOString()
+			])
 		);
-		for (const row of rows) {
-			expect(csv).toContain(row.changedAt.toISOString());
-			expect(csv).toContain(`${row.stageNumber},`);
-		}
 	});
 });

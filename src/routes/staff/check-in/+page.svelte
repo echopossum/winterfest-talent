@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { actTitle, leadName, unitLabel } from '#lib/act-display.ts';
+	import { errorMessage } from '#lib/remote-error.ts';
+	import { actTitle, leadName, unitOrOther } from '#lib/act-display.ts';
 	import DataTable from '#lib/components/DataTable.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
@@ -24,7 +25,7 @@
 	const columns: ColumnDef<Candidate>[] = [
 		{ id: 'stageNumber', header: '#', accessorFn: (act) => act.stageNumber },
 		{ id: 'name', header: 'Lead Performer', accessorFn: (act) => leadName(act) },
-		{ id: 'unit', header: 'Unit', accessorFn: (act) => unitLabel(act) ?? 'Other' },
+		{ id: 'unit', header: 'Unit', accessorFn: (act) => unitOrOther(act) },
 		{ id: 'action', header: 'Check in', enableSorting: false, accessorFn: () => '' },
 		{
 			id: 'others',
@@ -48,7 +49,7 @@
 		try {
 			await action();
 		} catch (e) {
-			failure = (e as { body?: { message?: string } })?.body?.message ?? 'Something went wrong.';
+			failure = errorMessage(e);
 			getCheckInList('').refresh();
 			getRunningOrder().refresh();
 		}
@@ -110,7 +111,7 @@
 			{:else if columnId === 'name'}
 				<strong>{leadName(act)}</strong>
 			{:else if columnId === 'unit'}
-				{unitLabel(act) ?? 'Other'}
+				{unitOrOther(act)}
 			{:else if columnId === 'action'}
 				<Button size="lg" class="min-h-11 min-w-24" onclick={() => checkIn(act)}>
 					Check in<span class="sr-only"> {actTitle(act)}</span>
@@ -127,7 +128,7 @@
 						)}{/each}
 				</dd>
 				<dt class="font-bold">Unit and Council</dt>
-				<dd>{unitLabel(act) ?? 'Other'} · {act.council}</dd>
+				<dd>{unitOrOther(act)} · {act.council}</dd>
 			</dl>
 		{/snippet}
 	</DataTable>

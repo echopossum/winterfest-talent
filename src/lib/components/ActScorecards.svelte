@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import { errorMessage } from '#lib/remote-error.ts';
 	import Field from '#lib/components/Field.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -39,8 +40,7 @@
 			});
 			editingId = null;
 		} catch (e) {
-			error =
-				(e as { body?: { message?: string } }).body?.message ?? 'Could not save the Scorecard.';
+			error = errorMessage(e, 'Could not save the Scorecard.');
 		}
 	}
 
@@ -49,8 +49,7 @@
 		try {
 			await deleteScorecard({ actId, scorecardId });
 		} catch (e) {
-			error =
-				(e as { body?: { message?: string } }).body?.message ?? 'Could not delete the Scorecard.';
+			error = errorMessage(e, 'Could not delete the Scorecard.');
 		}
 	}
 </script>

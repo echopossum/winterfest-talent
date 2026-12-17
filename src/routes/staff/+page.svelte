@@ -7,7 +7,7 @@
 	const links = [
 		{ href: '/staff/check-in', label: 'Check-In', hint: 'Check Acts in as they arrive' },
 		{ href: '/staff/backstage', label: 'Backstage', hint: 'Run the show, Act by Act' },
-		{ href: '/staff/media-links', label: 'Media Links', hint: "Each Act's music and video links" }
+		{ href: '/staff/media-links', label: 'Media Links', hint: "Each Act's Media Links" }
 	];
 </script>
 
