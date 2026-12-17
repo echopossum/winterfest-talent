@@ -155,7 +155,9 @@ describe('who sees the Media Link', () => {
 		const { act } = await register(link);
 		await moveAct(await aStaffMember(), db, act.id, 'checkIn');
 
-		expect(JSON.stringify(await projectorView(anAnonymousVisitor(), db))).not.toContain('secret');
+		expect(
+			JSON.stringify(await projectorView(anAnonymousVisitor(), db, 'https://talent.example.test'))
+		).not.toContain('secret');
 
 		await moveAct(await aStaffMember(), db, act.id, 'markPerformed');
 		const scorable = await listScorableActs(await aJudge(), db);

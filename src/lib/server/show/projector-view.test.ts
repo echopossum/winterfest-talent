@@ -15,6 +15,8 @@ import {
 	anAnonymousVisitor
 } from '../../../test/factories.ts';
 
+const siteUrl = 'https://talent.example.test';
+
 beforeEach(async () => {
 	await setRegistrationOpen(await anAdmin(), db, true);
 });
@@ -27,10 +29,12 @@ async function aCheckedInAct(overrides: Partial<ActDetailsInput> = {}) {
 
 describe('the Projector View', () => {
 	it('is empty when nobody is Checked In', async () => {
-		expect(await projectorView(anAnonymousVisitor(), db)).toEqual({
+		expect(await projectorView(anAnonymousVisitor(), db, siteUrl)).toEqual({
 			onStage: null,
 			next: [],
-			more: 0
+			more: 0,
+			registrationOpen: true,
+			registrationUrl: siteUrl
 		});
 	});
 
@@ -46,7 +50,7 @@ describe('the Projector View', () => {
 		});
 		const second = await aCheckedInAct({ firstName: 'Alex', lastName: 'Zhang' });
 
-		const view = await projectorView(anAnonymousVisitor(), db);
+		const view = await projectorView(anAnonymousVisitor(), db, siteUrl);
 
 		expect(view.onStage).toStrictEqual({
 			stageNumber: first.stageNumber,
@@ -62,16 +66,36 @@ describe('the Projector View', () => {
 	it('omits the Unit for unit type Other', async () => {
 		await aCheckedInAct({ unitType: 'Other', unitNumber: '9' });
 
-		expect((await projectorView(anAnonymousVisitor(), db)).onStage?.unit).toBeNull();
+		expect((await projectorView(anAnonymousVisitor(), db, siteUrl)).onStage?.unit).toBeNull();
 	});
 
-	it('shows the next 10 Acts and counts the rest', async () => {
-		for (let i = 0; i < 13; i++) await aCheckedInAct();
+	it('shows the next 3 Acts and counts the rest', async () => {
+		for (let i = 0; i < 6; i++) await aCheckedInAct();
 
-		const view = await projectorView(anAnonymousVisitor(), db);
+		const view = await projectorView(anAnonymousVisitor(), db, siteUrl);
 
 		expect(view.onStage).not.toBeNull();
-		expect(view.next).toHaveLength(10);
+		expect(view.next).toHaveLength(3);
 		expect(view.more).toBe(2);
+	});
+
+	it('has no more when exactly 4 Acts are Checked In', async () => {
+		for (let i = 0; i < 4; i++) await aCheckedInAct();
+
+		const view = await projectorView(anAnonymousVisitor(), db, siteUrl);
+
+		expect(view.next).toHaveLength(3);
+		expect(view.more).toBe(0);
+	});
+
+	it('flags whether Registration Open is on, and gives the public registration URL', async () => {
+		expect(await projectorView(anAnonymousVisitor(), db, siteUrl)).toMatchObject({
+			registrationOpen: true,
+			registrationUrl: siteUrl
+		});
+
+		await setRegistrationOpen(await anAdmin(), db, false);
+
+		expect((await projectorView(anAnonymousVisitor(), db, siteUrl)).registrationOpen).toBe(false);
 	});
 });
