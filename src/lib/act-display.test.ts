@@ -3,6 +3,7 @@ import {
 	actStatuses,
 	actTitle,
 	formatTimestamp,
+	isRecentlyChanged,
 	leadName,
 	statusHistory,
 	statusLabels,
@@ -78,5 +79,19 @@ describe('statusHistory', () => {
 			label: 'Withdrawn',
 			at: withdrawnAt
 		});
+	});
+});
+
+describe('isRecentlyChanged', () => {
+	const now = new Date('2027-02-26T19:00:00Z');
+
+	it('is true for a Media Link changed within the last day', () => {
+		expect(isRecentlyChanged(new Date('2027-02-26T18:59:00Z'), now)).toBe(true);
+		expect(isRecentlyChanged(new Date('2027-02-25T19:00:01Z'), now)).toBe(true);
+	});
+
+	it('is false once the change is a day old or more', () => {
+		expect(isRecentlyChanged(new Date('2027-02-25T19:00:00Z'), now)).toBe(false);
+		expect(isRecentlyChanged(new Date('2027-02-20T19:00:00Z'), now)).toBe(false);
 	});
 });

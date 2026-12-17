@@ -45,6 +45,11 @@ export function formatTimestamp(date: Date, timeZone?: string): string {
 	}).format(date);
 }
 
+/** Whether a Media Link changed within the last day, so the audio person's list can flag it. */
+export function isRecentlyChanged(changedAt: Date, now: Date): boolean {
+	return now.getTime() - changedAt.getTime() < 24 * 60 * 60 * 1000;
+}
+
 /** When the Act reached each status it has reached, oldest first. */
 export function statusHistory(act: {
 	createdAt: Date;
