@@ -8,5 +8,5 @@
 <ul>
 	<li><a href="/staff/check-in">Check-In</a></li>
 	<li><a href="/staff/backstage">Backstage</a></li>
-	<li><a href="/staff/audio">Audio</a></li>
+	<li><a href="/staff/media-links">Media Links</a></li>
 </ul>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { statusLabels, unitLabel } from '#lib/act-display.ts';
-	import { removeAudio, replaceAudio, withdraw } from '#lib/remote/act.remote.ts';
+	import { withdraw } from '#lib/remote/act.remote.ts';
 	import type { getMyAct } from '#lib/remote/act.remote.ts';
 
 	type Act = NonNullable<Awaited<ReturnType<typeof getMyAct>>>;
@@ -53,42 +53,10 @@
 			None
 		{/if}
 	</dd>
-
-	<dt>Audio Track</dt>
-	<dd>{act.audioFilename ?? 'None'}</dd>
 </dl>
 
 {#if act.lock === null}
 	<p><a class="button" href="/act/edit">Edit your Act</a></p>
-
-	<details class="audio">
-		<summary>{act.audioFilename ? 'Replace your Audio Track' : 'Add an Audio Track'}</summary>
-		<form {...replaceAudio} enctype="multipart/form-data">
-			{#each replaceAudio.fields.issues() ?? [] as issue (issue.message)}
-				<p class="issue" role="alert">{issue.message}</p>
-			{/each}
-			<label>
-				Audio file (mp3, m4a/aac, wav, ogg, or flac, up to 100 MB)
-				<input
-					{...replaceAudio.fields.audio.as('file')}
-					accept=".mp3,.m4a,.aac,.wav,.ogg,.flac,audio/*"
-					required
-				/>
-				{#each replaceAudio.fields.audio.issues() ?? [] as issue (issue.message)}
-					<span class="issue">{issue.message}</span>
-				{/each}
-			</label>
-			<button disabled={!!replaceAudio.pending}>{act.audioFilename ? 'Replace' : 'Upload'}</button>
-		</form>
-		{#if act.audioFilename}
-			<form {...removeAudio}>
-				{#each removeAudio.fields.issues() ?? [] as issue (issue.message)}
-					<p class="issue" role="alert">{issue.message}</p>
-				{/each}
-				<button class="danger" disabled={!!removeAudio.pending}>Remove {act.audioFilename}</button>
-			</form>
-		{/if}
-	</details>
 
 	<details class="withdraw">
 		<summary>Withdraw your Act</summary>
@@ -132,12 +100,10 @@
 		text-decoration: none;
 	}
 
-	.audio,
 	.withdraw {
 		margin-top: 1.5rem;
 	}
 
-	.audio summary,
 	.withdraw summary {
 		cursor: pointer;
 		font-weight: 700;

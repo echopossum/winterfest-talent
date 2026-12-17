@@ -15,7 +15,6 @@
 		description: string | null;
 		mediaLink?: string | null;
 		performers: { firstName: string; lastName: string }[];
-		audioFilename?: string | null;
 	};
 
 	// Registering and editing share the form: same fields, same validation.
@@ -44,8 +43,7 @@
 		council,
 		description,
 		mediaLink,
-		performers,
-		audio
+		performers
 	} = $derived(remote.fields);
 
 	// Prefill once, when editing.
@@ -201,16 +199,6 @@
 		</span>
 		<input {...mediaLink.as('text')} inputmode="url" placeholder="https://" />
 		{@render fieldIssues(mediaLink.issues())}
-	</label>
-
-	<label>
-		Audio Track (optional)
-		<span class="hint">
-			Music for your Act: mp3, m4a/aac, wav, ogg, or flac, up to 100 MB.
-			{#if initial?.audioFilename}Choosing a file replaces {initial.audioFilename}.{/if}
-		</span>
-		<input {...audio.as('file')} accept=".mp3,.m4a,.aac,.wav,.ogg,.flac,audio/*" />
-		{@render fieldIssues(audio.issues())}
 	</label>
 
 	<button class="primary" disabled={!!remote.pending}>{submitLabel}</button>

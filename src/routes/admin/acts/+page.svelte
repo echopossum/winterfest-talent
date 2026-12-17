@@ -33,7 +33,6 @@
 				<th>Council</th>
 				<th>State</th>
 				<th>Media Link</th>
-				<th>Audio Track</th>
 			</tr>
 		</thead>
 		<tbody>
@@ -51,7 +50,6 @@
 							No
 						{/if}
 					</td>
-					<td>{act.audioFilename ? 'Yes' : 'No'}</td>
 				</tr>
 			{/each}
 		</tbody>
