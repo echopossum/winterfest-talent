@@ -24,9 +24,9 @@
 	<h2>Registration Open</h2>
 	<p role="status">
 		Registration is <strong>{open ? 'open' : 'closed'}</strong>.
-		{open
-			? 'New Acts can register, and Lead Performers can edit their Act.'
-			: 'New Acts can’t register, and Lead Performers can’t edit their Act. The site stays live.'}
+		{open ? 'New Acts can register.' : 'New Acts can’t register.'}
+		This switch controls new registrations only. It doesn’t lock existing Acts: Lead Performers can still
+		edit or withdraw their Registered Act.
 	</p>
 
 	<button class="primary" onclick={toggle} disabled={setRegistrationOpen.pending > 0}>

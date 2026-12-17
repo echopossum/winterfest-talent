@@ -78,20 +78,16 @@ type ActRow = typeof acts.$inferSelect;
 
 /**
  * Why the owning account can't edit or withdraw an Act right now, or null when it can: only while
- * the Act is Registered and Registration Open is on. (Admins are exempt, and don't ask.)
+ * the Act is Registered; Registration Open only governs new Acts. (Admins are exempt, and don't ask.)
  */
-export function ownerChangeBlock(
-	status: ActRow['status'],
-	registrationOpen: boolean
-): 'act_locked' | 'registration_closed' | null {
-	if (status !== 'registered') return 'act_locked';
-	return registrationOpen ? null : 'registration_closed';
+export function ownerChangeBlock(status: ActRow['status']): 'act_locked' | null {
+	return status === 'registered' ? null : 'act_locked';
 }
 
 /**
  * Loads and locks an Act the actor is about to change in this transaction, so its status can't
  * change (say, by Check In) before the change commits. Admins may change any Act in any state; the
- * owning account only while the Act is Registered and Registration Open is on. Someone else's Act,
+ * owning account only while the Act is Registered. Someone else's Act,
  * and one that does not exist, are both "not permitted".
  */
 export async function loadChangeableAct(actor: Actor, tx: Tx, actId: string): Promise<ActRow> {
@@ -102,7 +98,7 @@ export async function loadChangeableAct(actor: Actor, tx: Tx, actId: string): Pr
 	if (!act || (!isAdmin && act.ownerId !== user.userId)) throw new DomainError('not_permitted');
 
 	if (!isAdmin) {
-		const block = ownerChangeBlock(act.status, await isRegistrationOpen(tx));
+		const block = ownerChangeBlock(act.status);
 		if (block) throw new DomainError(block);
 	}
 
@@ -166,7 +162,7 @@ export type MyActView = Act & {
 	/** The phone formatted for display. */
 	phone: string;
 	/** Why the Lead Performer can't edit or withdraw the Act right now; null when they can. */
-	lock: 'act_locked' | 'registration_closed' | null;
+	lock: 'act_locked' | null;
 };
 
 /** The actor's current Act as the "my Act" page shows it; null when they have none. */
@@ -183,6 +179,6 @@ export async function getMyActView(actor: Actor, db: Db): Promise<MyActView | nu
 		...act,
 		audioFilename: track?.originalFilename ?? null,
 		phone: formatPhone(act.phone),
-		lock: ownerChangeBlock(act.status, await isRegistrationOpen(db))
+		lock: ownerChangeBlock(act.status)
 	};
 }

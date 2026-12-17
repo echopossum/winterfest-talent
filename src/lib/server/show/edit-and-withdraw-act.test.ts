@@ -95,12 +95,21 @@ describe('a Lead Performer editing their Act', () => {
 		}
 	);
 
-	it('is blocked as "Registration closed" while Registration Open is off', async () => {
+	it('still works while Registration Open is off', async () => {
 		const { act, owner } = await anActInState('registered');
 		await setOpen(false);
 
+		await editAct(owner, db, act.id, actDetails({ firstName: 'Fixed' }));
+
+		expect((await storedAct(act.id)).firstName).toBe('Fixed');
+	});
+
+	it('is still blocked as "Act locked" after Check-In while Registration Open is off', async () => {
+		const { act, owner } = await anActInState('checked_in');
+		await setOpen(false);
+
 		await expect(editAct(owner, db, act.id, actDetails())).rejects.toMatchObject({
-			code: 'registration_closed'
+			code: 'act_locked'
 		});
 	});
 });
@@ -140,12 +149,21 @@ describe('a Lead Performer withdrawing their Act', () => {
 		}
 	);
 
-	it('is blocked as "Registration closed" while Registration Open is off', async () => {
+	it('still works while Registration Open is off', async () => {
 		const { act, owner } = await anActInState('registered');
 		await setOpen(false);
 
+		await moveAct(owner, db, act.id, 'withdraw');
+
+		expect((await storedAct(act.id)).status).toBe('withdrawn');
+	});
+
+	it('is still blocked as "Act locked" after Check-In while Registration Open is off', async () => {
+		const { act, owner } = await anActInState('checked_in');
+		await setOpen(false);
+
 		await expect(moveAct(owner, db, act.id, 'withdraw')).rejects.toMatchObject({
-			code: 'registration_closed'
+			code: 'act_locked'
 		});
 	});
 

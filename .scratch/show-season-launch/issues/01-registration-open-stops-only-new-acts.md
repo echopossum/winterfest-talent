@@ -4,13 +4,13 @@
 
 **Blocked by:** None (can start immediately).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] With Registration Open off, registering a new Act is refused with `registration_closed`, and the visitor sees a clear "registration is closed" message
-- [ ] With Registration Open off, the owner can edit a Registered Act
-- [ ] With Registration Open off, the owner can withdraw a Registered Act
-- [ ] Owner edit and withdraw after Check-In are still refused with `act_locked`, whether Registration Open is on or off
-- [ ] My Act no longer reports a "registration closed" lock
-- [ ] The Admin settings copy says the switch controls new registrations only and doesn't lock existing Acts
-- [ ] Show module tests cover these through its public interface; tests that expected `registration_closed` on edit or withdraw are updated
-- [ ] `npm run verify` passes; Svelte changes are clean in `svelte-autofixer`
+- [x] With Registration Open off, registering a new Act is refused with `registration_closed`, and the visitor sees a clear "registration is closed" message
+- [x] With Registration Open off, the owner can edit a Registered Act
+- [x] With Registration Open off, the owner can withdraw a Registered Act
+- [x] Owner edit and withdraw after Check-In are still refused with `act_locked`, whether Registration Open is on or off
+- [x] My Act no longer reports a "registration closed" lock
+- [x] The Admin settings copy says the switch controls new registrations only and doesn't lock existing Acts
+- [x] Show module tests cover these through its public interface; tests that expected `registration_closed` on edit or withdraw are updated
+- [x] `npm run verify` passes; Svelte changes are clean in `svelte-autofixer`
