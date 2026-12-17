@@ -110,35 +110,37 @@
 	}
 }
 
-/* Plain-HTML form and button styles still used by pages not yet restyled. */
-label {
-	display: grid;
-	gap: 0.25rem;
-	margin-bottom: 1rem;
-	font-weight: 600;
-}
+/* Plain-HTML form and button styles for pages not yet restyled. In the base layer so shadcn utilities win. */
+@layer base {
+	label {
+		display: grid;
+		gap: 0.25rem;
+		margin-bottom: 1rem;
+		font-weight: 600;
+	}
 
-input,
-select,
-textarea {
-	padding: 0.5rem 0.75rem;
-	border: 1px solid var(--input);
-	border-radius: var(--radius-md);
-	background: var(--card);
-	color: var(--foreground);
-	font: inherit;
-	font-weight: 400;
-}
+	input,
+	select,
+	textarea {
+		padding: 0.5rem 0.75rem;
+		border: 1px solid var(--input);
+		border-radius: var(--radius-md);
+		background: var(--card);
+		color: var(--foreground);
+		font: inherit;
+		font-weight: 400;
+	}
 
-input[aria-invalid='true'],
-select[aria-invalid='true'],
-textarea[aria-invalid='true'] {
-	border-color: var(--destructive);
-}
+	input[aria-invalid='true'],
+	select[aria-invalid='true'],
+	textarea[aria-invalid='true'] {
+		border-color: var(--destructive);
+	}
 
-button {
-	font: inherit;
-	cursor: pointer;
+	button {
+		font: inherit;
+		cursor: pointer;
+	}
 }
 
 .primary {

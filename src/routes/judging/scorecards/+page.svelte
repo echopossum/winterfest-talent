@@ -1,4 +1,5 @@
 <script lang="ts">
+	import * as Card from '#lib/components/ui/card/index.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import { getMyScorecards } from '#lib/remote/judging.remote.ts';
 
@@ -17,48 +18,29 @@
 {#if scorecards.length === 0}
 	<p>You haven't submitted any Scorecards yet.</p>
 {:else}
-	{#each scorecards as card (card.id)}
-		<section aria-label="Scorecard for Act #{card.stageNumber}">
-			<h2>#{card.stageNumber} {card.firstName} {card.lastName}</h2>
-			<table>
-				<tbody>
-					{#each card.scores as s (s.categoryId)}
-						<tr>
-							<th scope="row">{s.name}</th>
-							<td>{s.score} / {s.maximum}</td>
-						</tr>
-					{/each}
-				</tbody>
-				<tfoot>
-					<tr>
-						<th scope="row">Total</th>
-						<td>{card.total}</td>
-					</tr>
-				</tfoot>
-			</table>
-		</section>
-	{/each}
+	<div class="grid gap-4">
+		{#each scorecards as card (card.id)}
+			<section aria-label="Scorecard for Act #{card.stageNumber}">
+				<Card.Card>
+					<h2 class="mb-0">#{card.stageNumber} {card.firstName} {card.lastName}</h2>
+					<table class="w-full">
+						<tbody>
+							{#each card.scores as s (s.categoryId)}
+								<tr>
+									<th scope="row" class="py-1 text-left font-semibold">{s.name}</th>
+									<td class="py-1">{s.score} / {s.maximum}</td>
+								</tr>
+							{/each}
+						</tbody>
+						<tfoot>
+							<tr class="border-t font-bold">
+								<th scope="row" class="py-1 text-left">Total</th>
+								<td class="py-1">{card.total}</td>
+							</tr>
+						</tfoot>
+					</table>
+				</Card.Card>
+			</section>
+		{/each}
+	</div>
 {/if}
-
-<style>
-	section {
-		margin-bottom: 1.5rem;
-	}
-
-	table {
-		width: 100%;
-		border-collapse: collapse;
-	}
-
-	th,
-	td {
-		padding: 0.25rem 0;
-		text-align: left;
-	}
-
-	tfoot th,
-	tfoot td {
-		border-top: 1px solid currentColor;
-		font-weight: bold;
-	}
-</style>

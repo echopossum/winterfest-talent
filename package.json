@@ -20,6 +20,8 @@
 		"db:studio": "drizzle-kit studio"
 	},
 	"devDependencies": {
+		"@internationalized/date": "^3.12.4",
+		"@lucide/svelte": "^1.93.0",
 		"@sveltejs/adapter-vercel": "^7.0.5",
 		"@sveltejs/kit": "3.0.1",
 		"@sveltejs/vite-plugin-svelte": "7.2.0",

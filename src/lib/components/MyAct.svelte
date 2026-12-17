@@ -1,168 +1,95 @@
 <script lang="ts">
 	import { statusLabels, unitLabel } from '#lib/act-display.ts';
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import FormIssues from '#lib/components/FormIssues.svelte';
+	import { buttonVariants } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
 	import { withdraw } from '#lib/remote/act.remote.ts';
 	import type { getMyAct } from '#lib/remote/act.remote.ts';
 
 	type Act = NonNullable<Awaited<ReturnType<typeof getMyAct>>>;
 
 	let { act }: { act: Act } = $props();
+
+	let withdrawForm = $state<HTMLFormElement>();
 </script>
 
-<section class="stage-number" aria-labelledby="stage-number-label">
-	<p id="stage-number-label">Your Stage Number</p>
-	<p class="number">#{act.stageNumber}</p>
-	<p>This is the number you'll be called to the stage by. It never changes.</p>
+<section
+	class="mb-8 rounded-xl bg-roundel-deep p-5 text-center text-white"
+	aria-labelledby="stage-number-label"
+>
+	<p id="stage-number-label" class="mb-0 font-bold tracking-widest uppercase">Your Stage Number</p>
+	<p class="mb-0 text-6xl leading-tight font-extrabold">#{act.stageNumber}</p>
+	<p class="mb-0">This is the number you'll be called to the stage by. It never changes.</p>
 </section>
 
-<h2>Your Act</h2>
+<Card.Card class="mb-6">
+	<h2 class="mb-0">Your Act</h2>
 
-<dl>
-	<dt>Lead Performer</dt>
-	<dd>{act.firstName} {act.lastName}</dd>
+	<dl class="grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
+		<dt class="font-bold">Lead Performer</dt>
+		<dd class="m-0">{act.firstName} {act.lastName}</dd>
 
-	{#if act.performers.length > 0}
-		<dt>Performers</dt>
-		<dd>
-			<ul>
-				{#each act.performers as performer, index (index)}
-					<li>{performer.firstName} {performer.lastName}</li>
-				{/each}
-			</ul>
-		</dd>
-	{/if}
-
-	<dt>Unit</dt>
-	<dd>{unitLabel(act) ?? 'Other'} · {act.council}</dd>
-
-	<dt>Email</dt>
-	<dd>{act.email}</dd>
-
-	<dt>Phone</dt>
-	<dd>{act.phone}</dd>
-
-	{#if act.description}
-		<dt>Description</dt>
-		<dd class="description">{act.description}</dd>
-	{/if}
-
-	<dt>Media Link</dt>
-	<dd>
-		{#if act.mediaLink}
-			<a href={act.mediaLink} target="_blank" rel="noopener noreferrer">{act.mediaLink}</a>
-		{:else}
-			None
+		{#if act.performers.length > 0}
+			<dt class="font-bold">Performers</dt>
+			<dd class="m-0">
+				<ul class="mb-0">
+					{#each act.performers as performer, index (index)}
+						<li>{performer.firstName} {performer.lastName}</li>
+					{/each}
+				</ul>
+			</dd>
 		{/if}
-	</dd>
-</dl>
+
+		<dt class="font-bold">Unit</dt>
+		<dd class="m-0">{unitLabel(act) ?? 'Other'} · {act.council}</dd>
+
+		<dt class="font-bold">Email</dt>
+		<dd class="m-0 break-all">{act.email}</dd>
+
+		<dt class="font-bold">Phone</dt>
+		<dd class="m-0">{act.phone}</dd>
+
+		{#if act.description}
+			<dt class="font-bold">Description</dt>
+			<dd class="m-0 whitespace-pre-line">{act.description}</dd>
+		{/if}
+
+		<dt class="font-bold">Media Link</dt>
+		<dd class="m-0 break-all">
+			{#if act.mediaLink}
+				<a href={act.mediaLink} target="_blank" rel="noopener noreferrer">{act.mediaLink}</a>
+			{:else}
+				None
+			{/if}
+		</dd>
+	</dl>
+</Card.Card>
 
 {#if act.lock === null}
-	<p><a class="button" href="/act/edit">Edit your Act</a></p>
+	<div class="flex flex-wrap gap-3">
+		<a class={buttonVariants({ variant: 'outline', size: 'lg' })} href="/act/edit">
+			Edit your Act
+		</a>
 
-	<details class="withdraw">
-		<summary>Withdraw your Act</summary>
-		<form {...withdraw}>
-			{#each withdraw.fields.issues() ?? [] as issue (issue.message)}
-				<p class="issue" role="alert">{issue.message}</p>
-			{/each}
-			<p>
-				Withdrawing takes your Act out of the show, and Stage Number #{act.stageNumber} is never reused.
-				You can register a new Act afterwards while registration is open.
-			</p>
-			<button class="danger" disabled={!!withdraw.pending}>Yes, withdraw my Act</button>
+		<form {...withdraw} bind:this={withdrawForm}>
+			<FormIssues issues={withdraw.fields.issues()} />
+			<ConfirmDialog
+				triggerLabel="Withdraw your Act"
+				title="Withdraw your Act?"
+				description="Withdrawing takes your Act out of the show, and Stage Number #{act.stageNumber} is never reused. You can register a new Act afterwards while registration is open."
+				confirmLabel="Yes, withdraw my Act"
+				onconfirm={() => withdrawForm?.requestSubmit()}
+			/>
 		</form>
-	</details>
+	</div>
 {:else if act.lock === 'act_locked'}
-	<p class="notice" role="status">
+	<p class="border-l-4 border-destructive bg-card p-4" role="status">
 		Your Act is {statusLabels[act.status]}, so it is locked. To change or withdraw it, ask an Admin.
 	</p>
 {:else}
-	<p class="notice" role="status">
+	<p class="border-l-4 border-destructive bg-card p-4" role="status">
 		Registration is closed right now, so your Act can't be changed. To change or withdraw it, ask an
 		Admin.
 	</p>
 {/if}
-
-<style>
-	.notice {
-		margin-top: 1.5rem;
-		padding: 1rem;
-		border-left: 4px solid #c8102e;
-		background: white;
-	}
-
-	.button {
-		display: inline-block;
-		padding: 0.5rem 1rem;
-		border: 2px solid #10325c;
-		border-radius: 0.375rem;
-		color: #10325c;
-		font-weight: 700;
-		text-decoration: none;
-	}
-
-	.withdraw {
-		margin-top: 1.5rem;
-	}
-
-	.withdraw summary {
-		cursor: pointer;
-		font-weight: 700;
-	}
-
-	.danger {
-		padding: 0.5rem 1rem;
-		border: 0;
-		border-radius: 0.375rem;
-		background: #c8102e;
-		color: white;
-		font-weight: 700;
-	}
-
-	.stage-number {
-		margin-bottom: 2rem;
-		padding: 1.25rem;
-		border-radius: 0.5rem;
-		background: #10325c;
-		color: white;
-		text-align: center;
-	}
-
-	.stage-number p {
-		margin: 0;
-	}
-
-	#stage-number-label {
-		font-weight: 700;
-		text-transform: uppercase;
-		letter-spacing: 0.05em;
-	}
-
-	.number {
-		font-size: 4rem;
-		font-weight: 800;
-		line-height: 1.1;
-	}
-
-	dl {
-		display: grid;
-		grid-template-columns: max-content 1fr;
-		gap: 0.5rem 1.5rem;
-	}
-
-	dt {
-		font-weight: 700;
-	}
-
-	dd {
-		margin: 0;
-	}
-
-	ul {
-		margin: 0;
-		padding-left: 1.25rem;
-	}
-
-	.description {
-		white-space: pre-line;
-	}
-</style>
