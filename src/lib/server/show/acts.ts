@@ -61,7 +61,11 @@ export async function registerAct(
 		return await writeActWithAudio(db, options.audio, async (tx, store) => {
 			const [act] = await tx
 				.insert(acts)
-				.values({ ...details, ownerId: userId })
+				.values({
+					...details,
+					ownerId: userId,
+					mediaLinkChangedAt: details.mediaLink ? new Date() : null
+				})
 				.returning();
 			await replacePerformers(tx, act.id, performerNames);
 			await store(act.id);
@@ -121,10 +125,17 @@ export async function editAct(
 	options: ActWriteOptions = {}
 ): Promise<Act> {
 	return writeActWithAudio(db, options.audio, async (tx, store) => {
-		await loadChangeableAct(actor, tx, actId);
+		const current = await loadChangeableAct(actor, tx, actId);
 		const { performers: performerNames, ...details } = parseActDetails(input);
 
-		const [act] = await tx.update(acts).set(details).where(eq(acts.id, actId)).returning();
+		// The changed-at time moves only when the stored link itself changes (set, replaced, cleared).
+		const linkChange =
+			details.mediaLink === current.mediaLink ? {} : { mediaLinkChangedAt: new Date() };
+		const [act] = await tx
+			.update(acts)
+			.set({ ...details, ...linkChange })
+			.where(eq(acts.id, actId))
+			.returning();
 		await replacePerformers(tx, actId, performerNames);
 		await store(actId);
 

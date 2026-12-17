@@ -10,7 +10,7 @@ import { lockCategories, type Category } from './categories.ts';
 import { DomainError } from './errors.ts';
 
 /** An Act a Judge can score, flagged when it is the On Stage Act. */
-export type ScorableAct = Act & { onStage: boolean };
+export type ScorableAct = Omit<Act, 'mediaLink' | 'mediaLinkChangedAt'> & { onStage: boolean };
 
 /**
  * The Acts a Judge can still score: the On Stage Act first, then Performed Acts by most recent
@@ -46,7 +46,11 @@ export async function listScorableActs(
 		.orderBy(desc(acts.performedAt), desc(acts.stageNumber));
 
 	const scorable = await withPerformers(db, [...unscoredOnStage, ...performed]);
-	return scorable.map((act) => ({ ...act, onStage: act.id === onStageId }));
+	// Judges see nothing about media, so the Media Link is left out.
+	return scorable.map(({ mediaLink: _link, mediaLinkChangedAt: _changed, ...act }) => ({
+		...act,
+		onStage: act.id === onStageId
+	}));
 }
 
 /**

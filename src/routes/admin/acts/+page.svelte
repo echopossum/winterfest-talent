@@ -32,6 +32,7 @@
 				<th>Unit</th>
 				<th>Council</th>
 				<th>State</th>
+				<th>Media Link</th>
 				<th>Audio Track</th>
 			</tr>
 		</thead>
@@ -43,6 +44,13 @@
 					<td>{unitLabel(act) ?? 'Other'}</td>
 					<td>{act.council}</td>
 					<td>{statusLabels[act.status]}</td>
+					<td>
+						{#if act.mediaLink}
+							<a href={act.mediaLink} target="_blank" rel="noopener noreferrer">Open</a>
+						{:else}
+							No
+						{/if}
+					</td>
 					<td>{act.audioFilename ? 'Yes' : 'No'}</td>
 				</tr>
 			{/each}
