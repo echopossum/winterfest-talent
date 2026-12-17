@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage } from '#lib/remote-error.ts';
 	import { actTitle, leadName } from '#lib/act-display.ts';
 	import Field from '#lib/components/Field.svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.ts';
@@ -100,7 +101,7 @@
 			lastSeen = null;
 		} catch (e) {
 			confirming = false;
-			failure = (e as { body?: { message?: string } })?.body?.message ?? 'Something went wrong.';
+			failure = errorMessage(e);
 			getScorableActs(judgeParam).refresh();
 		} finally {
 			submitting = false;

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { scorecards, scorecardScores } from '#lib/server/db/schema.ts';
+import { eq } from 'drizzle-orm';
+import { scorecards, scorecardScores, user } from '#lib/server/db/schema.ts';
 import {
 	DomainError,
 	createCategory,
+	getActJudgeTotals,
 	getResults,
 	listScorecardsForAct,
 	moveAct,
@@ -197,6 +199,40 @@ describe('the Results', () => {
 		];
 		for (const actor of actors) {
 			await expect(getResults(actor, db)).rejects.toBeInstanceOf(DomainError);
+		}
+	});
+});
+
+describe("an Act's Scorecard Totals per Judge", () => {
+	it('lists every Judge on the panel, with a null total for a missing Scorecard', async () => {
+		const scored = await aJudge();
+		const missing = await aJudge();
+		const category = await aCategory();
+		const act = await aScoredAct([scored], category, [38]);
+
+		const lines = await getActJudgeTotals(await anAdmin(), db, act.id);
+
+		expect(lines.find((l) => l.judgeId === scored.userId)).toMatchObject({ total: 38 });
+		expect(lines.find((l) => l.judgeId === missing.userId)).toMatchObject({ total: null });
+	});
+
+	it('keeps a Scorecard whose Judge has left the panel, after the panel', async () => {
+		const judge = await aJudge();
+		const former = await aJudge();
+		const category = await aCategory();
+		const act = await aScoredAct([judge, former], category, [30, 20]);
+		await db.update(user).set({ role: null }).where(eq(user.id, former.userId));
+
+		const lines = await getActJudgeTotals(await anAdmin(), db, act.id);
+
+		expect(lines.at(-1)).toMatchObject({ judgeId: former.userId, total: 20 });
+		expect(lines.find((l) => l.judgeId === judge.userId)).toMatchObject({ total: 30 });
+	});
+
+	it('rejects everyone who is not an Admin', async () => {
+		const { act } = await anActInState('performed');
+		for (const actor of [await aStaffMember(), await aJudge(), anAnonymousVisitor()]) {
+			await expect(getActJudgeTotals(actor, db, act.id)).rejects.toBeInstanceOf(DomainError);
 		}
 	});
 });

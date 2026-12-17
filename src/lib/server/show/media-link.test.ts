@@ -100,7 +100,7 @@ describe('editing the Media Link', () => {
 	});
 
 	it('leaves the changed-at time alone when the link is unchanged', async () => {
-		const { owner, act } = await register('https://example.test/1');
+		const { owner } = await register('https://example.test/1');
 		const first = (await getMyActView(owner, db))!.mediaLinkChangedAt;
 		await new Promise((r) => setTimeout(r, 15));
 		await editMyAct(
@@ -111,7 +111,6 @@ describe('editing the Media Link', () => {
 		const view = await getMyActView(owner, db);
 		expect(view?.council).toBe('New');
 		expect(view?.mediaLinkChangedAt).toEqual(first);
-		void act;
 	});
 
 	it('leaves a never-set time null on an unrelated edit', async () => {

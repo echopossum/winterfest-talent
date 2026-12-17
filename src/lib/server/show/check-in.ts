@@ -2,17 +2,23 @@ import { and, asc, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { acts } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
-import { actSearchMatches, runningOrder, withPerformers, type Act } from './act-queries.ts';
+import {
+	actSearchMatches,
+	runningOrder,
+	withPerformers,
+	withoutMediaLink,
+	type ActWithoutMediaLink
+} from './act-queries.ts';
 import { assertCanEnter } from './areas.ts';
 
-export type RunningOrderEntry = Act & { position: number };
+export type RunningOrderEntry = ActWithoutMediaLink & { position: number };
 
 /** Every Act still to check in (Registered), by Stage Number, narrowed by the search text. */
 export async function searchCheckIn(
 	actor: Actor,
 	db: Db,
 	{ query }: { query: string }
-): Promise<Act[]> {
+): Promise<ActWithoutMediaLink[]> {
 	assertCanEnter(actor, 'staff');
 
 	const matches = actSearchMatches(query);
@@ -23,7 +29,7 @@ export async function searchCheckIn(
 		.where(and(eq(acts.status, 'registered'), ...matches))
 		.orderBy(asc(acts.stageNumber));
 
-	return withPerformers(db, rows);
+	return (await withPerformers(db, rows)).map(withoutMediaLink);
 }
 
 /** Checked In Acts waiting to perform, by when they joined the queue then Stage Number. */
@@ -36,5 +42,8 @@ export async function listRunningOrder(actor: Actor, db: Db): Promise<RunningOrd
 		.where(runningOrder.where)
 		.orderBy(...runningOrder.orderBy);
 
-	return (await withPerformers(db, rows)).map((act, index) => ({ ...act, position: index + 1 }));
+	return (await withPerformers(db, rows)).map((act, index) => ({
+		...withoutMediaLink(act),
+		position: index + 1
+	}));
 }

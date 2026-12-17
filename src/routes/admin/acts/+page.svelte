@@ -4,7 +4,7 @@
 		leadName,
 		statusHistory,
 		statusLabels,
-		unitLabel
+		unitOrOther
 	} from '#lib/act-display.ts';
 	import DataTable from '#lib/components/DataTable.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
@@ -21,7 +21,7 @@
 	const columns: ColumnDef<AdminAct>[] = [
 		{ id: 'stageNumber', header: 'Stage Number', accessorFn: (act) => act.stageNumber },
 		{ id: 'name', header: 'Lead Performer', accessorFn: (act) => leadName(act) },
-		{ id: 'unit', header: 'Unit', accessorFn: (act) => unitLabel(act) ?? 'Other' },
+		{ id: 'unit', header: 'Unit', accessorFn: (act) => unitOrOther(act) },
 		{ id: 'status', header: 'Status', accessorFn: (act) => statusLabels[act.status] },
 		{
 			id: 'others',
@@ -49,7 +49,7 @@
 		{:else if columnId === 'name'}
 			{leadName(act)}
 		{:else if columnId === 'unit'}
-			{unitLabel(act) ?? 'Other'}
+			{unitOrOther(act)}
 		{:else if columnId === 'status'}
 			<Badge variant={act.status === 'withdrawn' ? 'destructive' : 'secondary'}>
 				{statusLabels[act.status]}
@@ -67,7 +67,7 @@
 			</dd>
 
 			<dt class="font-bold">Unit and Council</dt>
-			<dd>{unitLabel(act) ?? 'Other'} · {act.council}</dd>
+			<dd>{unitOrOther(act)} · {act.council}</dd>
 
 			<dt class="font-bold">Contact</dt>
 			<dd>

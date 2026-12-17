@@ -1,13 +1,9 @@
 <script lang="ts">
-	import { judgeScorecardTotals } from '#lib/results-display.ts';
-	import { getActScorecards } from '#lib/remote/admin-scorecards.remote.ts';
-	import { getJudgingPanel } from '#lib/remote/judging.remote.ts';
+	import { getActJudgeScorecards } from '#lib/remote/results.remote.ts';
 
 	let { actId }: { actId: string } = $props();
 
-	const lines = $derived(
-		judgeScorecardTotals(await getJudgingPanel(), await getActScorecards(actId))
-	);
+	const lines = $derived(await getActJudgeScorecards(actId));
 </script>
 
 {#if lines.length === 0}

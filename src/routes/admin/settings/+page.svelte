@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage } from '#lib/remote-error.ts';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -15,7 +16,7 @@
 		try {
 			await setRegistrationOpen(!open);
 		} catch (e) {
-			failure = (e as { body?: { message?: string } })?.body?.message ?? 'That didn’t work.';
+			failure = errorMessage(e, 'That didn’t work.');
 		}
 	}
 </script>
@@ -39,6 +40,7 @@
 				title="Close registration?"
 				description="New Acts won’t be able to register. Existing Acts are not affected, and you can open registration again at any time."
 				confirmLabel="Close registration"
+				variant="default"
 				onconfirm={toggle}
 			/>
 		{:else}

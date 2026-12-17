@@ -5,7 +5,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 import { describe, expect, inject, it } from 'vitest';
-import { checkMigrations } from './migration-check.ts';
+import { checkMigrations, migrationCheckTarget } from './migration-check.ts';
 
 const journalTags: string[] = JSON.parse(
 	readFileSync('./drizzle/meta/_journal.json', 'utf8')
@@ -78,5 +78,36 @@ describe('checkMigrations', () => {
 		await checkMigrations(empty);
 		await checkMigrations(partial);
 		expect([await snapshot(empty), await snapshot(partial)]).toEqual(before);
+	});
+});
+
+describe('migrationCheckTarget', () => {
+	it('skips builds outside Vercel, such as local builds and verify', () => {
+		expect(migrationCheckTarget({})).toEqual({ action: 'skip' });
+		expect(migrationCheckTarget({ DATABASE_URL_UNPOOLED: 'postgres://x' })).toEqual({
+			action: 'skip'
+		});
+	});
+
+	it('checks production and preview deploys against the unpooled database', () => {
+		for (const VERCEL_ENV of ['production', 'preview']) {
+			expect(migrationCheckTarget({ VERCEL_ENV, DATABASE_URL_UNPOOLED: 'postgres://x' })).toEqual({
+				action: 'check',
+				environment: VERCEL_ENV,
+				url: 'postgres://x'
+			});
+		}
+	});
+
+	it('fails a production or preview deploy that has no unpooled database URL', () => {
+		for (const VERCEL_ENV of ['production', 'preview']) {
+			const target = migrationCheckTarget({ VERCEL_ENV });
+			expect(target).toMatchObject({ action: 'fail' });
+			expect(target).toHaveProperty('message', expect.stringContaining('DATABASE_URL_UNPOOLED'));
+		}
+	});
+
+	it('skips other Vercel environments such as development', () => {
+		expect(migrationCheckTarget({ VERCEL_ENV: 'development' })).toEqual({ action: 'skip' });
 	});
 });

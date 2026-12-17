@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { statusLabels, unitLabel } from '#lib/act-display.ts';
+	import { statusLabels, unitOrOther } from '#lib/act-display.ts';
 	import ActScorecards from '#lib/components/ActScorecards.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import FormIssues from '#lib/components/FormIssues.svelte';
@@ -50,7 +50,7 @@
 			{/if}
 
 			<dt class="font-bold">Unit</dt>
-			<dd class="m-0">{unitLabel(act) ?? 'Other'} · {act.council}</dd>
+			<dd class="m-0">{unitOrOther(act)} · {act.council}</dd>
 
 			<dt class="font-bold">Email</dt>
 			<dd class="m-0 break-all">{act.email}</dd>
@@ -89,6 +89,7 @@
 						? `This Act had Performed. Restoring returns it to Performed with its Scorecards and Stage Number #${act.stageNumber}.`
 						: `Restoring returns this Act to Registered with Stage Number #${act.stageNumber}. It will need to check in again.`}
 					confirmLabel="Restore Act"
+					variant="default"
 					onconfirm={() => restoreForm?.requestSubmit()}
 				>
 					{#snippet trigger()}

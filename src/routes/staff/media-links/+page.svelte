@@ -22,7 +22,7 @@
 		return () => clearInterval(timer);
 	});
 
-	const stage = (n: number) => String(n).padStart(3, '0');
+	const formatStageNumber = (n: number) => String(n).padStart(3, '0');
 
 	const columns: ColumnDef<MediaLinkRow>[] = [
 		{ id: 'stageNumber', header: '#', accessorFn: (row) => row.stageNumber },
@@ -68,7 +68,7 @@
 	>
 		{#snippet cell(row, columnId)}
 			{#if columnId === 'stageNumber'}
-				{stage(row.stageNumber)}
+				{formatStageNumber(row.stageNumber)}
 			{:else if columnId === 'leadPerformer'}
 				{row.leadPerformer}
 			{:else if columnId === 'unit'}

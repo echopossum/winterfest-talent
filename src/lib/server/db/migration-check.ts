@@ -41,3 +41,28 @@ export async function checkMigrations(
 		await sql.end();
 	}
 }
+
+export type MigrationCheckTarget =
+	| { action: 'skip' }
+	| { action: 'fail'; message: string }
+	| { action: 'check'; environment: string; url: string };
+
+/**
+ * What the build should do about migrations. Local builds and verify (no `VERCEL_ENV`) skip the
+ * check; a production or preview deploy must be checked, so a missing database URL fails the build
+ * instead of silently skipping.
+ */
+export function migrationCheckTarget(env: {
+	VERCEL_ENV?: string;
+	DATABASE_URL_UNPOOLED?: string;
+}): MigrationCheckTarget {
+	const environment = env.VERCEL_ENV;
+	if (environment !== 'production' && environment !== 'preview') return { action: 'skip' };
+	if (!env.DATABASE_URL_UNPOOLED) {
+		return {
+			action: 'fail',
+			message: `Migration check failed: DATABASE_URL_UNPOOLED is not set for this ${environment} deploy, so migrations can't be verified. Set it in the Vercel project settings.`
+		};
+	}
+	return { action: 'check', environment, url: env.DATABASE_URL_UNPOOLED };
+}

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { errorMessage } from '#lib/remote-error.ts';
+	import type { Role } from '#lib/server/show/index.ts';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import DataTable from '#lib/components/DataTable.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
@@ -31,20 +33,16 @@
 	async function change(userId: string, name: string, value: string, confirm = false) {
 		failure = null;
 		warning = null;
-		const role = value === '' ? null : (value as 'staff' | 'judge' | 'admin');
+		const role = value === '' ? null : (value as Role);
 		try {
 			const result = await setUserRole({ userId, role, confirm });
 			if (result.status === 'warning') {
 				warning = { userId, name, role: value, message: result.message };
 			}
 		} catch (e) {
-			failure = (e as { body?: { message?: string } })?.body?.message ?? 'That didn’t work.';
+			failure = errorMessage(e, 'That didn’t work.');
 		}
 		await getUsers().refresh();
-	}
-
-	function messageOf(e: unknown) {
-		return (e as { body?: { message?: string } })?.body?.message ?? 'That didn’t work.';
 	}
 
 	let notice = $state<string | null>(null);
@@ -62,12 +60,12 @@
 				name: newName,
 				email: newEmail,
 				password: newPassword,
-				role: newRole === '' ? null : (newRole as 'staff' | 'judge' | 'admin')
+				role: newRole === '' ? null : (newRole as Role)
 			});
 			notice = `Created ${newEmail}. Give them the temporary password.`;
 			newName = newEmail = newPassword = newRole = '';
 		} catch (e) {
-			failure = messageOf(e);
+			failure = errorMessage(e, 'That didn’t work.');
 		}
 	}
 
@@ -80,7 +78,7 @@
 			await resetPassword({ userId, password });
 			notice = `Password reset for ${name}. Give them the temporary password.`;
 		} catch (e) {
-			failure = messageOf(e);
+			failure = errorMessage(e, 'That didn’t work.');
 		}
 	}
 
@@ -117,7 +115,7 @@
 			await deleteAccount({ userId: user.id });
 			notice = `Deleted ${user.name}.`;
 		} catch (e) {
-			failure = messageOf(e);
+			failure = errorMessage(e, 'That didn’t work.');
 		}
 	}
 

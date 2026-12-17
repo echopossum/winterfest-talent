@@ -3,7 +3,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { isUniqueViolation, type Db, type Tx } from '../db/client.ts';
 import { acts, category, scorecards, scorecardScores, user } from '../db/schema.ts';
 import { requireUser, type Actor } from './actor.ts';
-import { onStageActId, withPerformers, type Act } from './act-queries.ts';
+import { onStageActId, withPerformers, withoutMediaLink, type Act } from './act-queries.ts';
 import { lockActLifecycle } from './act-lifecycle.ts';
 import { assertCanEnter, assertIsJudge, canEnter } from './areas.ts';
 import { lockCategories, type Category } from './categories.ts';
@@ -47,8 +47,8 @@ export async function listScorableActs(
 
 	const scorable = await withPerformers(db, [...unscoredOnStage, ...performed]);
 	// Judges see nothing about media, so the Media Link is left out.
-	return scorable.map(({ mediaLink: _link, mediaLinkChangedAt: _changed, ...act }) => ({
-		...act,
+	return scorable.map((act) => ({
+		...withoutMediaLink(act),
 		onStage: act.id === onStageId
 	}));
 }

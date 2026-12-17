@@ -9,6 +9,18 @@ export type Act = typeof acts.$inferSelect & {
 	performers: { firstName: string; lastName: string }[];
 };
 
+/** An Act as Staff and Judges see it: the Media Link is only for the Media Links page. */
+export type ActWithoutMediaLink = Omit<Act, 'mediaLink' | 'mediaLinkChangedAt'>;
+
+/** Drops the Media Link fields from an Act. */
+export function withoutMediaLink({
+	mediaLink: _link,
+	mediaLinkChangedAt: _changed,
+	...act
+}: Act): ActWithoutMediaLink {
+	return act;
+}
+
 /** Attaches each Act's Performers, in the order they were entered. */
 export async function withPerformers(
 	db: Pick<Db, 'select'>,

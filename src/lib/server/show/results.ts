@@ -4,7 +4,7 @@ import { acts, user } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import { notWithdrawn } from './act-queries.ts';
 import { assertCanEnter } from './areas.ts';
-import { actScores, type ActScore } from './scorecards.ts';
+import { actScores, listJudgingPanel, listScorecardsForAct, type ActScore } from './scorecards.ts';
 
 export type ResultRow = {
 	id: string;
@@ -73,4 +73,34 @@ export async function getResults(actor: Actor, db: Db): Promise<Results> {
 	});
 
 	return { panelSize, shortCount: withFlags.filter((r) => r.short).length, rows: withFlags };
+}
+
+export type JudgeScorecardTotal = { judgeId: string; judgeName: string; total: number | null };
+
+/**
+ * An Act's Scorecards read per Judge: each Judge on the panel with their Scorecard Total, or a
+ * `null` total when they have no Scorecard (a missing Scorecard). A Scorecard from someone no
+ * longer on the panel follows the panel. Admin only.
+ */
+export async function getActJudgeTotals(
+	actor: Actor,
+	db: Db,
+	actId: string
+): Promise<JudgeScorecardTotal[]> {
+	assertCanEnter(actor, 'admin');
+	const [panel, cards] = await Promise.all([
+		listJudgingPanel(actor, db),
+		listScorecardsForAct(actor, db, actId)
+	]);
+	const totals = new Map(cards.map((card) => [card.judgeId, card.total]));
+	const panelIds = new Set(panel.map((judge) => judge.id));
+	const onPanel = panel.map(({ id, name }) => ({
+		judgeId: id,
+		judgeName: name,
+		total: totals.get(id) ?? null
+	}));
+	const others = cards
+		.filter((card) => !panelIds.has(card.judgeId))
+		.map((card) => ({ judgeId: card.judgeId, judgeName: card.judgeName, total: card.total }));
+	return [...onPanel, ...others];
 }

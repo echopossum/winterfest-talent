@@ -13,7 +13,7 @@
 	type ResultRow = (typeof rows)[number];
 
 	const columns: ColumnDef<ResultRow>[] = [
-		{ id: 'rank', header: 'Rank', accessorFn: (row) => row.rank },
+		{ id: 'rank', header: 'Placing', accessorFn: (row) => row.rank },
 		{ id: 'stageNumber', header: 'Stage Number', accessorFn: (row) => row.stageNumber },
 		{ id: 'name', header: 'Lead Performer', accessorFn: (row) => leadName(row) },
 		{ id: 'actScore', header: 'Act Score', accessorFn: (row) => row.actScore },
@@ -35,12 +35,17 @@
 <h1>Results</h1>
 
 {#if shortCount > 0}
-	<p class="alert" role="alert">
+	<p
+		class="my-4 border-2 border-destructive bg-card px-4 py-3 font-bold text-destructive"
+		role="alert"
+	>
 		{shortCount}
 		{shortCount === 1 ? 'Act is' : 'Acts are'} missing Scorecards. Check these before choosing Finalists.
 	</p>
 {:else if rows.length > 0}
-	<p class="ok" role="status">Every Act has a Scorecard from every Judge.</p>
+	<p class="my-4 border-2 border-primary bg-card px-4 py-3" role="status">
+		Every Act has a Scorecard from every Judge.
+	</p>
 {/if}
 
 <p>
@@ -88,19 +93,3 @@
 		{/snippet}
 	</DataTable>
 {/if}
-
-<style>
-	.alert {
-		padding: 0.75rem 1rem;
-		border: 2px solid #b00020;
-		background: #fdecea;
-		color: #7a0016;
-		font-weight: bold;
-	}
-
-	.ok {
-		padding: 0.75rem 1rem;
-		border: 2px solid #1b7f3b;
-		background: #e8f5ec;
-	}
-</style>

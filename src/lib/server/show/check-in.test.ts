@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
 	DomainError,
+	getBackstage,
 	listRunningOrder,
 	moveAct,
 	registerAct,
@@ -234,5 +235,31 @@ describe('who can use the check-in desk', () => {
 		await expect(moveAct(actor, db, act.id, 'undoCheckIn')).rejects.toEqual(notPermitted);
 		await expect(listRunningOrder(actor, db)).rejects.toEqual(notPermitted);
 		await expect(listRunningOrder(actor, db)).rejects.toBeInstanceOf(DomainError);
+	});
+});
+
+describe('Staff payloads', () => {
+	it('carry no Media Link on the check-in list, Running Order or Backstage', async () => {
+		const staff = await aStaffMember();
+		const registered = await anAct({ mediaLink: 'https://example.test/a' });
+		const queuedAct = await anAct({ mediaLink: 'https://example.test/b' });
+		const performed = await anAct({ mediaLink: 'https://example.test/c' });
+		for (const act of [queuedAct, performed]) await moveAct(staff, db, act.id, 'checkIn');
+		await moveAct(staff, db, performed.id, 'markPerformed');
+
+		const backstage = await getBackstage(staff, db);
+		const everyAct = [
+			...(await searchCheckIn(staff, db, { query: String(registered.stageNumber) })),
+			...(await listRunningOrder(staff, db)),
+			...[backstage.onStage, ...backstage.next, ...backstage.recentlyPerformed].filter(
+				(act) => act !== null
+			)
+		];
+
+		expect(everyAct.length).toBeGreaterThanOrEqual(4);
+		for (const act of everyAct) {
+			expect(act).not.toHaveProperty('mediaLink');
+			expect(act).not.toHaveProperty('mediaLinkChangedAt');
+		}
 	});
 });
