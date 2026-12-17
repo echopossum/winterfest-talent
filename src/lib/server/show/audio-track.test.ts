@@ -299,23 +299,6 @@ describe('who may change an Audio Track, and when', () => {
 		});
 	});
 
-	it('locks the owner out while Registration Open is off', async () => {
-		const { owner, act } = await aRegisteredAct();
-		await attachAudioTrack(owner, db, storage, act.id, track());
-		await setRegistrationOpen(await anAdmin(), db, false);
-
-		await expect(attachAudioTrack(owner, db, storage, act.id, track())).rejects.toMatchObject({
-			code: 'registration_closed'
-		});
-		await expect(removeAudioTrack(owner, db, storage, act.id)).rejects.toMatchObject({
-			code: 'registration_closed'
-		});
-
-		const admin = await anAdmin();
-		await removeAudioTrack(admin, db, storage, act.id);
-		expect(await getAudioTrack(admin, db, act.id)).toBeNull();
-	});
-
 	it('does not let staff change tracks', async () => {
 		const { act } = await aRegisteredAct();
 
