@@ -1,72 +1,107 @@
 <script lang="ts">
-	import { statusLabels, unitLabel } from '#lib/act-display.ts';
+	import {
+		formatTimestamp,
+		leadName,
+		statusHistory,
+		statusLabels,
+		unitLabel
+	} from '#lib/act-display.ts';
+	import DataTable from '#lib/components/DataTable.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import { getAllActs } from '#lib/remote/admin-acts.remote.ts';
+	import type { ColumnDef } from '@tanstack/table-core';
 
 	await enterArea('admin');
 
-	let search = $state('');
-	const acts = $derived(await getAllActs(search));
+	const acts = await getAllActs('');
+	type AdminAct = (typeof acts)[number];
+
+	const columns: ColumnDef<AdminAct>[] = [
+		{ id: 'stageNumber', header: 'Stage Number', accessorFn: (act) => act.stageNumber },
+		{ id: 'name', header: 'Lead Performer', accessorFn: (act) => leadName(act) },
+		{ id: 'unit', header: 'Unit', accessorFn: (act) => unitLabel(act) ?? 'Other' },
+		{ id: 'status', header: 'Status', accessorFn: (act) => statusLabels[act.status] },
+		{
+			id: 'others',
+			meta: { hidden: true },
+			accessorFn: (act) =>
+				[act.council, act.unitNumber, ...act.performers.map(leadName)].filter(Boolean).join(' ')
+		}
+	];
 </script>
 
 <h1>Acts</h1>
 <p><a href="/admin">Back to Admin</a></p>
 
-<label>
-	Search
-	<input
-		type="search"
-		bind:value={search}
-		placeholder="Stage Number, performer name, or unit number"
-	/>
-</label>
+<DataTable
+	data={acts}
+	{columns}
+	getRowId={(act) => act.id}
+	filterLabel="Filter"
+	filterPlaceholder="Stage Number, performer name, or unit number"
+	emptyMessage="No Acts match."
+>
+	{#snippet cell(act, columnId)}
+		{#if columnId === 'stageNumber'}
+			<a href="/admin/acts/{act.id}">#{act.stageNumber}</a>
+		{:else if columnId === 'name'}
+			{leadName(act)}
+		{:else if columnId === 'unit'}
+			{unitLabel(act) ?? 'Other'}
+		{:else if columnId === 'status'}
+			<Badge variant={act.status === 'withdrawn' ? 'destructive' : 'secondary'}>
+				{statusLabels[act.status]}
+			</Badge>
+		{/if}
+	{/snippet}
 
-{#if acts.length === 0}
-	<p>No Acts match.</p>
-{:else}
-	<table>
-		<thead>
-			<tr>
-				<th>Stage Number</th>
-				<th>Lead Performer</th>
-				<th>Unit</th>
-				<th>Council</th>
-				<th>State</th>
-				<th>Media Link</th>
-			</tr>
-		</thead>
-		<tbody>
-			{#each acts as act (act.id)}
-				<tr>
-					<td><a href="/admin/acts/{act.id}">#{act.stageNumber}</a></td>
-					<td>{act.firstName} {act.lastName}</td>
-					<td>{unitLabel(act) ?? 'Other'}</td>
-					<td>{act.council}</td>
-					<td>{statusLabels[act.status]}</td>
-					<td>
-						{#if act.mediaLink}
-							<a href={act.mediaLink} target="_blank" rel="noopener noreferrer">Open</a>
-						{:else}
-							No
-						{/if}
-					</td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
-{/if}
+	{#snippet expanded(act)}
+		<dl class="grid gap-x-6 gap-y-2 sm:grid-cols-[max-content_1fr]">
+			<dt class="font-bold">Performers</dt>
+			<dd>
+				{leadName(act)} (Lead){#each act.performers as performer, index (index)}, {leadName(
+						performer
+					)}{/each}
+			</dd>
 
-<style>
-	table {
-		width: 100%;
-		margin-top: 1rem;
-		border-collapse: collapse;
-	}
+			<dt class="font-bold">Unit and Council</dt>
+			<dd>{unitLabel(act) ?? 'Other'} · {act.council}</dd>
 
-	th,
-	td {
-		padding: 0.5rem;
-		border-bottom: 1px solid #c4c4c4;
-		text-align: left;
-	}
-</style>
+			<dt class="font-bold">Contact</dt>
+			<dd>
+				<a href="mailto:{act.email}">{act.email}</a> · <a href="tel:{act.phone}">{act.phone}</a>
+			</dd>
+
+			<dt class="font-bold">Media Link</dt>
+			<dd>
+				{#if act.mediaLink}
+					<a href={act.mediaLink} target="_blank" rel="noopener noreferrer">{act.mediaLink}</a>
+				{:else}
+					None
+				{/if}
+			</dd>
+
+			<dt class="font-bold">History</dt>
+			<dd>
+				<ul>
+					{#each statusHistory(act) as step (step.label)}
+						<li>{step.label}: {formatTimestamp(step.at)}</li>
+					{/each}
+				</ul>
+			</dd>
+		</dl>
+		<p class="mt-3 flex gap-2">
+			<a href="/admin/acts/{act.id}" class={buttonVariants({ variant: 'outline', size: 'sm' })}>
+				Details
+			</a>
+			<a
+				href="/admin/acts/{act.id}/edit"
+				class={buttonVariants({ variant: 'outline', size: 'sm' })}
+			>
+				Edit
+			</a>
+		</p>
+	{/snippet}
+</DataTable>

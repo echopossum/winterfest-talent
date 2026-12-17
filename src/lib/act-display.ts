@@ -35,3 +35,28 @@ export function actTitle(act: {
 }): string {
 	return `#${act.stageNumber} ${leadName(act)}`;
 }
+
+/** A moment as "Feb 26, 2027, 7:05 PM", in the viewer's time zone unless one is given. */
+export function formatTimestamp(date: Date, timeZone?: string): string {
+	return new Intl.DateTimeFormat('en-US', {
+		dateStyle: 'medium',
+		timeStyle: 'short',
+		timeZone
+	}).format(date);
+}
+
+/** When the Act reached each status it has reached, oldest first. */
+export function statusHistory(act: {
+	createdAt: Date;
+	checkedInAt: Date | null;
+	performedAt: Date | null;
+	withdrawnAt: Date | null;
+}): { label: string; at: Date }[] {
+	const steps: [string, Date | null][] = [
+		[statusLabels.registered, act.createdAt],
+		[statusLabels.checked_in, act.checkedInAt],
+		[statusLabels.performed, act.performedAt],
+		[statusLabels.withdrawn, act.withdrawnAt]
+	];
+	return steps.flatMap(([label, at]) => (at ? [{ label, at }] : []));
+}
