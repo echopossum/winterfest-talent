@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { actStatuses, actTitle, leadName, statusLabels, unitLabel } from './act-display.ts';
+import {
+	actStatuses,
+	actTitle,
+	formatTimestamp,
+	leadName,
+	statusHistory,
+	statusLabels,
+	unitLabel
+} from './act-display.ts';
 
 describe('unitLabel', () => {
 	it.each(['Post', 'Crew', 'Ship', 'Troop'] as const)('reads %s with its number', (unitType) => {
@@ -32,5 +40,43 @@ describe('leadName and actTitle', () => {
 
 	it('titles the Act by Stage Number and Lead Performer', () => {
 		expect(actTitle(act)).toBe('#12 Jane Doe');
+	});
+});
+
+describe('formatTimestamp', () => {
+	it('reads as a short date and time in the given zone', () => {
+		expect(formatTimestamp(new Date('2027-02-26T19:05:00Z'), 'UTC')).toBe('Feb 26, 2027, 7:05 PM');
+	});
+});
+
+describe('statusHistory', () => {
+	const created = new Date('2027-01-10T15:00:00Z');
+	const base = {
+		createdAt: created,
+		checkedInAt: null,
+		performedAt: null,
+		withdrawnAt: null
+	};
+
+	it('starts with Registered at creation', () => {
+		expect(statusHistory(base)).toEqual([{ label: 'Registered', at: created }]);
+	});
+
+	it('adds each later step that has happened, in order', () => {
+		const checkedInAt = new Date('2027-02-26T18:00:00Z');
+		const performedAt = new Date('2027-02-26T19:00:00Z');
+		expect(statusHistory({ ...base, checkedInAt, performedAt })).toEqual([
+			{ label: 'Registered', at: created },
+			{ label: 'Checked In', at: checkedInAt },
+			{ label: 'Performed', at: performedAt }
+		]);
+	});
+
+	it('lists Withdrawn last', () => {
+		const withdrawnAt = new Date('2027-02-01T12:00:00Z');
+		expect(statusHistory({ ...base, withdrawnAt }).at(-1)).toEqual({
+			label: 'Withdrawn',
+			at: withdrawnAt
+		});
 	});
 });
