@@ -18,9 +18,9 @@ _Avoid_: Primary contact, registrant, owner
 Anyone else on stage as part of an Act besides the Lead Performer, recorded by name only.
 _Avoid_: Additional member, participant
 
-**Audio Track**:
-An optional audio file an Act supplies to play during its performance; at most one per Act. The show's audio person downloads all Audio Tracks to a laptop before the show and plays them from there.
-_Avoid_: MP3, music, backing track, file
+**Media Link**:
+An optional web address an Act supplies, pointing to the media to play during its performance (typically a YouTube video or a Google Drive file); at most one per Act. The show's audio person fetches the media from each Media Link onto a laptop before the show and plays it from there. The show never holds the media itself.
+_Avoid_: Audio Track, MP3, music, backing track, file, upload
 
 **Unit**:
 The Scouting group an Act comes from, identified by unit type (Post, Crew, Ship, Troop, or Other) and unit number (e.g. Post 224). Unit numbers are not unique across Winterfest, so a Unit is only fully identified together with its Council.
@@ -35,7 +35,7 @@ The permanent number assigned to an Act when it registers, used to call it to th
 _Avoid_: ID, registration number, position
 
 **Registration Open**:
-The admin-controlled switch that decides whether new Acts can register and whether Lead Performers can edit their Act. Normally stays on from opening until the show is over, so Acts can register on show day. The site stays live either way.
+The admin-controlled switch that decides whether new Acts can register. It does not affect existing Acts: a Lead Performer can still edit their Act until it is Checked In. Admins may close it for a while (for example if the show fills up) and reopen it on show day for walk-up Acts. The site stays live either way.
 _Avoid_: Deadline, registration window
 
 **Withdrawn**:
@@ -124,5 +124,5 @@ An Act that has finished on stage and been marked so by backstage. It leaves the
 _Avoid_: Done, completed
 
 **Projector View**:
-A public, sign-in-free screen showing the Running Order and nothing else. Each Act appears only as Stage Number, Lead Performer's first name and last initial, and Unit (e.g. `#73 · Jamie R. · Troop 123`). A Unit of type Other is left off (`#73 · Jamie R.`).
+A public, sign-in-free screen showing the Running Order, plus event branding and, while Registration Open is on, an invitation to register. Each Act appears only as Stage Number, Lead Performer's first name and last initial, and Unit (e.g. `#73 · Jamie R. · Troop 123`). A Unit of type Other is left off (`#73 · Jamie R.`).
 _Avoid_: Waitlist display, board
