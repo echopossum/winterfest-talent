@@ -4,7 +4,7 @@
 
 **Blocked by:** 09 (Admin Acts data table), for the shared confirmation dialog.
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [ ] Sign-in, sign-up, the register and edit forms, and My Act use shadcn form controls and cards, with validation errors shown beside their fields
 - [ ] Withdraw on My Act goes through the confirmation dialog

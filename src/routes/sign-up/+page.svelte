@@ -1,41 +1,34 @@
 <script lang="ts">
+	import Field from '#lib/components/Field.svelte';
+	import FormIssues from '#lib/components/FormIssues.svelte';
+	import { Button } from '#lib/components/ui/button/index.ts';
+	import * as Card from '#lib/components/ui/card/index.ts';
+	import { Input } from '#lib/components/ui/input/index.ts';
 	import { signUp } from '#lib/remote/account.remote.ts';
 
 	const { name, email, _password } = signUp.fields;
 </script>
 
-<h1>Create an account</h1>
+<Card.Card class="mx-auto max-w-md">
+	<h1>Create an account</h1>
 
-<form {...signUp}>
-	{#each signUp.fields.issues() ?? [] as issue (issue.message)}
-		<p class="issue" role="alert">{issue.message}</p>
-	{/each}
+	<form {...signUp} class="grid gap-4">
+		<FormIssues issues={signUp.fields.issues()} />
 
-	<label>
-		Your name
-		<input {...name.as('text')} autocomplete="name" required />
-		{#each name.issues() ?? [] as issue (issue.message)}
-			<span class="issue">{issue.message}</span>
-		{/each}
-	</label>
+		<Field label="Your name" issues={name.issues()}>
+			<Input {...name.as('text')} autocomplete="name" required />
+		</Field>
 
-	<label>
-		Email
-		<input {...email.as('email')} autocomplete="email" required />
-		{#each email.issues() ?? [] as issue (issue.message)}
-			<span class="issue">{issue.message}</span>
-		{/each}
-	</label>
+		<Field label="Email" issues={email.issues()}>
+			<Input {...email.as('email')} autocomplete="email" required />
+		</Field>
 
-	<label>
-		Password (at least 8 characters)
-		<input {..._password.as('password')} autocomplete="new-password" minlength="8" required />
-		{#each _password.issues() ?? [] as issue (issue.message)}
-			<span class="issue">{issue.message}</span>
-		{/each}
-	</label>
+		<Field label="Password (at least 8 characters)" issues={_password.issues()}>
+			<Input {..._password.as('password')} autocomplete="new-password" minlength={8} required />
+		</Field>
 
-	<button class="primary" disabled={!!signUp.pending}>Create account</button>
-</form>
+		<Button type="submit" size="lg" disabled={!!signUp.pending}>Create account</Button>
+	</form>
 
-<p>Already have an account? <a href="/sign-in">Sign in</a>.</p>
+	<p class="mb-0">Already have an account? <a href="/sign-in">Sign in</a>.</p>
+</Card.Card>
