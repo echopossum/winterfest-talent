@@ -23,7 +23,8 @@
 		expanded,
 		filterLabel = 'Filter',
 		filterPlaceholder = 'Type to filter',
-		emptyMessage = 'Nothing matches.'
+		emptyMessage = 'Nothing matches.',
+		tall = false
 	}: {
 		data: T[];
 		/** Columns with `meta: { hidden: true }` take part in the filter but aren't shown. */
@@ -36,6 +37,8 @@
 		filterLabel?: string;
 		filterPlaceholder?: string;
 		emptyMessage?: string;
+		/** Makes the expand and sort controls at least 44 px tall, for touch use. */
+		tall?: boolean;
 	} = $props();
 
 	let sorting = $state<SortingState>([]);
@@ -106,7 +109,10 @@
 						{#if column.getCanSort()}
 							<button
 								type="button"
-								class="inline-flex min-h-8 items-center gap-1 font-bold uppercase"
+								class={[
+									'inline-flex items-center gap-1 font-bold uppercase',
+									tall ? 'min-h-11' : 'min-h-8'
+								]}
 								onclick={column.getToggleSortingHandler()}
 							>
 								{headerText(column)}
@@ -132,7 +138,7 @@
 						<Table.Cell class="w-10">
 							<button
 								type="button"
-								class="inline-flex size-8 items-center justify-center"
+								class={['inline-flex items-center justify-center', tall ? 'size-11' : 'size-8']}
 								aria-expanded={row.getIsExpanded()}
 								aria-label={row.getIsExpanded() ? 'Hide details' : 'Show details'}
 								onclick={row.getToggleExpandedHandler()}

@@ -1,26 +1,47 @@
 <script lang="ts">
+	import { formatTimestamp, isRecentlyChanged } from '#lib/act-display.ts';
+	import DataTable from '#lib/components/DataTable.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.ts';
+	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import { getMediaLinks } from '#lib/remote/media-links.remote.ts';
+	import type { ColumnDef } from '@tanstack/table-core';
 
 	await enterArea('staff');
 
 	const links = $derived(await getMediaLinks());
+	type MediaLinkRow = (typeof links)[number];
 
 	// Keep the list in sync with links Acts add or change.
+	let now = $state(new Date());
 	$effect(() => {
-		const timer = setInterval(() => getMediaLinks().refresh(), 3000);
+		const timer = setInterval(() => {
+			getMediaLinks().refresh();
+			now = new Date();
+		}, 3000);
 		return () => clearInterval(timer);
 	});
 
-	let sort = $state<'stage' | 'changed'>('stage');
-	const rows = $derived(
-		sort === 'stage'
-			? links
-			: links.toSorted((a, b) => b.changedAt.getTime() - a.changedAt.getTime())
-	);
-
 	const stage = (n: number) => String(n).padStart(3, '0');
-	const changed = (date: Date) => date.toLocaleString();
+
+	const columns: ColumnDef<MediaLinkRow>[] = [
+		{ id: 'stageNumber', header: '#', accessorFn: (row) => row.stageNumber },
+		{ id: 'leadPerformer', header: 'Lead Performer', accessorFn: (row) => row.leadPerformer },
+		{ id: 'unit', header: 'Unit', accessorFn: (row) => row.unit },
+		{ id: 'council', header: 'Council', accessorFn: (row) => row.council },
+		{
+			id: 'mediaLink',
+			header: 'Media Link',
+			enableSorting: false,
+			accessorFn: (row) => row.mediaLink
+		},
+		{
+			id: 'changedAt',
+			header: 'Changed',
+			accessorFn: (row) => row.changedAt.getTime(),
+			sortDescFirst: true
+		}
+	];
 </script>
 
 <svelte:head>
@@ -30,70 +51,43 @@
 <p><a href="/staff">Staff</a></p>
 <h1>Media Links</h1>
 
-<p>
-	<a class="button" href="/staff/media-links/csv" download>Export CSV</a>
+<p class="my-4">
+	<a class={buttonVariants({ size: 'lg' })} href="/staff/media-links/csv" download>Export CSV</a>
 </p>
 
 {#if links.length === 0}
 	<p>No Acts have given a Media Link yet.</p>
 {:else}
-	<p>
-		<label>
-			Sort by
-			<select bind:value={sort}>
-				<option value="stage">Stage Number</option>
-				<option value="changed">Changed, newest first</option>
-			</select>
-		</label>
-	</p>
-	<table>
-		<thead>
-			<tr>
-				<th>#</th>
-				<th>Lead Performer</th>
-				<th>Unit</th>
-				<th>Council</th>
-				<th>Media Link</th>
-				<th>Changed</th>
-			</tr>
-		</thead>
-		<tbody>
-			{#each rows as row (row.actId)}
-				<tr>
-					<td>{stage(row.stageNumber)}</td>
-					<td>{row.leadPerformer}</td>
-					<td>{row.unit}</td>
-					<td>{row.council}</td>
-					<td>
-						<a href={row.mediaLink} target="_blank" rel="noopener noreferrer">{row.mediaLink}</a>
-					</td>
-					<td>{changed(row.changedAt)}</td>
-				</tr>
-			{/each}
-		</tbody>
-	</table>
+	<DataTable
+		data={links}
+		{columns}
+		getRowId={(row) => row.actId}
+		filterLabel="Filter"
+		filterPlaceholder="Stage Number, name, unit or council"
+		emptyMessage="No Media Links match."
+	>
+		{#snippet cell(row, columnId)}
+			{#if columnId === 'stageNumber'}
+				{stage(row.stageNumber)}
+			{:else if columnId === 'leadPerformer'}
+				{row.leadPerformer}
+			{:else if columnId === 'unit'}
+				{row.unit}
+			{:else if columnId === 'council'}
+				{row.council}
+			{:else if columnId === 'mediaLink'}
+				<a
+					class="inline-block max-w-64 truncate align-bottom"
+					href={row.mediaLink}
+					target="_blank"
+					rel="noopener noreferrer">{row.mediaLink}</a
+				>
+			{:else if columnId === 'changedAt'}
+				{formatTimestamp(row.changedAt)}
+				{#if isRecentlyChanged(row.changedAt, now)}
+					<Badge variant="highlight" class="ml-2">Changed</Badge>
+				{/if}
+			{/if}
+		{/snippet}
+	</DataTable>
 {/if}
-
-<style>
-	.button {
-		display: inline-block;
-		padding: 0.75rem 1rem;
-		border-radius: 0.375rem;
-		background: #10325c;
-		color: white;
-		text-decoration: none;
-	}
-
-	table {
-		width: 100%;
-		border-collapse: collapse;
-	}
-
-	th,
-	td {
-		padding: 0.5rem;
-		border-bottom: 1px solid #d0d0cc;
-		text-align: left;
-		overflow-wrap: anywhere;
-	}
-</style>
