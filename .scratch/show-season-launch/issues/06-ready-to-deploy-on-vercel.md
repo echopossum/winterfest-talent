@@ -17,6 +17,6 @@
 
 ## Comments
 
-- Last criterion left unticked: `npm run verify` passes, and `vite build` runs the migration check and the Vercel adapter, but the adapter step fails on this Windows machine with `EPERM: symlink` (needs symlink privilege). `npm run dev` was not run by hand. Please confirm `npm run build` on Linux/Vercel (ticket 07).
+- Last criterion left unticked: `npm run verify` passes, and `vite build` runs the migration check and the Vercel adapter, but the adapter step fails on this Windows machine with `EPERM: symlink` (needs symlink privilege). `npm run dev` was run against the local container (migrated, home page answered HTTP 200). Please confirm `npm run build` on Linux/Vercel (ticket 07).
 - Env var names: `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` come from the Neon integration; `VERCEL_ENV` and `VERCEL_URL` are Vercel system variables (system env vars must be exposed to the build in Project Settings). `BETTER_AUTH_URL` is now local-only. Unsure: whether the integration also injects the unpooled URL into Preview builds; verify in ticket 07.
-- Removed the README "reset local database once" note along with the self-hosting section; local setup now uses `docker compose up -d db` (Compose publishes 5432 with the fixed local password).
+- The README keeps ticket 04's "reset your local database once" note, adapted to the db-only Compose file.

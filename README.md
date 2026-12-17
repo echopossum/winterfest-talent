@@ -16,6 +16,16 @@ npm run db:migrate
 npm run dev
 ```
 
+### Resetting your local database once
+
+The migration history was restarted as a single initial migration before the first deployment. If your local database was created from the old history, reset it once: remove the db container and its volume, start it again, and migrate.
+
+```sh
+docker compose down --volumes
+docker compose up -d db
+npm run db:migrate
+```
+
 Sign up with the `INITIAL_ADMIN_EMAIL` address to get an Admin account.
 
 | Command               | What it does                                                       |
