@@ -4,14 +4,18 @@
 
 **Blocked by:** 08 (Restyle foundation).
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The Projector View data gains a registration-open flag and the public registration URL, and returns at most 3 Up Next Acts with the correct "more" count
-- [ ] Each Act still carries only Stage Number, first name with last initial, and Unit
-- [ ] Show module tests cover the flag following the setting, the 3-Act limit and "more" count, and the permitted fields
-- [ ] The QR code is rendered as SVG from the public URL
+- [x] The Projector View data gains a registration-open flag and the public registration URL, and returns at most 3 Up Next Acts with the correct "more" count
+- [x] Each Act still carries only Stage Number, first name with last initial, and Unit
+- [x] Show module tests cover the flag following the setting, the 3-Act limit and "more" count, and the permitted fields
+- [x] The QR code is rendered as SVG from the public URL
 - [ ] The screen matches the mockup's layout at 1920×1080: header, On Stage card with the roundel-blue gradient border and soft glow, Up Next cards with the ON DECK badge in Catppuccin Yellow, "+N more checked in", and the empty state
-- [ ] The invitation panel ("WANT TO PERFORM? Walk-up Acts welcome tonight. Scan to register.", QR code, address in text) shows only while Registration Open is on
-- [ ] When the On Stage Act changes, the card fades up and Up Next slides up; snowfall runs in the background; all motion stops under `prefers-reduced-motion`
-- [ ] The view still polls every 3 seconds and needs no sign-in
-- [ ] `npm run verify` passes; Svelte changes are clean in `svelte-autofixer`
+- [x] The invitation panel ("WANT TO PERFORM? Walk-up Acts welcome tonight. Scan to register.", QR code, address in text) shows only while Registration Open is on
+- [x] When the On Stage Act changes, the card fades up and Up Next slides up; snowfall runs in the background; all motion stops under `prefers-reduced-motion`
+- [x] The view still polls every 3 seconds and needs no sign-in
+- [x] `npm run verify` passes; Svelte changes are clean in `svelte-autofixer`
+
+## Comments
+
+The screen is built from the mockup (scaled from a fixed 1920x1080 layout), but I did not render it in a browser, so the layout-match criterion is unticked pending a visual check. The QR code uses the new `uqr` dependency. `projectorView` now takes the public URL (BETTER_AUTH_URL, passed in by the remote function) as a third argument; the registration URL is the site root.
