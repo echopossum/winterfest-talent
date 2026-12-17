@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '../app.css';
+	import { Button } from '#lib/components/ui/button/index.ts';
 	import favicon from '#lib/assets/favicon.svg';
 	import { getViewer, signOut } from '#lib/remote/account.remote.ts';
 	import type { LayoutProps } from './$types';
@@ -20,32 +21,37 @@
 	<title>Winterfest Talent Show</title>
 </svelte:head>
 
-<header>
-	<a class="brand" href="/">Winterfest Talent Show</a>
+<header class="border-b bg-card">
+	<div class="mx-auto flex max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+		<a class="flex items-center gap-3 text-foreground no-underline hover:no-underline" href="/">
+			<img src="/winterfest-roundel-white.png" alt="" class="size-10" />
+			<span class="text-sm font-extrabold tracking-widest uppercase">Winterfest Talent Show</span>
+		</a>
 
-	{#if viewer}
-		<nav aria-label="Main">
-			<a href="/">Home</a>
-			{#each viewer.areas as area (area)}
-				<a href={areaLinks[area].href}>{areaLinks[area].label}</a>
-			{/each}
-		</nav>
+		{#if viewer}
+			<nav aria-label="Main" class="flex gap-4 text-sm font-semibold">
+				<a href="/">Home</a>
+				{#each viewer.areas as area (area)}
+					<a href={areaLinks[area].href}>{areaLinks[area].label}</a>
+				{/each}
+			</nav>
 
-		<div class="account">
-			<span>{viewer.name}</span>
-			<form {...signOut}>
-				<button class="sign-out">Sign out</button>
-			</form>
-		</div>
-	{:else}
-		<nav aria-label="Account">
-			<a href="/sign-in">Sign in</a>
-			<a href="/sign-up">Create account</a>
-		</nav>
-	{/if}
+			<div class="ml-auto flex items-center gap-3 text-sm">
+				<span class="text-muted-foreground">{viewer.name}</span>
+				<form {...signOut} class="m-0">
+					<Button type="submit" variant="outline" size="sm">Sign out</Button>
+				</form>
+			</div>
+		{:else}
+			<nav aria-label="Account" class="ml-auto flex gap-4 text-sm font-semibold">
+				<a href="/sign-in">Sign in</a>
+				<a href="/sign-up">Create account</a>
+			</nav>
+		{/if}
+	</div>
 </header>
 
-<main>
+<main class="mx-auto max-w-3xl px-4 py-6">
 	<!-- No `pending` snippet here: during SSR it would replace the page, and forms must work without JS. -->
 	<svelte:boundary>
 		{@render children()}
@@ -53,59 +59,7 @@
 		{#snippet failed(error, reset)}
 			<h1>Something went wrong</h1>
 			<p>{(error as { message?: string })?.message ?? 'Please try again.'}</p>
-			<button class="primary" onclick={reset}>Try again</button>
+			<Button onclick={reset}>Try again</Button>
 		{/snippet}
 	</svelte:boundary>
 </main>
-
-<style>
-	header {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem 1.5rem;
-		padding: 0.75rem 1rem;
-		background: #10325c;
-		color: white;
-	}
-
-	header a {
-		color: inherit;
-	}
-
-	.brand {
-		font-weight: 700;
-		text-decoration: none;
-	}
-
-	nav {
-		display: flex;
-		gap: 1rem;
-	}
-
-	.account {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
-		margin-left: auto;
-	}
-
-	.account form {
-		margin: 0;
-	}
-
-	.sign-out {
-		padding: 0.5rem 1rem;
-		border: 2px solid white;
-		border-radius: 0.375rem;
-		background: #c8102e;
-		color: white;
-		font-weight: 700;
-	}
-
-	main {
-		max-width: 48rem;
-		margin: 0 auto;
-		padding: 1.5rem 1rem;
-	}
-</style>
