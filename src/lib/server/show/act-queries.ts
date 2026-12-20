@@ -1,49 +1,12 @@
 import { asc, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { acts, performers } from '../db/schema.ts';
+import type { Act } from './act-views.ts';
 
 /** The one definition of "not Withdrawn", for every query that needs it. */
 export const notWithdrawn = ne(acts.status, 'withdrawn');
 
-export type Act = typeof acts.$inferSelect & {
-	performers: { firstName: string; lastName: string }[];
-};
-
-/**
- * An Act as Staff and Judges see it: only the fields their pages show. Contact Details, the owning
- * account and the Media Link are Admin-only, so they are left out by default.
- */
-export type ShowDayActView = Pick<
-	Act,
-	| 'id'
-	| 'stageNumber'
-	| 'status'
-	| 'firstName'
-	| 'lastName'
-	| 'unitType'
-	| 'unitNumber'
-	| 'council'
-	| 'description'
-	| 'performers'
-	| 'checkedInAt'
->;
-
-/** Keeps only the allowlisted fields of an Act, so a column added later stays private. */
-export function toShowDayActView(act: Act): ShowDayActView {
-	return {
-		id: act.id,
-		stageNumber: act.stageNumber,
-		status: act.status,
-		firstName: act.firstName,
-		lastName: act.lastName,
-		unitType: act.unitType,
-		unitNumber: act.unitNumber,
-		council: act.council,
-		description: act.description,
-		performers: act.performers,
-		checkedInAt: act.checkedInAt
-	};
-}
+export type { Act } from './act-views.ts';
 
 /** Attaches each Act's Performers, in the order they were entered. */
 export async function withPerformers(

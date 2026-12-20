@@ -1,6 +1,7 @@
 import type { Db } from '../db/client.ts';
 import type { Actor } from './actor.ts';
-import { withPerformers, toShowDayActView, type ShowDayActView } from './act-queries.ts';
+import { withPerformers } from './act-queries.ts';
+import { toShowDayActView, type ShowDayActView } from './act-views.ts';
 import { assertCanEnter } from './areas.ts';
 import { listRunningOrder } from './check-in.ts';
 import { readStage } from './stage.ts';

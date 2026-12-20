@@ -1,11 +1,8 @@
-import { shortName, unitLabel } from '../../act-display.ts';
 import type { Db } from '../db/client.ts';
 import { isRegistrationOpen } from './settings.ts';
+import { toProjectorRow, type ProjectorRow } from './act-views.ts';
 import { readStage } from './stage.ts';
 import type { Actor } from './actor.ts';
-
-/** The only things the public may see about an Act. */
-export type ProjectorRow = { stageNumber: number; name: string; unit: string | null };
 
 export type ProjectorView = {
 	onStage: ProjectorRow | null;
@@ -29,11 +26,7 @@ export async function projectorView(
 	const { onStage: head, runningOrder } = await readStage(db);
 	const rows = head ? [head, ...runningOrder] : [];
 
-	const entries: ProjectorRow[] = rows.map((row) => ({
-		stageNumber: row.stageNumber,
-		name: shortName(row),
-		unit: unitLabel(row)
-	}));
+	const entries: ProjectorRow[] = rows.map(toProjectorRow);
 
 	const [onStage = null, ...queue] = entries;
 	return {

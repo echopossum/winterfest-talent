@@ -2,12 +2,8 @@ import { and, asc, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { acts } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
-import {
-	actSearchMatches,
-	withPerformers,
-	toShowDayActView,
-	type ShowDayActView
-} from './act-queries.ts';
+import { actSearchMatches, withPerformers } from './act-queries.ts';
+import { toShowDayActView, type ShowDayActView } from './act-views.ts';
 import { assertCanEnter } from './areas.ts';
 import { readStage } from './stage.ts';
 

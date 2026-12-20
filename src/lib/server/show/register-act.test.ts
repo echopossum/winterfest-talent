@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getMyAct, moveAct, registerAct, setRegistrationOpen } from '#lib/server/show/index.ts';
+import { getMyActView, moveAct, registerAct, setRegistrationOpen } from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
 import {
 	aUserWithNoRole,
@@ -38,7 +38,7 @@ describe('registering an Act', () => {
 			})
 		);
 
-		expect(await getMyAct(parent, db)).toMatchObject({
+		expect(await getMyActView(parent, db)).toMatchObject({
 			firstName: 'Jamie',
 			lastName: 'Rivera',
 			email: 'jamie@example.org',
@@ -61,11 +61,11 @@ describe('registering an Act', () => {
 		const act = await registerAct(performer, db, actDetails());
 
 		expect(act.stageNumber).toEqual(expect.any(Number));
-		expect(await getMyAct(performer, db)).toMatchObject({ stageNumber: act.stageNumber });
+		expect(await getMyActView(performer, db)).toMatchObject({ stageNumber: act.stageNumber });
 	});
 
 	it('shows no Act for an account that has not registered', async () => {
-		expect(await getMyAct(await aUserWithNoRole(), db)).toBeNull();
+		expect(await getMyActView(await aUserWithNoRole(), db)).toBeNull();
 	});
 
 	it('assigns Stage Numbers sequentially', async () => {
@@ -104,7 +104,7 @@ describe('registering an Act', () => {
 			message: expect.stringMatching(/already has an Act/)
 		});
 
-		expect(await getMyAct(performer, db)).toMatchObject({
+		expect(await getMyActView(performer, db)).toMatchObject({
 			firstName: 'First',
 			stageNumber: act.stageNumber
 		});
@@ -124,7 +124,7 @@ describe('registering while Registration Open is off', () => {
 		await expect(registerAct(performer, db, actDetails())).rejects.toMatchObject({
 			code: 'registration_closed'
 		});
-		expect(await getMyAct(performer, db)).toBeNull();
+		expect(await getMyActView(performer, db)).toBeNull();
 	});
 
 	it('works again once an Admin turns Registration Open back on', async () => {
@@ -232,7 +232,7 @@ describe('input limits on Act details', () => {
 	it('counts length after trimming', async () => {
 		const owner = await aUserWithNoRole();
 		await registerAct(owner, db, actDetails({ description: `  ${'a'.repeat(150)}  ` }));
-		expect((await getMyAct(owner, db))?.description).toBe('a'.repeat(150));
+		expect((await getMyActView(owner, db))?.description).toBe('a'.repeat(150));
 	});
 
 	it('accepts an email of 254 characters and rejects a longer one', async () => {
