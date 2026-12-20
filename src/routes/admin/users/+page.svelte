@@ -162,7 +162,7 @@
 </form>
 
 {#if warning}
-	{@const pending = warning}
+	{const pending = $derived(warning)}
 	<div role="alert">
 		<p><strong>{pending.name}:</strong> {pending.message}</p>
 		<button

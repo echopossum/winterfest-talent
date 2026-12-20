@@ -148,7 +148,7 @@
 		</p>
 
 		{#each performerRows as _row, index (index)}
-			{@const performer = performers[index]}
+			{const performer = $derived(performers[index])}
 			<div class="grid items-start gap-4 sm:grid-cols-[1fr_1fr_auto]">
 				<Field label="First name" issues={performer.firstName.issues()}>
 					<Input {...performer.firstName.as('text')} required />

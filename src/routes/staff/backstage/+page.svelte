@@ -63,7 +63,7 @@
 
 <h2>On Stage</h2>
 {#if backstage.onStage}
-	{@const act = backstage.onStage}
+	{const act = $derived(backstage.onStage)}
 	<Card.Card class="mb-6 border-2 border-primary">
 		<div class="flex flex-wrap items-baseline gap-x-3 text-xl">
 			{@render who(act)}

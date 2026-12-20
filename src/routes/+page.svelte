@@ -10,7 +10,7 @@
 </script>
 
 {#if viewer}
-	{@const act = await getMyAct()}
+	{const act = $derived(await getMyAct())}
 	{#if act}
 		<MyAct {act} />
 	{:else if await getRegistrationOpen()}

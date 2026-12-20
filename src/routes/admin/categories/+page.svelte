@@ -47,9 +47,9 @@
 
 <ol class="mb-6 grid list-none gap-3 p-0">
 	{#each categories as category, index (category.id)}
-		{@const update = updateCategory.for(category.id)}
-		{@const move = moveCategory.for(category.id)}
-		{@const remove = deleteCategory.for(category.id)}
+		{const update = $derived(updateCategory.for(category.id))}
+		{const move = $derived(moveCategory.for(category.id))}
+		{const remove = $derived(deleteCategory.for(category.id))}
 		<li>
 			<Card.Card>
 				<form {...update} class="flex flex-wrap items-end gap-x-4 gap-y-3">
@@ -93,15 +93,19 @@
 							variant="outline"
 							size="icon"
 							disabled={locked || index === 0 || !!move.pending}
-							aria-label="Move {category.name} up">↑</Button
+							aria-label="Move {category.name} up"
 						>
+							↑
+						</Button>
 						<Button
 							{...move.fields.direction.as('submit', 'down')}
 							variant="outline"
 							size="icon"
 							disabled={locked || index === categories.length - 1 || !!move.pending}
-							aria-label="Move {category.name} down">↓</Button
+							aria-label="Move {category.name} down"
 						>
+							↓
+						</Button>
 					</form>
 
 					<form {...remove} bind:this={removeForms[category.id]}>

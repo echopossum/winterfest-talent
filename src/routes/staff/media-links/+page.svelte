@@ -80,8 +80,10 @@
 					class="inline-block max-w-64 truncate align-bottom"
 					href={row.mediaLink}
 					target="_blank"
-					rel="noopener noreferrer">{row.mediaLink}</a
+					rel="noopener noreferrer"
 				>
+					{row.mediaLink}
+				</a>
 			{:else if columnId === 'changedAt'}
 				{formatTimestamp(row.changedAt)}
 				{#if isRecentlyChanged(row.changedAt, now)}
