@@ -13,7 +13,7 @@ export type Act = typeof acts.$inferSelect & {
  * An Act as Staff and Judges see it: only the fields their pages show. Contact Details, the owning
  * account and the Media Link are Admin-only, so they are left out by default.
  */
-export type StaffActView = Pick<
+export type ShowDayActView = Pick<
 	Act,
 	| 'id'
 	| 'stageNumber'
@@ -26,12 +26,10 @@ export type StaffActView = Pick<
 	| 'description'
 	| 'performers'
 	| 'checkedInAt'
-	| 'queuedAt'
-	| 'performedAt'
 >;
 
 /** Keeps only the allowlisted fields of an Act, so a column added later stays private. */
-export function toStaffActView(act: Act): StaffActView {
+export function toShowDayActView(act: Act): ShowDayActView {
 	return {
 		id: act.id,
 		stageNumber: act.stageNumber,
@@ -43,9 +41,7 @@ export function toStaffActView(act: Act): StaffActView {
 		council: act.council,
 		description: act.description,
 		performers: act.performers,
-		checkedInAt: act.checkedInAt,
-		queuedAt: act.queuedAt,
-		performedAt: act.performedAt
+		checkedInAt: act.checkedInAt
 	};
 }
 

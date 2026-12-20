@@ -10,8 +10,8 @@ import {
 	assertCanEnter,
 	DomainError,
 	limits,
-	minPasswordLength,
-	tooLong
+	maxChars,
+	passwordSchema
 } from '#lib/server/show/index.ts';
 
 /** The signed-in account, its role, and the areas its navigation should show; null when signed out. */
@@ -53,19 +53,15 @@ export const signUp = form(
 			v.string(),
 			v.trim(),
 			v.nonEmpty('Enter your name.'),
-			v.maxLength(limits.name, tooLong('The name', limits.name))
+			maxChars('The name', limits.name)
 		),
 		email: v.pipe(
 			v.string(),
 			v.trim(),
 			v.email('Enter a valid email address.'),
-			v.maxLength(limits.email, tooLong('The email', limits.email))
+			maxChars('The email', limits.email)
 		),
-		_password: v.pipe(
-			v.string(),
-			v.minLength(minPasswordLength, 'Use at least 8 characters.'),
-			v.maxLength(limits.password, tooLong('The password', limits.password))
-		)
+		_password: passwordSchema
 	}),
 	async ({ name, email, _password }) => {
 		await callAuthFromForm((headers) =>

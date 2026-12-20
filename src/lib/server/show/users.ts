@@ -8,7 +8,10 @@ import { notWithdrawn } from './act-queries.ts';
 import { bulkWithdrawForAccount } from './act-lifecycle.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
-import { limits, minPasswordLength, tooLong } from './limits.ts';
+import { assertMaxChars, limits, minPasswordLength } from './limits.ts';
+
+/** The one normal form of an email (trimmed, lower-cased) for lookups, the sign-in lock and new accounts. */
+export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
 /**
  * The role a brand-new account starts with: Admin for the configured initial admin email, but only
@@ -19,8 +22,8 @@ export async function roleForNewAccount(
 	email: string,
 	initialAdminEmail: string
 ): Promise<Role | null> {
-	const configured = initialAdminEmail.trim().toLowerCase();
-	if (!configured || email.trim().toLowerCase() !== configured) return null;
+	const configured = normalizeEmail(initialAdminEmail);
+	if (!configured || normalizeEmail(email) !== configured) return null;
 
 	const [existingAdmin] = await db
 		.select({ id: user.id })
@@ -131,9 +134,7 @@ function assertValidPassword(password: string) {
 			`A temporary password needs at least ${minPasswordLength} characters.`
 		);
 	}
-	if (password.length > limits.password) {
-		throw new DomainError('validation_failure', tooLong('The password', limits.password));
-	}
+	assertMaxChars(password, 'The password', limits.password);
 }
 
 export type CreateAccountInput = {
@@ -155,14 +156,10 @@ export async function createAccount(
 	assertCanEnter(actor, 'admin');
 
 	const name = input.name.trim();
-	const email = input.email.trim().toLowerCase();
+	const email = normalizeEmail(input.email);
 	if (!name) throw new DomainError('validation_failure', 'Enter a name.');
-	if (name.length > limits.name) {
-		throw new DomainError('validation_failure', tooLong('The name', limits.name));
-	}
-	if (email.length > limits.email) {
-		throw new DomainError('validation_failure', tooLong('The email', limits.email));
-	}
+	assertMaxChars(name, 'The name', limits.name);
+	assertMaxChars(email, 'The email', limits.email);
 	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
 		throw new DomainError('validation_failure', 'Enter a valid email address.');
 	}
@@ -224,7 +221,7 @@ export async function resetPassword(
 		// Signs the user out everywhere so the old credentials stop working.
 		await tx.delete(session).where(eq(session.userId, input.userId));
 		// A locked-out account can sign in straight away with the new password.
-		await tx.delete(signInLock).where(eq(signInLock.email, target.email.trim().toLowerCase()));
+		await tx.delete(signInLock).where(eq(signInLock.email, normalizeEmail(target.email)));
 	});
 }
 

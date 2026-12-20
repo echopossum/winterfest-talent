@@ -5,7 +5,8 @@ import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { and, eq, gt, sql } from 'drizzle-orm';
 import type { Db } from './db/client.ts';
 import * as schema from './db/schema.ts';
-import { limits, minPasswordLength, roleForNewAccount } from './show/index.ts';
+import * as v from 'valibot';
+import { limits, minPasswordLength, normalizeEmail, roleForNewAccount } from './show/index.ts';
 
 type AuthConfig = {
 	db: Db;
@@ -20,7 +21,7 @@ type AuthConfig = {
 const MAX_FAILURES = 5;
 const LOCK_WINDOW_MS = 15 * 60_000;
 
-const lockKey = (email: string) => email.trim().toLowerCase();
+const signInBody = v.object({ email: v.string() });
 
 /**
  * Locks an email for 15 minutes after 5 failed email sign-ins within 15 minutes. Counted by email
@@ -30,10 +31,10 @@ const lockKey = (email: string) => email.trim().toLowerCase();
 function signInLockPlugin(db: Db, now: () => Date): BetterAuthPlugin {
 	const t = schema.signInLock;
 	const isSignIn = (path: string | undefined) => path === '/sign-in/email';
-	const emailOf = (body: unknown) =>
-		body && typeof (body as { email?: unknown }).email === 'string'
-			? lockKey((body as { email: string }).email)
-			: null;
+	const emailOf = (body: unknown) => {
+		const parsed = v.safeParse(signInBody, body);
+		return parsed.success ? normalizeEmail(parsed.output.email) : null;
+	};
 
 	return {
 		id: 'sign-in-lock',
