@@ -7,7 +7,7 @@
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
 	import { Textarea } from '#lib/components/ui/textarea/index.ts';
-	import { maxPerformers, unitTypes, type UnitType } from '#lib/act-display.ts';
+	import { formatPhone, maxPerformers, unitTypes, type UnitType } from '#lib/act-display.ts';
 	import type { adminEdit } from '#lib/remote/admin-acts.remote.ts';
 	import type { edit, register } from '#lib/remote/act.remote.ts';
 
@@ -60,7 +60,7 @@
 			firstName: initial.firstName,
 			lastName: initial.lastName,
 			email: initial.email,
-			phone: initial.phone,
+			phone: formatPhone(initial.phone),
 			unitType: initial.unitType,
 			unitNumber: initial.unitNumber ?? '',
 			council: initial.council,

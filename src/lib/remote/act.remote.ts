@@ -11,7 +11,7 @@ import {
 } from '#lib/server/show/index.ts';
 
 /**
- * The signed-in account's current Act, with its phone formatted for display; null when it has none.
+ * The signed-in account's current Act, with its phone as raw digits; null when it has none.
  * `lock` says why the Lead Performer can't edit or withdraw it right now (null when they can).
  */
 export const getMyAct = query(() => runAsActor(getMyActView));

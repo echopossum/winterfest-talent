@@ -19,7 +19,6 @@ export {
 } from './users.ts';
 export {
 	actDetailsSchema,
-	formatPhone,
 	normalizePhone,
 	unitTypes,
 	type ActDetails,

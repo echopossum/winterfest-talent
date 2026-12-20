@@ -4,13 +4,13 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Phone formatting lives in the display helpers. Its test moves from the registration tests to the display helper tests.
-- [ ] A short-name helper gives first name plus the capitalised initial of the trimmed last name (`Jamie R.`), with display helper tests. The Projector View uses it, and its output is unchanged.
-- [ ] The Owner's Act read and the Admin single-Act read return the raw phone. The Results remote function returns what the show module gives it, without reshaping phones (ADR 0003).
-- [ ] My Act, the Admin Act page, the Admin Acts list and Results all show phones as "(555) 123-4567". `tel:` links use the plain digits.
-- [ ] The Act edit form (Owner and Admin) prefills a formatted phone, so it looks as it does today. Saving still accepts formatted or unformatted input.
-- [ ] Phone normalising and parsing on input stay where they are.
-- [ ] Every Svelte change passes `svelte-autofixer`.
-- [ ] `npm run verify` passes
+- [x] Phone formatting lives in the display helpers. Its test moves from the registration tests to the display helper tests.
+- [x] A short-name helper gives first name plus the capitalised initial of the trimmed last name (`Jamie R.`), with display helper tests. The Projector View uses it, and its output is unchanged.
+- [x] The Owner's Act read and the Admin single-Act read return the raw phone. The Results remote function returns what the show module gives it, without reshaping phones (ADR 0003).
+- [x] My Act, the Admin Act page, the Admin Acts list and Results all show phones as "(555) 123-4567". `tel:` links use the plain digits.
+- [x] The Act edit form (Owner and Admin) prefills a formatted phone, so it looks as it does today. Saving still accepts formatted or unformatted input.
+- [x] Phone normalising and parsing on input stay where they are.
+- [x] Every Svelte change passes `svelte-autofixer`.
+- [x] `npm run verify` passes

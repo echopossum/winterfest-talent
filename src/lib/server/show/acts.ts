@@ -4,7 +4,7 @@ import { acts, performers } from '../db/schema.ts';
 import { requireUser, type Actor } from './actor.ts';
 import { notWithdrawn, withPerformers, type Act } from './act-queries.ts';
 import { canEnter } from './areas.ts';
-import { formatPhone, parseActDetails, type ActDetailsInput } from './act-details.ts';
+import { parseActDetails, type ActDetailsInput } from './act-details.ts';
 import { DomainError } from './errors.ts';
 import { isRegistrationOpen } from './settings.ts';
 
@@ -138,8 +138,6 @@ export async function editMyAct(actor: Actor, db: Db, input: ActDetailsInput): P
 }
 
 export type MyActView = Act & {
-	/** The phone formatted for display. */
-	phone: string;
 	/** Why the Lead Performer can't edit or withdraw the Act right now; null when they can. */
 	lock: 'act_locked' | null;
 };
@@ -151,7 +149,6 @@ export async function getMyActView(actor: Actor, db: Db): Promise<MyActView | nu
 
 	return {
 		...act,
-		phone: formatPhone(act.phone),
 		lock: ownerChangeBlock(act.status)
 	};
 }
