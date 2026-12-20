@@ -7,7 +7,7 @@
 	import { Input } from '#lib/components/ui/input/index.ts';
 	import * as NativeSelect from '#lib/components/ui/native-select/index.ts';
 	import { Textarea } from '#lib/components/ui/textarea/index.ts';
-	import { unitTypes, type UnitType } from '#lib/act-display.ts';
+	import { maxPerformers, unitTypes, type UnitType } from '#lib/act-display.ts';
 	import type { adminEdit } from '#lib/remote/admin-acts.remote.ts';
 	import type { edit, register } from '#lib/remote/act.remote.ts';
 
@@ -147,6 +147,8 @@
 			Anyone else on stage with the Lead Performer. Leave empty for a solo Act.
 		</p>
 
+		<FormIssues issues={performers.issues()} />
+
 		{#each performerRows as _row, index (index)}
 			{const performer = $derived(performers[index])}
 			<div class="grid items-start gap-4 sm:grid-cols-[1fr_1fr_auto]">
@@ -170,9 +172,11 @@
 			</div>
 		{/each}
 
-		<Button type="button" variant="outline" class="self-start" onclick={addPerformer}>
-			+ Add performer
-		</Button>
+		{#if performerRows.length < maxPerformers}
+			<Button type="button" variant="outline" class="self-start" onclick={addPerformer}>
+				+ Add performer
+			</Button>
+		{/if}
 	</Card.Card>
 
 	<Field

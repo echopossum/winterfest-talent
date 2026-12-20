@@ -15,7 +15,24 @@ export default defineConfig({
 			},
 			// Node.js serverless runtime (not Edge), pinned to US-East beside the Neon database.
 			adapter: adapter({ runtime: 'nodejs24.x', regions: ['iad1'] }),
-			experimental: { remoteFunctions: true }
+			experimental: { remoteFunctions: true },
+			// Enforced from the start. SvelteKit adds nonces/hashes to script-src; styles stay
+			// 'unsafe-inline' because the Projector View and Svelte transitions use style attributes.
+			csp: {
+				mode: 'auto',
+				directives: {
+					'default-src': ['self'],
+					'script-src': ['self'],
+					'style-src': ['self', 'unsafe-inline'],
+					'img-src': ['self', 'data:'],
+					'font-src': ['self'],
+					'connect-src': ['self'],
+					'frame-ancestors': ['none'],
+					'object-src': ['none'],
+					'base-uri': ['self'],
+					'form-action': ['self']
+				}
+			}
 		})
 	],
 	test: {

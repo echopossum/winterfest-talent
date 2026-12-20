@@ -23,13 +23,13 @@ export const setUserRole = command(
 	}
 );
 
-const password = v.pipe(v.string(), v.minLength(8, 'Use at least 8 characters.'));
+const password = show.passwordSchema;
 
 /** Admin only: create an account with a temporary password to hand to the user. */
 export const createAccount = command(
 	v.object({
-		name: v.string(),
-		email: v.string(),
+		name: v.pipe(v.string(), v.trim(), show.maxChars('The name', show.limits.name)),
+		email: v.pipe(v.string(), v.trim(), show.maxChars('The email', show.limits.email)),
 		password,
 		role: v.nullable(v.picklist(['staff', 'judge', 'admin']))
 	}),

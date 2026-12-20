@@ -4,7 +4,15 @@ import { form, getRequestEvent, query } from '$app/server';
 import { APIError } from 'better-auth/api';
 import { currentActor, runAsActor } from '#lib/server/adapter.ts';
 import { auth } from '#lib/server/auth.ts';
-import { areas, areasFor, assertCanEnter, DomainError } from '#lib/server/show/index.ts';
+import {
+	areas,
+	areasFor,
+	assertCanEnter,
+	DomainError,
+	limits,
+	maxChars,
+	passwordSchema
+} from '#lib/server/show/index.ts';
 
 /** The signed-in account, its role, and the areas its navigation should show; null when signed out. */
 export const getViewer = query(() =>
@@ -41,9 +49,19 @@ async function callAuthFromForm(call: (headers: Headers) => Promise<unknown>) {
 
 export const signUp = form(
 	v.object({
-		name: v.pipe(v.string(), v.trim(), v.nonEmpty('Enter your name.')),
-		email: v.pipe(v.string(), v.trim(), v.email('Enter a valid email address.')),
-		_password: v.pipe(v.string(), v.minLength(8, 'Use at least 8 characters.'))
+		name: v.pipe(
+			v.string(),
+			v.trim(),
+			v.nonEmpty('Enter your name.'),
+			maxChars('The name', limits.name)
+		),
+		email: v.pipe(
+			v.string(),
+			v.trim(),
+			v.email('Enter a valid email address.'),
+			maxChars('The email', limits.email)
+		),
+		_password: passwordSchema
 	}),
 	async ({ name, email, _password }) => {
 		await callAuthFromForm((headers) =>

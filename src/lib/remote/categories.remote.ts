@@ -10,7 +10,12 @@ const id = v.pipe(v.number(), v.integer());
 
 // Mirrors the domain rules so issues show next to the fields; the domain module still enforces them.
 const details = {
-	name: v.pipe(v.string(), v.trim(), v.nonEmpty('Enter a name for the Category.')),
+	name: v.pipe(
+		v.string(),
+		v.trim(),
+		v.nonEmpty('Enter a name for the Category.'),
+		show.maxChars('The name', show.limits.categoryName)
+	),
 	maximum: v.pipe(
 		v.number('Enter a maximum score.'),
 		v.integer('The maximum must be a whole number.'),

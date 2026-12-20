@@ -11,8 +11,12 @@ The registered entry in the talent show: the thing that gets a Stage Number, che
 _Avoid_: Registration, registrant, entry, participant
 
 **Lead Performer**:
-The person who is on stage and represents the Act; their name identifies the Act on the Projector View. Usually the account holder; if a parent registers for a Scout, the Lead Performer is still the Scout. The Act's email and phone are how to reach the Lead Performer (or whoever registered for them).
+The person who is on stage and represents the Act; their name identifies the Act on the Projector View. Usually the account holder; if a parent registers for a Scout, the Lead Performer is still the Scout. The Act's Contact Details are how to reach the Lead Performer (or whoever registered for them).
 _Avoid_: Primary contact, registrant, owner
+
+**Contact Details**:
+An Act's email and phone. Only Admins and the account that owns the Act ever see them; Staff and Judges never do, not even on show day. To reach an Act, Staff ask an Admin.
+_Avoid_: Contact info, PII
 
 **Performer**:
 Anyone else on stage as part of an Act besides the Lead Performer, recorded by name only.

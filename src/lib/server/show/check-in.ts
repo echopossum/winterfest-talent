@@ -6,19 +6,19 @@ import {
 	actSearchMatches,
 	runningOrder,
 	withPerformers,
-	withoutMediaLink,
-	type ActWithoutMediaLink
+	toShowDayActView,
+	type ShowDayActView
 } from './act-queries.ts';
 import { assertCanEnter } from './areas.ts';
 
-export type RunningOrderEntry = ActWithoutMediaLink & { position: number };
+export type RunningOrderEntry = ShowDayActView & { position: number };
 
 /** Every Act still to check in (Registered), by Stage Number, narrowed by the search text. */
 export async function searchCheckIn(
 	actor: Actor,
 	db: Db,
 	{ query }: { query: string }
-): Promise<ActWithoutMediaLink[]> {
+): Promise<ShowDayActView[]> {
 	assertCanEnter(actor, 'staff');
 
 	const matches = actSearchMatches(query);
@@ -29,7 +29,7 @@ export async function searchCheckIn(
 		.where(and(eq(acts.status, 'registered'), ...matches))
 		.orderBy(asc(acts.stageNumber));
 
-	return (await withPerformers(db, rows)).map(withoutMediaLink);
+	return (await withPerformers(db, rows)).map(toShowDayActView);
 }
 
 /** Checked In Acts waiting to perform, by when they joined the queue then Stage Number. */
@@ -43,7 +43,7 @@ export async function listRunningOrder(actor: Actor, db: Db): Promise<RunningOrd
 		.orderBy(...runningOrder.orderBy);
 
 	return (await withPerformers(db, rows)).map((act, index) => ({
-		...withoutMediaLink(act),
+		...toShowDayActView(act),
 		position: index + 1
 	}));
 }

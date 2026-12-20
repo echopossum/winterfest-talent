@@ -2,19 +2,35 @@ import { randomUUID } from 'node:crypto';
 import { hashPassword } from 'better-auth/crypto';
 import { and, asc, eq, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { account, acts, scorecards, session, user } from '../db/schema.ts';
+import { account, acts, scorecards, session, signInLock, user } from '../db/schema.ts';
 import type { Actor, Role } from './actor.ts';
 import { notWithdrawn } from './act-queries.ts';
 import { bulkWithdrawForAccount } from './act-lifecycle.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
+import { assertMaxChars, limits, minPasswordLength } from './limits.ts';
 
-/** The role a brand-new account starts with: Admin for the configured initial admin email, otherwise none. */
-export function roleForNewAccount(email: string, initialAdminEmail: string): Role | null {
-	const configured = initialAdminEmail.trim().toLowerCase();
-	if (!configured) return null;
+/** The one normal form of an email (trimmed, lower-cased) for lookups, the sign-in lock and new accounts. */
+export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
-	return email.trim().toLowerCase() === configured ? 'admin' : null;
+/**
+ * The role a brand-new account starts with: Admin for the configured initial admin email, but only
+ * while the show has no Admin; otherwise none.
+ */
+export async function roleForNewAccount(
+	db: Db,
+	email: string,
+	initialAdminEmail: string
+): Promise<Role | null> {
+	const configured = normalizeEmail(initialAdminEmail);
+	if (!configured || normalizeEmail(email) !== configured) return null;
+
+	const [existingAdmin] = await db
+		.select({ id: user.id })
+		.from(user)
+		.where(eq(user.role, 'admin'))
+		.limit(1);
+	return existingAdmin ? null : 'admin';
 }
 
 export type UserSummary = {
@@ -111,8 +127,6 @@ export async function setUserRole(
 	});
 }
 
-const minPasswordLength = 8;
-
 function assertValidPassword(password: string) {
 	if (password.length < minPasswordLength) {
 		throw new DomainError(
@@ -120,6 +134,7 @@ function assertValidPassword(password: string) {
 			`A temporary password needs at least ${minPasswordLength} characters.`
 		);
 	}
+	assertMaxChars(password, 'The password', limits.password);
 }
 
 export type CreateAccountInput = {
@@ -141,8 +156,10 @@ export async function createAccount(
 	assertCanEnter(actor, 'admin');
 
 	const name = input.name.trim();
-	const email = input.email.trim().toLowerCase();
+	const email = normalizeEmail(input.email);
 	if (!name) throw new DomainError('validation_failure', 'Enter a name.');
+	assertMaxChars(name, 'The name', limits.name);
+	assertMaxChars(email, 'The email', limits.email);
 	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
 		throw new DomainError('validation_failure', 'Enter a valid email address.');
 	}
@@ -181,7 +198,10 @@ export async function resetPassword(
 	const passwordHash = await hashPassword(input.password);
 
 	await db.transaction(async (tx) => {
-		const [target] = await tx.select({ id: user.id }).from(user).where(eq(user.id, input.userId));
+		const [target] = await tx
+			.select({ id: user.id, email: user.email })
+			.from(user)
+			.where(eq(user.id, input.userId));
 		if (!target) throw new DomainError('validation_failure', 'That account does not exist.');
 
 		const updated = await tx
@@ -200,6 +220,8 @@ export async function resetPassword(
 		}
 		// Signs the user out everywhere so the old credentials stop working.
 		await tx.delete(session).where(eq(session.userId, input.userId));
+		// A locked-out account can sign in straight away with the new password.
+		await tx.delete(signInLock).where(eq(signInLock.email, normalizeEmail(target.email)));
 	});
 }
 

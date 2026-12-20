@@ -11,7 +11,8 @@ import {
 	aUserWithNoRole,
 	actDetails,
 	anAdmin,
-	anAnonymousVisitor
+	anAnonymousVisitor,
+	longestEmail
 } from '../../../test/factories.ts';
 
 async function openRegistration() {
@@ -203,5 +204,63 @@ describe('the unit number', () => {
 		);
 
 		expect(act.unitNumber).toBe('0042-B');
+	});
+});
+
+describe('input limits on Act details', () => {
+	beforeEach(openRegistration);
+
+	const performer = (n: number) => ({ firstName: `P${n}`, lastName: 'Chen' });
+	const limited: [string, (n: number) => Parameters<typeof actDetails>[0], number][] = [
+		['Lead Performer first name', (n) => ({ firstName: 'a'.repeat(n) }), 100],
+		['Lead Performer last name', (n) => ({ lastName: 'a'.repeat(n) }), 100],
+		['Council', (n) => ({ council: 'a'.repeat(n) }), 50],
+		['unit number', (n) => ({ unitNumber: '1'.repeat(n) }), 10],
+		['description', (n) => ({ description: 'a'.repeat(n) }), 150],
+		[
+			'Performer first name',
+			(n) => ({ performers: [{ firstName: 'a'.repeat(n), lastName: 'Chen' }] }),
+			100
+		],
+		[
+			'Performer last name',
+			(n) => ({ performers: [{ firstName: 'Ava', lastName: 'a'.repeat(n) }] }),
+			100
+		]
+	];
+
+	it.each(limited)(
+		'accepts a %s exactly at its limit and rejects one over',
+		async (_, make, max) => {
+			await registerAct(await aUserWithNoRole(), db, actDetails(make(max)));
+			await expect(
+				registerAct(await aUserWithNoRole(), db, actDetails(make(max + 1)))
+			).rejects.toMatchObject({ code: 'validation_failure' });
+		}
+	);
+
+	it('counts length after trimming', async () => {
+		const owner = await aUserWithNoRole();
+		await registerAct(owner, db, actDetails({ description: `  ${'a'.repeat(150)}  ` }));
+		expect((await getMyAct(owner, db))?.description).toBe('a'.repeat(150));
+	});
+
+	it('accepts an email of 254 characters and rejects a longer one', async () => {
+		await registerAct(await aUserWithNoRole(), db, actDetails({ email: longestEmail }));
+		await expect(
+			registerAct(await aUserWithNoRole(), db, actDetails({ email: `a${longestEmail}` }))
+		).rejects.toMatchObject({ code: 'validation_failure' });
+	});
+
+	it('accepts 30 Performers and rejects a 31st', async () => {
+		const thirty = Array.from({ length: 30 }, (_, i) => performer(i));
+		await registerAct(await aUserWithNoRole(), db, actDetails({ performers: thirty }));
+		await expect(
+			registerAct(
+				await aUserWithNoRole(),
+				db,
+				actDetails({ performers: [...thirty, performer(30)] })
+			)
+		).rejects.toMatchObject({ code: 'validation_failure' });
 	});
 });

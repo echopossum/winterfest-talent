@@ -4,6 +4,7 @@ import { category, scorecards } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
+import { assertMaxChars, limits } from './limits.ts';
 
 export type Category = { id: number; name: string; maximum: number; bonus: boolean };
 export type CategoryDetails = Omit<Category, 'id'>;
@@ -156,6 +157,7 @@ const missingCategory = () =>
 function validDetails(details: CategoryDetails): CategoryDetails {
 	const name = details.name.trim();
 	if (!name) throw new DomainError('validation_failure', 'Enter a name for the Category.');
+	assertMaxChars(name, 'The name', limits.categoryName);
 	if (!Number.isInteger(details.maximum) || details.maximum < 1) {
 		throw new DomainError(
 			'validation_failure',
