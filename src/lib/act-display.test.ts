@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	actStatuses,
 	actTitle,
+	contactSearchText,
 	formatPhone,
 	formatTimestamp,
 	isRecentlyChanged,
@@ -119,5 +120,14 @@ describe('shortName', () => {
 
 	it('trims the last name and capitalises the initial', () => {
 		expect(shortName({ firstName: 'Alex', lastName: '  zhang ' })).toBe('Alex Z.');
+	});
+});
+
+describe('contactSearchText', () => {
+	it('carries the email and the phone both formatted and as raw digits, so either way matches', () => {
+		const text = contactSearchText({ email: 'sam@example.test', phone: '5551234567' });
+		expect(text).toContain('sam@example.test');
+		expect(text).toContain('(555) 123-4567');
+		expect(text).toContain('5551234567');
 	});
 });

@@ -59,6 +59,11 @@ export function formatPhone(digits: string): string {
 	return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
 }
 
+/** What a Contact Details filter matches against: the email, and the phone formatted and as raw digits. */
+export function contactSearchText(contact: { email: string; phone: string }): string {
+	return `${contact.email} ${formatPhone(contact.phone)} ${contact.phone}`;
+}
+
 /** The Lead Performer as their first name and the capitalised initial of their last name: "Jamie R.". */
 export function shortName(act: { firstName: string; lastName: string }): string {
 	return `${act.firstName} ${act.lastName.trim().charAt(0).toUpperCase()}.`;

@@ -28,12 +28,21 @@ type Timestamps = {
 /** The columns a move writes: the new status (omitted when it stays) and the timestamps it sets or clears. */
 export type MoveChange = Timestamps & { status?: ActStatus };
 
+/** What Restore returns a Withdrawn Act to. */
+export type RestoreOutcome = 'performed' | 'registered';
+
+const alreadyScored = 'This Act has already been scored, so it must stay in the Running Order.';
+
 /**
  * A Scorecard guard on a move: the invariant "an Act with Scorecards is always On Stage, Performed,
  * or Withdrawn" refuses the move when the Act it checks has any Scorecard.
  */
 export type ScorecardGuard = {
-	/** Whose Scorecards: the Act being moved, or the On Stage Act (other than the Act being moved). */
+	/**
+	 * Whose Scorecards: the Act being moved, or the On Stage Act. (A move guarded by the On Stage
+	 * Act needs no "other than the Act being moved" exception: undo Performed moves a Performed Act,
+	 * and a Performed Act can't be On Stage.)
+	 */
 	checks: 'thisAct' | 'onStageAct';
 	/** The `invalid_act_state` message when the guard refuses. */
 	message: string;
@@ -41,8 +50,8 @@ export type ScorecardGuard = {
 	appliesFrom?: readonly ActStatus[];
 };
 
-/** The Scorecard facts the planner is given, only the one the move's guard declared. */
-export type ScorecardFacts = { thisActScored?: boolean; onStageActScored?: boolean };
+/** The Scorecard facts the planner is given, keyed by what a guard `checks`: whether those Acts are scored. */
+export type ScorecardFacts = Partial<Record<ScorecardGuard['checks'], boolean>>;
 
 type Transition = {
 	from: readonly ActStatus[];
@@ -51,6 +60,8 @@ type Transition = {
 	message: string;
 	/** What the move writes. Timestamps it does not mention are kept. */
 	change: (now: Date, performedAt: Date | null) => MoveChange;
+	/** For Restore only: what the move returns an Act to, read by `change` and `restoreOutcome`. */
+	restoresTo?: (performedAt: Date | null) => RestoreOutcome;
 	/** States in which the move succeeds without changing anything. */
 	noopFrom?: readonly ActStatus[];
 	guard?: ScorecardGuard;
@@ -69,7 +80,7 @@ export const transitions: Record<ActMove, Transition> = {
 		message: 'This Act is not Checked In.',
 		guard: {
 			checks: 'thisAct',
-			message: 'This Act has already been scored, so it must stay in the Running Order.'
+			message: alreadyScored
 		},
 		change: () => ({ status: 'registered', checkedInAt: null, queuedAt: null })
 	},
@@ -79,7 +90,7 @@ export const transitions: Record<ActMove, Transition> = {
 		message: 'This Act is not in the Running Order.',
 		guard: {
 			checks: 'thisAct',
-			message: 'This Act has already been scored, so it must stay in the Running Order.'
+			message: alreadyScored
 		},
 		change: (now) => ({ queuedAt: now })
 	},
@@ -117,8 +128,9 @@ export const transitions: Record<ActMove, Transition> = {
 		message: 'This Act is not Withdrawn.',
 		// An Act that Performed returns to Performed with every time kept; any other goes back
 		// through check-in rather than jumping into a Running Order that has moved on.
+		restoresTo: (performedAt) => (performedAt ? 'performed' : 'registered'),
 		change: (_now, performedAt) =>
-			performedAt
+			transitions.restore.restoresTo!(performedAt) === 'performed'
 				? { status: 'performed', withdrawnAt: null }
 				: {
 						status: 'registered',
@@ -162,7 +174,9 @@ export function planMove(
 	if (!transition.from.includes(act.status)) return { refusal: transition.message };
 	const checks = neededScorecardFact(move, act.status);
 	if (checks) {
-		const scored = checks === 'thisAct' ? facts.thisActScored : facts.onStageActScored;
+		const scored = facts[checks];
+		if (scored === undefined)
+			throw new Error(`planMove(${move}) needs the ${checks} Scorecard fact`);
 		if (scored) return { refusal: transition.guard!.message };
 	}
 	return { change: transition.change(now, act.performedAt) };
@@ -172,8 +186,6 @@ export function planMove(
  * What Restore would return a Withdrawn Act to, read from the restore row; null for an Act that
  * isn't Withdrawn.
  */
-export function restoreOutcome(act: PlannedAct): 'performed' | 'registered' | null {
-	if (act.status !== 'withdrawn') return null;
-	const status = transitions.restore.change(new Date(), act.performedAt).status;
-	return status === 'performed' ? 'performed' : 'registered';
+export function restoreOutcome(act: PlannedAct): RestoreOutcome | null {
+	return act.status === 'withdrawn' ? transitions.restore.restoresTo!(act.performedAt) : null;
 }

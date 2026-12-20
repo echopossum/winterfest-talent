@@ -23,10 +23,8 @@ export async function projectorView(
 	db: Db,
 	publicUrl: string
 ): Promise<ProjectorView> {
-	const { onStage: head, runningOrder } = await readStage(db);
-	const rows = head ? [head, ...runningOrder] : [];
-
-	const entries: ProjectorRow[] = rows.map(toProjectorRow);
+	const { runningOrder } = await readStage(db);
+	const entries: ProjectorRow[] = runningOrder.map(toProjectorRow);
 
 	const [onStage = null, ...queue] = entries;
 	return {

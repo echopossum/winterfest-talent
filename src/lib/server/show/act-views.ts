@@ -3,7 +3,7 @@
 // deliberately allows it here. Every operation that returns an Act (or rows derived from one)
 // returns one of these views.
 import { leadName, shortName, unitLabel, unitOrOther } from '../../act-display.ts';
-import { restoreOutcome } from './act-transitions.ts';
+import { restoreOutcome, type RestoreOutcome } from './act-transitions.ts';
 import type { acts } from '../db/schema.ts';
 
 type ActRow = typeof acts.$inferSelect;
@@ -80,7 +80,7 @@ export type AdminActView = Pick<
 	| 'createdAt'
 	| 'updatedAt'
 	| 'performers'
-> & { restoreOutcome: 'performed' | 'registered' | null };
+> & { restoreOutcome: RestoreOutcome | null };
 
 export function toAdminActView(act: Act): AdminActView {
 	return {

@@ -19,7 +19,8 @@ import {
 	actDetails,
 	anActInState,
 	anAdmin,
-	anAnonymousVisitor
+	anAnonymousVisitor,
+	actNow
 } from '../../../test/factories.ts';
 
 beforeEach(async () => {
@@ -91,7 +92,8 @@ describe('marking an Act performed', () => {
 		const staff = await aStaffMember();
 		const [a, b] = await queued(staff, 2);
 
-		const done = await moveAct(staff, db, a.id, 'markPerformed');
+		await moveAct(staff, db, a.id, 'markPerformed');
+		const done = await actNow(a.id);
 
 		expect(done.status).toBe('performed');
 		expect(done.performedAt).toBeInstanceOf(Date);
@@ -116,7 +118,8 @@ describe('sending an Act to the back', () => {
 		const staff = await aStaffMember();
 		const [a, b, c] = await queued(staff, 3);
 
-		const moved = await moveAct(staff, db, a.id, 'sendToBack');
+		await moveAct(staff, db, a.id, 'sendToBack');
+		const moved = await actNow(a.id);
 
 		expect(moved.status).toBe('checked_in');
 		expect(await order(staff)).toEqual([b.stageNumber, c.stageNumber, a.stageNumber]);
@@ -140,7 +143,8 @@ describe('undoing Performed', () => {
 		await moveAct(staff, db, a.id, 'markPerformed');
 		await moveAct(staff, db, b.id, 'markPerformed');
 
-		const restored = await moveAct(staff, db, b.id, 'undoPerformed');
+		await moveAct(staff, db, b.id, 'undoPerformed');
+		const restored = await actNow(b.id);
 
 		expect(restored.status).toBe('checked_in');
 		expect(restored.performedAt).toBeNull();

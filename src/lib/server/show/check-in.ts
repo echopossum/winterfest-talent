@@ -32,10 +32,9 @@ export async function searchCheckIn(
 export async function listRunningOrder(actor: Actor, db: Db): Promise<RunningOrderEntry[]> {
 	assertCanEnter(actor, 'staff');
 
-	const { onStage, runningOrder } = await readStage(db);
-	const rows = onStage ? [onStage, ...runningOrder] : [];
+	const { runningOrder } = await readStage(db);
 
-	return (await withPerformers(db, rows)).map((act, index) => ({
+	return (await withPerformers(db, runningOrder)).map((act, index) => ({
 		...toShowDayActView(act),
 		position: index + 1
 	}));

@@ -2,7 +2,6 @@ import { and, eq, notExists, notInArray, sql } from 'drizzle-orm';
 import type { Db, Tx } from '../db/client.ts';
 import { acts, scorecards } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
-import { withPerformers, type Act } from './act-queries.ts';
 import { readStage } from './stage.ts';
 import { loadChangeableAct, isSecondActiveAct } from './acts.ts';
 import {
@@ -32,7 +31,7 @@ export async function lockActLifecycle(tx: Tx): Promise<void> {
 
 /**
  * Moves an Act by a named move, if the actor may make it and the Act is in the right state, and
- * returns the Act with its Performers. `options.now` replaces the clock for every timestamp the
+ * returns nothing: the caller reads the Act back through the view its audience may see. `options.now` replaces the clock for every timestamp the
  * move sets; it is for tests and is never exposed to callers outside the server.
  */
 export async function moveAct(
@@ -41,12 +40,12 @@ export async function moveAct(
 	actId: string,
 	move: ActMove,
 	{ now = new Date() }: { now?: Date } = {}
-): Promise<Act> {
+): Promise<void> {
 	const { actor: allowed, message } = transitions[move];
 	if (allowed !== 'owner-or-admin') assertCanEnter(actor, allowed);
 
 	try {
-		return await db.transaction(async (tx) => {
+		await db.transaction(async (tx) => {
 			await lockActLifecycle(tx);
 
 			const act =
@@ -59,10 +58,9 @@ export async function moveAct(
 			if ('refusal' in plan) throw new DomainError('invalid_act_state', plan.refusal);
 			const { change } = plan;
 
-			if (Object.keys(change).length === 0) return (await withPerformers(tx, [act]))[0];
+			if (Object.keys(change).length === 0) return;
 
-			const [moved] = await tx.update(acts).set(change).where(eq(acts.id, actId)).returning();
-			return (await withPerformers(tx, [moved]))[0];
+			await tx.update(acts).set(change).where(eq(acts.id, actId));
 		});
 	} catch (e) {
 		if (move === 'restore' && isSecondActiveAct(e)) {
@@ -84,24 +82,26 @@ const hasScorecard = async (tx: Tx, actId: string) =>
 			.limit(1)
 	).length > 0;
 
-/** Loads only the Scorecard fact the move's guard declares, under the lifecycle lock. */
+/** How to load each Scorecard fact a guard can declare, under the lifecycle lock. */
+const scorecardFacts: Record<
+	NonNullable<ReturnType<typeof neededScorecardFact>>,
+	(tx: Tx, act: { id: string }) => Promise<boolean>
+> = {
+	thisAct: (tx, act) => hasScorecard(tx, act.id),
+	onStageAct: async (tx) => {
+		const onStageId = (await readStage(tx)).onStage?.id;
+		return !!onStageId && (await hasScorecard(tx, onStageId));
+	}
+};
+
+/** Loads only the Scorecard fact the move's guard declares. */
 async function loadScorecardFact(
 	tx: Tx,
 	move: ActMove,
 	act: { id: string; status: ActStatus }
 ): Promise<ScorecardFacts> {
-	switch (neededScorecardFact(move, act.status)) {
-		case 'thisAct':
-			return { thisActScored: await hasScorecard(tx, act.id) };
-		case 'onStageAct': {
-			const onStageId = (await readStage(tx)).onStage?.id;
-			return {
-				onStageActScored: !!onStageId && onStageId !== act.id && (await hasScorecard(tx, onStageId))
-			};
-		}
-		default:
-			return {};
-	}
+	const checks = neededScorecardFact(move, act.status);
+	return checks ? { [checks]: await scorecardFacts[checks](tx, act) } : {};
 }
 
 /**

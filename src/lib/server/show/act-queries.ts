@@ -6,8 +6,6 @@ import type { Act } from './act-views.ts';
 /** The one definition of "not Withdrawn", for every query that needs it. */
 export const notWithdrawn = ne(acts.status, 'withdrawn');
 
-export type { Act } from './act-views.ts';
-
 /** Attaches each Act's Performers, in the order they were entered. */
 export async function withPerformers(
 	db: Pick<Db, 'select'>,

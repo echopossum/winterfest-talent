@@ -4,7 +4,7 @@
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import { getResultsPage } from '#lib/remote/results.remote.ts';
-	import { formatPhone, leadName } from '#lib/act-display.ts';
+	import { contactSearchText, formatPhone, leadName } from '#lib/act-display.ts';
 	import type { ColumnDef } from '@tanstack/table-core';
 
 	await enterArea('admin');
@@ -22,7 +22,7 @@
 			id: 'contact',
 			header: 'Contact',
 			enableSorting: false,
-			accessorFn: (row) => `${row.contact.email} ${formatPhone(row.contact.phone)}`
+			accessorFn: (row) => contactSearchText(row.contact)
 		}
 	];
 </script>
@@ -62,7 +62,7 @@
 		{columns}
 		getRowId={(row) => row.id}
 		filterLabel="Filter"
-		filterPlaceholder="Stage Number or performer name"
+		filterPlaceholder="Stage Number, performer name, or contact details"
 		emptyMessage="No Acts match."
 	>
 		{#snippet cell(row, columnId)}

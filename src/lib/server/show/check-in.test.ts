@@ -18,7 +18,8 @@ import {
 	aUserWithNoRole,
 	actDetails,
 	anAdmin,
-	anAnonymousVisitor
+	anAnonymousVisitor,
+	actNow
 } from '../../../test/factories.ts';
 
 beforeEach(async () => {
@@ -100,7 +101,8 @@ describe('checking in', () => {
 		const act = await anAct();
 		const before = Date.now();
 
-		const result = await moveAct(staff, db, act.id, 'checkIn');
+		await moveAct(staff, db, act.id, 'checkIn');
+		const result = await actNow(act.id);
 
 		expect(result).toMatchObject({ status: 'checked_in' });
 		expect(result.checkedInAt!.getTime()).toBeGreaterThanOrEqual(before - 1000);
@@ -141,7 +143,8 @@ describe('undoing a check-in', () => {
 		const act = await anAct();
 		await moveAct(staff, db, act.id, 'checkIn');
 
-		const result = await moveAct(staff, db, act.id, 'undoCheckIn');
+		await moveAct(staff, db, act.id, 'undoCheckIn');
+		const result = await actNow(act.id);
 
 		expect(result).toMatchObject({ status: 'registered', checkedInAt: null, queuedAt: null });
 		expect(await searchStageNumbers(staff)).toEqual([act.stageNumber]);
