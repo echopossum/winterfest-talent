@@ -32,7 +32,7 @@ export function createAuth({ db, secret, baseURL, initialAdminEmail, plugins = [
 			user: {
 				create: {
 					before: async (user) => ({
-						data: { ...user, role: roleForNewAccount(user.email, initialAdminEmail) }
+						data: { ...user, role: await roleForNewAccount(db, user.email, initialAdminEmail) }
 					})
 				}
 			}
