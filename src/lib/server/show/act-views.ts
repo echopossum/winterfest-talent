@@ -171,18 +171,17 @@ export function toMediaLinkRow(act: ActRow): MediaLinkRow {
 	};
 }
 
-/** An Act's identity and Contact Details in Results; the ranking fields are added by Results. */
+/** An Act's identity and Contact Details in Results (every Act's, so the next-best Act can be reached); the ranking fields are added by Results. */
 export type ResultActView = Pick<ActRow, 'id' | 'stageNumber' | 'firstName' | 'lastName'> & {
-	/** Null when Contact Details are withheld for this Act. */
-	contact: { email: string; phone: string } | null;
+	contact: { email: string; phone: string };
 };
 
-export function toResultActView(act: ActRow, withContact: boolean): ResultActView {
+export function toResultActView(act: ActRow): ResultActView {
 	return {
 		id: act.id,
 		stageNumber: act.stageNumber,
 		firstName: act.firstName,
 		lastName: act.lastName,
-		contact: withContact ? { email: act.email, phone: act.phone } : null
+		contact: { email: act.email, phone: act.phone }
 	};
 }

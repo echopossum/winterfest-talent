@@ -17,8 +17,6 @@ export type ResultRow = ResultActView & {
 	tied: boolean;
 };
 
-/** Contact Details go with every Act ranked within the top 5 (ties at the cut-off included). */
-const finalistCount = 5;
 const noScorecards: ActScore = { actScore: 0, scorecardCount: 0 };
 
 export type Results = {
@@ -49,7 +47,7 @@ export async function getResults(actor: Actor, db: Db): Promise<Results> {
 		const sameScore = (o: { actScore: number }) => o.actScore === r.actScore;
 		const rank = rows.findIndex(sameScore) + 1;
 		return {
-			...toResultActView(r.act, rank <= finalistCount),
+			...toResultActView(r.act),
 			actScore: r.actScore,
 			scorecardCount: r.scorecardCount,
 			rank,
