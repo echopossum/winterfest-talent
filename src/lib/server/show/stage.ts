@@ -6,9 +6,9 @@ type ActRow = typeof acts.$inferSelect;
 
 /** Where every Act stands relative to the stage, as raw Act rows. */
 export type Stage = {
-	/** The head of the Running Order, or null when nothing is waiting to perform. */
+	/** The top of the Running Order, or null when nothing is waiting to perform. */
 	onStage: ActRow | null;
-	/** The rest of the Running Order, in queue order. */
+	/** The whole Running Order in queue order, the On Stage Act first. */
 	runningOrder: ActRow[];
 	/** The newest Performed Act (never a Withdrawn one), or null. */
 	justPerformed: ActRow | null;
@@ -21,7 +21,7 @@ export type Stage = {
  * Performed Acts. Pass the caller's transaction to read inside the lifecycle lock (ADR 0004).
  */
 export async function readStage(db: Pick<Db, 'select'>): Promise<Stage> {
-	const [head = null, ...rest] = await db
+	const runningOrder = await db
 		.select()
 		.from(acts)
 		.where(eq(acts.status, 'checked_in'))
@@ -34,5 +34,10 @@ export async function readStage(db: Pick<Db, 'select'>): Promise<Stage> {
 		.where(eq(acts.status, 'performed'))
 		.orderBy(desc(acts.performedAt), desc(acts.stageNumber));
 
-	return { onStage: head, runningOrder: rest, justPerformed: performed[0] ?? null, performed };
+	return {
+		onStage: runningOrder[0] ?? null,
+		runningOrder,
+		justPerformed: performed[0] ?? null,
+		performed
+	};
 }

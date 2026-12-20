@@ -2,14 +2,12 @@ import { and, eq } from 'drizzle-orm';
 import { isUniqueViolation, type Db, type Tx } from '../db/client.ts';
 import { acts, performers } from '../db/schema.ts';
 import { requireUser, type Actor } from './actor.ts';
-import { notWithdrawn, withPerformers, type Act } from './act-queries.ts';
-import { toOwnerActView, type OwnerActView } from './act-views.ts';
+import { notWithdrawn, withPerformers } from './act-queries.ts';
+import { toOwnerActView, type Act, type OwnerActView } from './act-views.ts';
 import { canEnter } from './areas.ts';
 import { parseActDetails, type ActDetailsInput } from './act-details.ts';
 import { DomainError } from './errors.ts';
 import { isRegistrationOpen } from './settings.ts';
-
-export type { Act } from './act-queries.ts';
 
 /** True for the Postgres error raised when the "one non-Withdrawn Act per owner" index is violated. */
 export function isSecondActiveAct(e: unknown): boolean {
@@ -27,9 +25,14 @@ async function replacePerformers(tx: Tx, actId: string, names: Performers): Prom
 
 /**
  * Registers a new Act owned by the signed-in actor and assigns its permanent Stage Number.
- * Requires Registration Open, and the account must not already have a non-Withdrawn Act.
+ * Requires Registration Open, and the account must not already have a non-Withdrawn Act. Returns the
+ * Act as its owner sees it.
  */
-export async function registerAct(actor: Actor, db: Db, input: ActDetailsInput): Promise<Act> {
+export async function registerAct(
+	actor: Actor,
+	db: Db,
+	input: ActDetailsInput
+): Promise<OwnerActView> {
 	const { userId } = requireUser(actor);
 	if (!(await isRegistrationOpen(db))) throw new DomainError('registration_closed');
 
@@ -47,7 +50,7 @@ export async function registerAct(actor: Actor, db: Db, input: ActDetailsInput):
 				.returning();
 			await replacePerformers(tx, act.id, performerNames);
 
-			return { ...act, performers: performerNames };
+			return toOwnerActView({ ...act, performers: performerNames }, ownerChangeBlock(act.status));
 		});
 	} catch (e) {
 		if (isSecondActiveAct(e)) throw new DomainError('already_has_act');
@@ -95,22 +98,19 @@ export async function editAct(
 	db: Db,
 	actId: string,
 	input: ActDetailsInput
-): Promise<Act> {
-	return db.transaction(async (tx) => {
+): Promise<void> {
+	await db.transaction(async (tx) => {
 		const current = await loadChangeableAct(actor, tx, actId);
 		const { performers: performerNames, ...details } = parseActDetails(input);
 
 		// The changed-at time moves only when the stored link itself changes (set, replaced, cleared).
 		const linkChange =
 			details.mediaLink === current.mediaLink ? {} : { mediaLinkChangedAt: new Date() };
-		const [act] = await tx
+		await tx
 			.update(acts)
 			.set({ ...details, ...linkChange })
-			.where(eq(acts.id, actId))
-			.returning();
+			.where(eq(acts.id, actId));
 		await replacePerformers(tx, actId, performerNames);
-
-		return { ...act, performers: performerNames };
 	});
 }
 
@@ -134,8 +134,8 @@ export async function requireMyActId(actor: Actor, db: Db): Promise<string> {
 }
 
 /** Edits the actor's own current Act (see `editAct`). */
-export async function editMyAct(actor: Actor, db: Db, input: ActDetailsInput): Promise<Act> {
-	return editAct(actor, db, await requireMyActId(actor, db), input);
+export async function editMyAct(actor: Actor, db: Db, input: ActDetailsInput): Promise<void> {
+	await editAct(actor, db, await requireMyActId(actor, db), input);
 }
 
 /** The actor's current Act as the "my Act" page shows it; null when they have none. */

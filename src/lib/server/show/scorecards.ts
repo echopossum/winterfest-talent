@@ -4,7 +4,7 @@ import { isUniqueViolation, type Db, type Tx } from '../db/client.ts';
 import { acts, category, scorecards, scorecardScores, user } from '../db/schema.ts';
 import type { ScorableStatus } from '../../act-display.ts';
 import { requireUser, type Actor } from './actor.ts';
-import { withPerformers, type Act } from './act-queries.ts';
+import { withPerformers } from './act-queries.ts';
 import { toShowDayActView, type ShowDayActView } from './act-views.ts';
 import { readStage } from './stage.ts';
 import { lockActLifecycle } from './act-lifecycle.ts';

@@ -4,17 +4,38 @@
 
 **Blocked by:** 01–06
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The review findings are listed in this ticket (Spec / Standards) and each is fixed or explained.
-- [ ] The browser check is recorded in this ticket. It covers:
+- [x] The review findings are listed in this ticket (Spec / Standards) and each is fixed or explained.
+- [x] The browser check is recorded in this ticket. It covers:
   - formatted phones on My Act, the Admin Act page, the Admin Acts list and Results;
   - the formatted prefill in the Act edit form;
   - both Restore confirmations;
   - Backstage, Check-In, the Projector View and Judging behaving as before.
-- [ ] `npm run verify` passes
+- [x] `npm run verify` passes
 
 ## Review findings (code review of `main...architecture-deepening`, tickets 01–06)
+
+## Fixes
+
+- **S1:** `Stage.runningOrder` is the whole Running Order, On Stage first; `onStage` is still given separately. Check-In and the Projector View read it directly. New `stage.test.ts`.
+- **S2:** `moveAct`, `editAct` and `editMyAct` return nothing (every caller ignored the row); `registerAct` returns the Owner view. Tests read an Act back with a new `actNow` factory.
+- **S3 and P2:** facts are keyed by the guard's `checks` (`{ thisAct?, onStageAct? }`). `planMove` reads `facts[checks]` and throws when a guarded move is planned without its fact. The lifecycle loads facts through a record keyed by `checks`, so there is no second switch. Planner tests cover the throw.
+- **S4:** one `alreadyScored` constant. **S5:** `RestoreOutcome` type. **S6:** the restore row declares `restoresTo`, used by both `change` and `restoreOutcome`. **S7:** `act-queries.ts` no longer re-exports `Act`; importers use `act-views.ts`.
+- **P1:** the "other than the Act being moved" filter is removed and the guard's doc says why (a Performed Act can't be On Stage).
+- **P3:** Results placeholder is "Stage Number, performer name, or contact details"; the Contact column's filter text includes the raw digits (`contactSearchText`, tested).
+
+## Browser check
+
+2026-12-20, dev server (`vite dev`) against a throwaway Postgres container, Chrome driven with claude-in-chrome in a new tab. One account only (the initial Admin), so one Act. Seen:
+
+- My Act (`/`): phone "(555) 123-4567". Act edit form: phone prefilled "(555) 123-4567".
+- Admin Acts list (expanded row): "(555) 123-4567", link `tel:5551234567`. Admin Act page: "(555) 123-4567".
+- Results: phone formatted; placeholder updated; typing `5551234567` still shows the row.
+- Both Restore confirmations: "Restoring returns this Act to Registered with Stage Number #1. It will need to check in again." (never Performed) and "This Act had Performed. Restoring returns it to Performed with its Scorecards and Stage Number #1." (after check in, Mark Performed, withdraw).
+- Check-In (check in; Running Order position 1 On Stage), Projector View (On Stage #1 "Sam S.", Post 224), Backstage (On Stage, Mark Performed moved it to Recently Performed) all behaved as expected.
+- Not exercised: Judging's Act list (the page loads but an Admin must choose a Judge, and none existed), Send to Back, Undo, Contact Details for more than one Act.
+- **Found, not fixed (outside this ticket, present on `main` too):** on the Admin Act page the `AlertDialog.Trigger` button has no `type`, so inside the `<form>` it submits the form directly. Clicking "Withdraw this Act" or "Restore Act" acts at once and the confirmation never shows. To read the dialogs I blocked the form's submit event from the page. Probably affects every ConfirmDialog inside a form; worth a ticket.
 
 ### Standards
 

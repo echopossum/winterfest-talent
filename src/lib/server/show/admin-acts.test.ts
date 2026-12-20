@@ -13,6 +13,7 @@ import {
 import { db } from '../../../test/db.ts';
 import {
 	actDetails,
+	actNow,
 	aJudge,
 	aStaffMember,
 	aUserWithNoRole,
@@ -114,7 +115,8 @@ describe('restoring a Withdrawn Act', () => {
 		const admin = await anAdmin();
 		const { act } = await anActInState('withdrawn');
 
-		const restored = await moveAct(admin, db, act.id, 'restore');
+		await moveAct(admin, db, act.id, 'restore');
+		const restored = await actNow(act.id);
 
 		expect(restored).toMatchObject({
 			stageNumber: act.stageNumber,
