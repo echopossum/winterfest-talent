@@ -2,6 +2,7 @@ import * as v from 'valibot';
 import { form, query } from '$app/server';
 import { runAsActor, runFormAsActor } from '#lib/server/adapter.ts';
 import * as show from '#lib/server/show/index.ts';
+import { limits, tooLong } from '#lib/server/show/index.ts';
 
 /** Every Category in position order, with the Categories Locked flag. */
 export const getCategories = query(() => runAsActor(show.listCategories));
@@ -10,7 +11,12 @@ const id = v.pipe(v.number(), v.integer());
 
 // Mirrors the domain rules so issues show next to the fields; the domain module still enforces them.
 const details = {
-	name: v.pipe(v.string(), v.trim(), v.nonEmpty('Enter a name for the Category.')),
+	name: v.pipe(
+		v.string(),
+		v.trim(),
+		v.nonEmpty('Enter a name for the Category.'),
+		v.maxLength(limits.categoryName, tooLong('The name', limits.categoryName))
+	),
 	maximum: v.pipe(
 		v.number('Enter a maximum score.'),
 		v.integer('The maximum must be a whole number.'),

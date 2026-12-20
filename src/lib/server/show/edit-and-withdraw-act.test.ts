@@ -233,3 +233,34 @@ describe('Staff', () => {
 		});
 	});
 });
+
+describe('input limits when editing an Act', () => {
+	beforeEach(() => setOpen(true));
+
+	it('rejects an over-limit field and a 31st Performer, and accepts values at the limits', async () => {
+		const owner = await aUserWithNoRole();
+		const act = await registerAct(owner, db, actDetails());
+		const performers = (n: number) =>
+			Array.from({ length: n }, (_, i) => ({ firstName: `P${i}`, lastName: 'Chen' }));
+
+		await editAct(
+			await anAdmin(),
+			db,
+			act.id,
+			actDetails({
+				council: 'a'.repeat(50),
+				description: 'a'.repeat(150),
+				performers: performers(30)
+			})
+		);
+		for (const over of [
+			{ council: 'a'.repeat(51) },
+			{ description: 'a'.repeat(151) },
+			{ performers: performers(31) }
+		]) {
+			await expect(editAct(await anAdmin(), db, act.id, actDetails(over))).rejects.toMatchObject({
+				code: 'validation_failure'
+			});
+		}
+	});
+});

@@ -224,3 +224,29 @@ describe('Admin password reset and the sign-in lock', () => {
 		await expect(signIn('locked@example.test', 'temp-reset-456')).resolves.toBeTruthy();
 	});
 });
+
+describe('account input limits', () => {
+	it('accepts name 100, email 254 and password 128, and rejects one more of each', async () => {
+		const { anAdmin, longestEmail } = await import('../../../test/factories.ts');
+		const admin = await anAdmin();
+		const ok = { name: 'n'.repeat(100), email: longestEmail, password: 'p'.repeat(128) };
+
+		const created = await createAccount(admin, db, ok);
+		await signIn(longestEmail, ok.password);
+
+		for (const bad of [
+			{ name: 'n'.repeat(101) },
+			{ email: `x${longestEmail}` },
+			{ password: 'p'.repeat(129) }
+		]) {
+			await expect(
+				createAccount(admin, db, { ...ok, email: 'other@example.test', ...bad })
+			).rejects.toMatchObject({ code: 'validation_failure' });
+		}
+
+		await resetPassword(admin, db, { userId: created.id, password: 'q'.repeat(128) });
+		await expect(
+			resetPassword(admin, db, { userId: created.id, password: 'q'.repeat(129) })
+		).rejects.toMatchObject({ code: 'validation_failure' });
+	});
+});

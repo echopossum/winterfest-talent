@@ -2,6 +2,7 @@ import * as v from 'valibot';
 import { command, query } from '$app/server';
 import { runAsActor } from '#lib/server/adapter.ts';
 import * as show from '#lib/server/show/index.ts';
+import { limits, minPasswordLength, tooLong } from '#lib/server/show/index.ts';
 
 /** Admin only: every account with its role and whether it owns an active Act. */
 export const getUsers = query(() => runAsActor(show.listUsers));
@@ -23,13 +24,21 @@ export const setUserRole = command(
 	}
 );
 
-const password = v.pipe(v.string(), v.minLength(8, 'Use at least 8 characters.'));
+const password = v.pipe(
+	v.string(),
+	v.minLength(minPasswordLength, 'Use at least 8 characters.'),
+	v.maxLength(limits.password, tooLong('The password', limits.password))
+);
 
 /** Admin only: create an account with a temporary password to hand to the user. */
 export const createAccount = command(
 	v.object({
-		name: v.string(),
-		email: v.string(),
+		name: v.pipe(v.string(), v.trim(), v.maxLength(limits.name, tooLong('The name', limits.name))),
+		email: v.pipe(
+			v.string(),
+			v.trim(),
+			v.maxLength(limits.email, tooLong('The email', limits.email))
+		),
 		password,
 		role: v.nullable(v.picklist(['staff', 'judge', 'admin']))
 	}),

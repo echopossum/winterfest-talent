@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { unitTypes } from '../../act-display.ts';
 import { DomainError } from './errors.ts';
+import { limits, tooLong } from './limits.ts';
 
 export { unitTypes, type UnitType } from '../../act-display.ts';
 
@@ -24,7 +25,8 @@ export function formatPhone(digits: string): string {
 	return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
 }
 
-const requiredText = (message: string) => v.pipe(v.string(), v.trim(), v.nonEmpty(message));
+const requiredText = (message: string, what: string, max: number) =>
+	v.pipe(v.string(), v.trim(), v.nonEmpty(message), v.maxLength(max, tooLong(what, max)));
 
 const mediaLinkMessage = 'Enter a full web address starting with https://';
 
@@ -44,7 +46,8 @@ const mediaLink = v.pipe(
 	}, mediaLinkMessage)
 );
 
-const optionalText = v.pipe(v.optional(v.string(), ''), v.trim());
+const optionalText = (what: string, max: number) =>
+	v.pipe(v.optional(v.string(), ''), v.trim(), v.maxLength(max, tooLong(what, max)));
 
 /**
  * The details a Lead Performer enters for their Act. A Standard Schema, so the registration form
@@ -54,9 +57,18 @@ const optionalText = v.pipe(v.optional(v.string(), ''), v.trim());
  */
 export const actDetailsSchema = v.pipe(
 	v.object({
-		firstName: requiredText('Enter the Lead Performer’s first name.'),
-		lastName: requiredText('Enter the Lead Performer’s last name.'),
-		email: v.pipe(v.string(), v.trim(), v.email('Enter a valid email address.')),
+		firstName: requiredText(
+			'Enter the Lead Performer’s first name.',
+			'The first name',
+			limits.name
+		),
+		lastName: requiredText('Enter the Lead Performer’s last name.', 'The last name', limits.name),
+		email: v.pipe(
+			v.string(),
+			v.trim(),
+			v.email('Enter a valid email address.'),
+			v.maxLength(limits.email, tooLong('The email', limits.email))
+		),
 		phone: v.pipe(
 			v.string(),
 			v.check(
@@ -66,16 +78,27 @@ export const actDetailsSchema = v.pipe(
 			v.transform((phone) => normalizePhone(phone) as string)
 		),
 		unitType: v.picklist(unitTypes, 'Choose a unit type.'),
-		unitNumber: optionalText,
-		council: requiredText('Enter your Council.'),
-		description: optionalText,
+		unitNumber: optionalText('The unit number', limits.unitNumber),
+		council: requiredText('Enter your Council.', 'The Council', limits.council),
+		description: optionalText('The description', limits.description),
 		mediaLink,
 		performers: v.optional(
-			v.array(
-				v.object({
-					firstName: requiredText('Enter this Performer’s first name.'),
-					lastName: requiredText('Enter this Performer’s last name.')
-				})
+			v.pipe(
+				v.array(
+					v.object({
+						firstName: requiredText(
+							'Enter this Performer’s first name.',
+							'The first name',
+							limits.name
+						),
+						lastName: requiredText(
+							'Enter this Performer’s last name.',
+							'The last name',
+							limits.name
+						)
+					})
+				),
+				v.maxLength(limits.performers, `An Act can have at most ${limits.performers} Performers.`)
 			),
 			[]
 		)
