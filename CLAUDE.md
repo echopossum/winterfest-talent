@@ -1,5 +1,7 @@
 Run `npm run verify` (type check, Prettier, ESLint, tests) before reporting work done; the pre-commit hook runs it too. Tests need Docker.
 
+Dependency freeze, January 15 to February 28, 2027 (registration through the show): change no dependency except for a security patch that passes `npm run verify`. Remove this line after the show.
+
 ## Svelte
 
 Run every Svelte change through the Svelte MCP `svelte-autofixer` until it is clean. `experimental.async` is enabled (ADR 0003), so `await` in markup and `$derived` is intended; disregard that suggestion. For Svelte 5 / SvelteKit questions, `list-sections` then `get-documentation`.
