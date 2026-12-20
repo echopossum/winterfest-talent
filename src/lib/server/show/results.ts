@@ -10,7 +10,7 @@ import { actScores, listJudgingPanel, listScorecardsForAct, type ActScore } from
 export type ResultRow = ResultActView & {
 	actScore: number;
 	scorecardCount: number;
-	/** Fewer Scorecards than the Judging Panel has Judges. */
+	/** A Performed Act with fewer Scorecards than the Judging Panel has Judges. */
 	short: boolean;
 	/** Competition ranking: tied Acts share a rank and the ranks they cover are skipped. */
 	rank: number;
@@ -51,7 +51,7 @@ export async function getResults(actor: Actor, db: Db): Promise<Results> {
 			actScore: r.actScore,
 			scorecardCount: r.scorecardCount,
 			rank,
-			short: r.scorecardCount < panelSize,
+			short: r.act.status === 'performed' && r.scorecardCount < panelSize,
 			tied: rows.filter(sameScore).length > 1
 		};
 	});

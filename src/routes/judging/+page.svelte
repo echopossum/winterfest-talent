@@ -14,6 +14,7 @@
 		submitScorecard
 	} from '#lib/remote/judging.remote.ts';
 	import { selectAct } from '#lib/judging-selection.ts';
+	import { categoriesToScore, confirmTitle, reviewScoreLabel } from '#lib/scorecard-review.ts';
 
 	await enterArea('judging');
 	const isAdmin = (await getViewer())?.role === 'admin';
@@ -71,7 +72,11 @@
 	});
 
 	const scoreOf = (id: number) => scores[id] ?? '';
-	const complete = $derived(categories.every((c) => c.bonus || scoreOf(c.id) !== ''));
+	const unscored = $derived(categoriesToScore(categories, scores));
+	const complete = $derived(unscored.length === 0);
+	// Set by a review attempt with Categories unscored, so they are marked only after trying.
+	let attempted = $state(false);
+	const judgeName = $derived(isAdmin ? panel.find((j) => j.id === judgeId)?.name : undefined);
 	const total = $derived(categories.reduce((sum, c) => sum + Number(scoreOf(c.id) || 0), 0));
 	const maximumTotal = $derived(categories.reduce((sum, c) => sum + c.maximum, 0));
 
@@ -82,6 +87,7 @@
 		submitted = [];
 		scores = {};
 		failure = null;
+		attempted = false;
 	}
 
 	function pick(id: string) {
@@ -92,6 +98,7 @@
 		submitted = submitted.filter((id) => scorable.acts.some((a) => a.id === id));
 		scores = {};
 		failure = null;
+		attempted = false;
 	}
 
 	const hasScores = $derived(Object.values(scores).some((v) => v !== ''));
@@ -131,6 +138,7 @@
 				}))
 			});
 			confirming = false;
+			attempted = false;
 			submitted = [...submitted, actId];
 			onScreen = null;
 			scores = {};
@@ -149,7 +157,9 @@
 </svelte:head>
 
 <h1>Judging</h1>
-<p><a href="/judging/scorecards">My Scorecards</a></p>
+{#if !isAdmin}
+	<p><a href="/judging/scorecards">My Scorecards</a></p>
+{/if}
 
 {#if failure}
 	<p class="issue" role="alert">{failure}</p>
@@ -245,14 +255,26 @@
 			class="grid gap-5"
 			onsubmit={(e) => {
 				e.preventDefault();
+				if (!complete) {
+					attempted = true;
+					return;
+				}
 				confirming = true;
 			}}
 		>
 			{#each categories as c (c.id)}
-				<fieldset class="m-0 min-w-0 border-0 p-0">
+				<fieldset
+					class="m-0 min-w-0 border-0 p-0"
+					aria-describedby={attempted && unscored.some((u) => u.id === c.id)
+						? `unscored-${c.id}`
+						: undefined}
+				>
 					<legend class="mb-2 font-bold">
 						{c.name} (0 to {c.maximum}){c.bonus ? ', optional' : ''}
 					</legend>
+					{#if attempted && unscored.some((u) => u.id === c.id)}
+						<p class="issue mb-2 text-sm" id="unscored-{c.id}">Score this Category.</p>
+					{/if}
 					<div class="flex flex-wrap gap-2">
 						{#if c.bonus}
 							<label class={choice}>
@@ -284,9 +306,16 @@
 				</fieldset>
 			{/each}
 
-			<Button type="submit" size="lg" class="h-12 text-base" disabled={!complete || submitting}>
-				Review Scorecard
-			</Button>
+			<div class="flex flex-wrap items-center gap-3">
+				<Button type="submit" size="lg" class="h-12 text-base" disabled={submitting}>
+					Review Scorecard
+				</Button>
+				{#if !complete}
+					<p class="mb-0 text-sm text-muted-foreground">
+						Score every Category to review ({unscored.length} left)
+					</p>
+				{/if}
+			</div>
 		</form>
 
 		<AlertDialog.Root bind:open={confirmingSwitch}>
@@ -311,7 +340,7 @@
 		<AlertDialog.Root bind:open={confirming}>
 			<AlertDialog.Content>
 				<AlertDialog.Header>
-					<AlertDialog.Title>Submit this Scorecard?</AlertDialog.Title>
+					<AlertDialog.Title>{confirmTitle(actTitle(selected), judgeName)}</AlertDialog.Title>
 					<AlertDialog.Description>
 						You can't change a Scorecard after you submit it. Only an Admin can change it
 						afterwards.
@@ -324,7 +353,7 @@
 						{#each categories as c (c.id)}
 							<tr>
 								<th scope="row" class="py-1 text-left font-semibold">{c.name}</th>
-								<td class="py-1">{scoreOf(c.id) || '0'} / {c.maximum}</td>
+								<td class="py-1">{reviewScoreLabel(scoreOf(c.id), c.maximum)}</td>
 							</tr>
 						{/each}
 					</tbody>
