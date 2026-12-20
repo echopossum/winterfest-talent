@@ -1,8 +1,7 @@
 import { shortName, unitLabel } from '../../act-display.ts';
 import type { Db } from '../db/client.ts';
-import { acts } from '../db/schema.ts';
 import { isRegistrationOpen } from './settings.ts';
-import { runningOrder } from './act-queries.ts';
+import { readStage } from './stage.ts';
 import type { Actor } from './actor.ts';
 
 /** The only things the public may see about an Act. */
@@ -20,24 +19,15 @@ const NEXT_SHOWN = 3;
 
 /**
  * The Running Order for the projector. Public: open to any actor, including anonymous, so it
- * selects only the permitted columns and shapes them here, never returning anything else.
+ * shapes each Act into the permitted fields here, never returning anything else.
  */
 export async function projectorView(
 	_actor: Actor,
 	db: Db,
 	publicUrl: string
 ): Promise<ProjectorView> {
-	const rows = await db
-		.select({
-			stageNumber: acts.stageNumber,
-			firstName: acts.firstName,
-			lastName: acts.lastName,
-			unitType: acts.unitType,
-			unitNumber: acts.unitNumber
-		})
-		.from(acts)
-		.where(runningOrder.where)
-		.orderBy(...runningOrder.orderBy);
+	const { onStage: head, runningOrder } = await readStage(db);
+	const rows = head ? [head, ...runningOrder] : [];
 
 	const entries: ProjectorRow[] = rows.map((row) => ({
 		stageNumber: row.stageNumber,

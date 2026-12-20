@@ -4,12 +4,12 @@ import { acts } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import {
 	actSearchMatches,
-	runningOrder,
 	withPerformers,
 	toShowDayActView,
 	type ShowDayActView
 } from './act-queries.ts';
 import { assertCanEnter } from './areas.ts';
+import { readStage } from './stage.ts';
 
 export type RunningOrderEntry = ShowDayActView & { position: number };
 
@@ -36,11 +36,8 @@ export async function searchCheckIn(
 export async function listRunningOrder(actor: Actor, db: Db): Promise<RunningOrderEntry[]> {
 	assertCanEnter(actor, 'staff');
 
-	const rows = await db
-		.select()
-		.from(acts)
-		.where(runningOrder.where)
-		.orderBy(...runningOrder.orderBy);
+	const { onStage, runningOrder } = await readStage(db);
+	const rows = onStage ? [onStage, ...runningOrder] : [];
 
 	return (await withPerformers(db, rows)).map((act, index) => ({
 		...toShowDayActView(act),
