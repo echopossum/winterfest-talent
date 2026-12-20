@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { hashPassword } from 'better-auth/crypto';
 import { and, asc, eq, or, sql } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { account, acts, scorecards, session, user } from '../db/schema.ts';
+import { account, acts, scorecards, session, signInLock, user } from '../db/schema.ts';
 import type { Actor, Role } from './actor.ts';
 import { notWithdrawn } from './act-queries.ts';
 import { bulkWithdrawForAccount } from './act-lifecycle.ts';
@@ -181,7 +181,10 @@ export async function resetPassword(
 	const passwordHash = await hashPassword(input.password);
 
 	await db.transaction(async (tx) => {
-		const [target] = await tx.select({ id: user.id }).from(user).where(eq(user.id, input.userId));
+		const [target] = await tx
+			.select({ id: user.id, email: user.email })
+			.from(user)
+			.where(eq(user.id, input.userId));
 		if (!target) throw new DomainError('validation_failure', 'That account does not exist.');
 
 		const updated = await tx
@@ -200,6 +203,8 @@ export async function resetPassword(
 		}
 		// Signs the user out everywhere so the old credentials stop working.
 		await tx.delete(session).where(eq(session.userId, input.userId));
+		// A locked-out account can sign in straight away with the new password.
+		await tx.delete(signInLock).where(eq(signInLock.email, target.email.trim().toLowerCase()));
 	});
 }
 

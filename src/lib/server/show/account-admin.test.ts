@@ -203,3 +203,24 @@ describe('Admin deletes an account', () => {
 		expect(await roleOf(target.userId)).toBeNull();
 	});
 });
+
+describe('Admin password reset and the sign-in lock', () => {
+	it('clears a locked email so the next sign-in with the new password succeeds', async () => {
+		const { anAdmin } = await import('../../../test/factories.ts');
+		const admin = await anAdmin();
+		const { id } = await createAccount(admin, db, {
+			name: 'Locked Judge',
+			email: 'locked@example.test',
+			password: 'temp-pass-123',
+			role: 'judge'
+		});
+		for (let i = 0; i < 5; i++) {
+			await expect(signIn('locked@example.test', 'wrong-password-1')).rejects.toThrow();
+		}
+		await expect(signIn('locked@example.test', 'temp-pass-123')).rejects.toThrow();
+
+		await resetPassword(admin, db, { userId: id, password: 'temp-reset-456' });
+
+		await expect(signIn('locked@example.test', 'temp-reset-456')).resolves.toBeTruthy();
+	});
+});

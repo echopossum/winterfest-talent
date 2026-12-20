@@ -211,3 +211,13 @@ export const scorecardScores = pgTable(
 	},
 	(table) => [primaryKey({ columns: [table.scorecardId, table.categoryId] })]
 );
+
+// Failed sign-ins per email (trimmed, lower-cased). Lives in Postgres so the lock holds across
+// serverless instances. Not a Better Auth table. See createAuth.
+export const signInLock = pgTable('sign_in_lock', {
+	email: text('email').primaryKey(),
+	failureCount: integer('failure_count').notNull(),
+	windowStartedAt: timestamp('window_started_at').notNull(),
+	// Null while unlocked.
+	lockedUntil: timestamp('locked_until')
+});
