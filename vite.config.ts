@@ -14,7 +14,7 @@ export default defineConfig({
 				experimental: { async: true }
 			},
 			// Node.js serverless runtime (not Edge), pinned to US-East beside the Neon database.
-			adapter: adapter({ runtime: 'nodejs22.x', regions: ['iad1'] }),
+			adapter: adapter({ runtime: 'nodejs24.x', regions: ['iad1'] }),
 			experimental: { remoteFunctions: true }
 		})
 	],

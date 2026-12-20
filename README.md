@@ -6,7 +6,7 @@ SvelteKit 3 (Vercel adapter) with remote functions and async Svelte, Better Auth
 
 ## Development
 
-Requires Node 22.17+ and Docker (the tests start Postgres with Testcontainers).
+Requires Node 24+ and Docker (the tests start Postgres with Testcontainers).
 
 ```sh
 npm install
