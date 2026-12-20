@@ -159,7 +159,7 @@ describe('who sees the Media Link', () => {
 		).not.toContain('secret');
 
 		await moveAct(await aStaffMember(), db, act.id, 'markPerformed');
-		const scorable = await listScorableActs(await aJudge(), db);
+		const scorable = (await listScorableActs(await aJudge(), db)).acts;
 		expect(scorable.some((a) => a.id === act.id)).toBe(true);
 		expect(JSON.stringify(scorable)).not.toContain('secret');
 	});

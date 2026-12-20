@@ -13,6 +13,7 @@
 		getScoringCategories,
 		submitScorecard
 	} from '#lib/remote/judging.remote.ts';
+	import { selectAct, statusLabels } from './selection.ts';
 
 	await enterArea('judging');
 	const isAdmin = (await getViewer())?.role === 'admin';
@@ -23,7 +24,9 @@
 	const judgeParam = $derived(isAdmin ? judgeId : undefined);
 
 	const categories = $derived(await getScoringCategories());
-	const acts = $derived(isAdmin && !judgeId ? [] : await getScorableActs(judgeParam));
+	const scorable = $derived(
+		isAdmin && !judgeId ? { acts: [], defaultActId: null } : await getScorableActs(judgeParam)
+	);
 
 	// Only the options list polls. Everything the Judge has typed lives in this component's state,
 	// so a refresh never touches it.
@@ -33,8 +36,10 @@
 		return () => clearInterval(timer);
 	});
 
-	// null means "follow the On Stage Act" until the Judge picks an Act or starts scoring.
-	let pickedId = $state<string | null>(null);
+	// The Act on screen, or null while the default has yet to go on screen.
+	let selectedId = $state<string | null>(null);
+	// The Act on screen stays shown while it is being scored, even if a refresh no longer lists it.
+	let lastSeen = $state.raw<(typeof scorable.acts)[number] | null>(null);
 	// '' is blank, which only a Bonus Category allows.
 	let scores = $state<Record<number, string>>({});
 	let failure = $state<string | null>(null);
@@ -45,16 +50,21 @@
 	const choice =
 		'mb-0 flex h-12 min-w-12 cursor-pointer items-center justify-center rounded-md border border-input bg-card px-3 text-lg font-bold select-none has-checked:border-primary has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring';
 
-	const selectedId = $derived(pickedId ?? acts[0]?.id ?? '');
-	// The Act stays shown while it is being scored, even if a refresh no longer lists it.
-	let lastSeen = $state<(typeof acts)[number] | null>(null);
-	const selected = $derived(
-		acts.find((a) => a.id === selectedId) ?? (lastSeen?.id === selectedId ? lastSeen : null)
+	const view = $derived(
+		selectAct({
+			acts: scorable.acts,
+			defaultActId: scorable.defaultActId,
+			selectedId,
+			lastSeen
+		})
 	);
+	const selected = $derived(view.selected);
+	// An Act is fixed as soon as it is on screen, so a new default never swaps it out.
 	$effect(() => {
-		if (selected) lastSeen = selected;
+		if (!selected) return;
+		selectedId = selected.id;
+		lastSeen = selected;
 	});
-	const options = $derived(selected && !acts.includes(selected) ? [selected, ...acts] : acts);
 
 	const scoreOf = (id: number) => scores[id] ?? '';
 	const complete = $derived(categories.every((c) => c.bonus || scoreOf(c.id) !== ''));
@@ -64,21 +74,19 @@
 	// A different Judge means a different Scorecard, so nothing typed carries over.
 	function chooseJudge(id: string) {
 		judgeId = id;
-		pickedId = null;
+		selectedId = null;
 		scores = {};
 		failure = null;
 		lastSeen = null;
 	}
 
 	function pick(id: string) {
-		pickedId = id;
+		selectedId = id;
 		scores = {};
 		failure = null;
 	}
 
 	function score(id: number, value: string) {
-		// Lock in the selection so a new On Stage Act never swaps it out mid-Scorecard.
-		pickedId = selectedId;
 		scores[id] = value;
 	}
 
@@ -96,7 +104,7 @@
 				}))
 			});
 			confirming = false;
-			pickedId = null;
+			selectedId = null;
 			scores = {};
 			lastSeen = null;
 		} catch (e) {
@@ -137,18 +145,21 @@
 
 {#if isAdmin && !judgeId}
 	<p>Choose the Judge you are entering a Scorecard for.</p>
-{:else if options.length === 0}
+{:else if view.options.length === 0}
 	<p>There are no Acts to score right now. New Acts appear here when they go on stage.</p>
 {:else}
 	<Field label="Act" class="mb-4">
 		<NativeSelect.Root
 			class="w-full"
-			value={selectedId}
+			value={selected?.id ?? ''}
 			onchange={(e) => pick(e.currentTarget.value)}
 		>
-			{#each options as act (act.id)}
+			{#if !selected}
+				<NativeSelect.Option value="" disabled>Choose an Act</NativeSelect.Option>
+			{/if}
+			{#each view.options as act (act.id)}
 				<NativeSelect.Option value={act.id}>
-					{actTitle(act)}{act.onStage ? ' (On Stage)' : ''}
+					{actTitle(act)}{act.status === 'performed' ? '' : ` (${statusLabels[act.status]})`}
 				</NativeSelect.Option>
 			{/each}
 		</NativeSelect.Root>

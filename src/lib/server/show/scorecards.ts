@@ -9,18 +9,25 @@ import { assertCanEnter, assertIsJudge, canEnter } from './areas.ts';
 import { lockCategories, type Category } from './categories.ts';
 import { DomainError } from './errors.ts';
 
-/** An Act a Judge can score, flagged when it is the On Stage Act. */
-export type ScorableAct = Omit<Act, 'mediaLink' | 'mediaLinkChangedAt'> & { onStage: boolean };
+/** Where an Act a Judge can score stands in the show. */
+export type ScorableStatus = 'justPerformed' | 'onStage' | 'performed';
+
+/** An Act a Judge can score, with where it stands in the show. */
+export type ScorableAct = Omit<Act, 'mediaLink' | 'mediaLinkChangedAt' | 'status'> & {
+	status: ScorableStatus;
+};
 
 /**
- * The Acts a Judge can still score: the On Stage Act first, then Performed Acts by most recent
- * performance. Withdrawn Acts and Acts the Judge already has a Scorecard for are left out.
+ * The Acts a Judge can still score, and the one to show by default. The order is the Just
+ * Performed Act, the On Stage Act, then older Performed Acts by most recent performance. Withdrawn
+ * Acts and Acts the Judge already has a Scorecard for are left out. The default is the Just
+ * Performed Act if listed, otherwise the On Stage Act if listed, otherwise null.
  */
 export async function listScorableActs(
 	actor: Actor,
 	db: Db,
 	{ judgeId: chosenJudgeId }: { judgeId?: string } = {}
-): Promise<ScorableAct[]> {
+): Promise<{ acts: ScorableAct[]; defaultActId: string | null }> {
 	assertCanEnter(actor, 'judging');
 	const judgeId = await scoringJudgeId(actor, db, chosenJudgeId);
 
@@ -45,12 +52,28 @@ export async function listScorableActs(
 		.where(and(eq(acts.status, 'performed'), notScoredByJudge))
 		.orderBy(desc(acts.performedAt), desc(acts.stageNumber));
 
-	const scorable = await withPerformers(db, [...unscoredOnStage, ...performed]);
-	// Judges see nothing about media, so the Media Link is left out.
-	return scorable.map((act) => ({
-		...withoutMediaLink(act),
-		onStage: act.id === onStageId
+	// Just Performed is the same for every Judge, so it is found among all Performed Acts.
+	const [latest] = await db
+		.select({ id: acts.id })
+		.from(acts)
+		.where(eq(acts.status, 'performed'))
+		.orderBy(desc(acts.performedAt), desc(acts.stageNumber))
+		.limit(1);
+	const justPerformedId = latest?.id ?? null;
+
+	// The newest Performed Act leads when it is Just Performed, so the order is stable.
+	const justPerformed = performed.filter((a) => a.id === justPerformedId);
+	const older = performed.filter((a) => a.id !== justPerformedId);
+	const scorable = await withPerformers(db, [...justPerformed, ...unscoredOnStage, ...older]);
+	const statusOf = (id: string): ScorableStatus =>
+		id === justPerformedId ? 'justPerformed' : id === onStageId ? 'onStage' : 'performed';
+	const listed: ScorableAct[] = scorable.map((act) => ({
+		...withoutMediaLink(act), // Judges see nothing about media.
+		status: statusOf(act.id)
 	}));
+	const defaultAct =
+		listed.find((a) => a.status === 'justPerformed') ?? listed.find((a) => a.status === 'onStage');
+	return { acts: listed, defaultActId: defaultAct?.id ?? null };
 }
 
 /**

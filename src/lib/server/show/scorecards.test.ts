@@ -11,6 +11,7 @@ import {
 	listScorableActs,
 	listScorecardsForAct,
 	listScoringCategories,
+	moveAct,
 	setUserRole,
 	submitScorecard
 } from '#lib/server/show/index.ts';
@@ -39,18 +40,188 @@ async function aCategory(options: { name?: string; maximum?: number; bonus?: boo
 const stageNumbers = (list: { stageNumber: number }[]) => list.map((a) => a.stageNumber);
 
 describe("a Judge's list of Acts to score", () => {
-	it('lists the On Stage Act first, then Performed Acts by most recent performance', async () => {
+	it('lists the Just Performed Act, then the On Stage Act, then older Performed Acts, each with its status', async () => {
 		const judge = await aJudge();
 		const oldest = await anActInState('performed', { at: minutesAgo(30) });
-		const newest = await anActInState('performed', { at: minutesAgo(5) });
+		const older = await anActInState('performed', { at: minutesAgo(20) });
+		const justPerformed = await anActInState('performed', { at: minutesAgo(5) });
 		const onStage = await anActInState('checked_in', { at: minutesAgo(40) });
 		await anActInState('checked_in', { at: minutesAgo(1) });
 		await anActInState('registered');
 
-		const acts = await listScorableActs(judge, db);
+		const { acts } = await listScorableActs(judge, db);
 
-		expect(stageNumbers(acts)).toEqual(stageNumbers([onStage.act, newest.act, oldest.act]));
-		expect(acts.map((a) => a.onStage)).toEqual([true, false, false]);
+		expect(stageNumbers(acts)).toEqual(
+			stageNumbers([justPerformed.act, onStage.act, older.act, oldest.act])
+		);
+		expect(acts.map((a) => a.status)).toEqual([
+			'justPerformed',
+			'onStage',
+			'performed',
+			'performed'
+		]);
+	});
+
+	it('breaks a tie for Just Performed by the higher Stage Number', async () => {
+		const judge = await aJudge();
+		const at = minutesAgo(5);
+		const first = await anActInState('performed', { at });
+		const second = await anActInState('performed', { at });
+
+		const { acts } = await listScorableActs(judge, db);
+
+		expect(acts.map((a) => [a.id, a.status])).toEqual([
+			[second.act.id, 'justPerformed'],
+			[first.act.id, 'performed']
+		]);
+	});
+
+	describe('the default Act', () => {
+		it('is the Just Performed Act when the Judge has not scored it', async () => {
+			const judge = await aJudge();
+			const justPerformed = await anActInState('performed', { at: minutesAgo(5) });
+			await anActInState('checked_in', { at: minutesAgo(10) });
+
+			expect((await listScorableActs(judge, db)).defaultActId).toBe(justPerformed.act.id);
+		});
+
+		it('is the On Stage Act when only that is unscored', async () => {
+			const judge = await aJudge();
+			const justPerformed = await anActInState('performed', { at: minutesAgo(5) });
+			const onStage = await anActInState('checked_in', { at: minutesAgo(10) });
+			const skill = await aCategory();
+			await submitScorecard(judge, db, {
+				actId: justPerformed.act.id,
+				scores: [{ categoryId: skill, score: 3 }]
+			});
+
+			const { acts, defaultActId } = await listScorableActs(judge, db);
+
+			expect(defaultActId).toBe(onStage.act.id);
+			expect(acts.map((a) => a.status)).toEqual(['onStage']);
+		});
+
+		it('is null when neither is waiting, with older unscored Acts still listed', async () => {
+			const judge = await aJudge();
+			const older = await anActInState('performed', { at: minutesAgo(20) });
+			const justPerformed = await anActInState('performed', { at: minutesAgo(5) });
+			const onStage = await anActInState('checked_in', { at: minutesAgo(10) });
+			const skill = await aCategory();
+			for (const { act } of [justPerformed, onStage]) {
+				await submitScorecard(judge, db, {
+					actId: act.id,
+					scores: [{ categoryId: skill, score: 3 }]
+				});
+			}
+
+			const { acts, defaultActId } = await listScorableActs(judge, db);
+
+			expect(defaultActId).toBeNull();
+			expect(acts.map((a) => [a.id, a.status])).toEqual([[older.act.id, 'performed']]);
+		});
+
+		it('is the Just Performed Act when nothing is On Stage', async () => {
+			const judge = await aJudge();
+			const justPerformed = await anActInState('performed', { at: minutesAgo(5) });
+
+			const { acts, defaultActId } = await listScorableActs(judge, db);
+
+			expect(defaultActId).toBe(justPerformed.act.id);
+			expect(acts.map((a) => a.status)).toEqual(['justPerformed']);
+		});
+
+		it('is null when nothing is On Stage and nothing has performed', async () => {
+			expect(await listScorableActs(await aJudge(), db)).toEqual({
+				acts: [],
+				defaultActId: null
+			});
+		});
+	});
+
+	it('has the same Just Performed Act for every Judge, whoever has scored it', async () => {
+		const judge = await aJudge();
+		const other = await aJudge();
+		const older = await anActInState('performed', { at: minutesAgo(20) });
+		const justPerformed = await anActInState('performed', { at: minutesAgo(5) });
+		const skill = await aCategory();
+		await submitScorecard(judge, db, {
+			actId: justPerformed.act.id,
+			scores: [{ categoryId: skill, score: 3 }]
+		});
+
+		const forJudge = await listScorableActs(judge, db);
+		const forOther = await listScorableActs(other, db);
+
+		// Scoring it takes it off this Judge's list without promoting the older Act.
+		expect(forJudge.acts.map((a) => [a.id, a.status])).toEqual([[older.act.id, 'performed']]);
+		expect(forOther.acts.map((a) => [a.id, a.status])).toEqual([
+			[justPerformed.act.id, 'justPerformed'],
+			[older.act.id, 'performed']
+		]);
+	});
+
+	it('makes the previous Act Just Performed when Performed is undone', async () => {
+		const judge = await aJudge();
+		const previous = await anActInState('performed', { at: minutesAgo(20) });
+		const latest = await anActInState('performed', { at: minutesAgo(5) });
+
+		await moveAct(await aStaffMember(), db, latest.act.id, 'undoPerformed');
+
+		const { acts, defaultActId } = await listScorableActs(judge, db);
+		expect(acts.map((a) => [a.id, a.status])).toEqual([
+			[previous.act.id, 'justPerformed'],
+			[latest.act.id, 'onStage']
+		]);
+		expect(defaultActId).toBe(previous.act.id);
+	});
+
+	it('never makes a Withdrawn Act Just Performed, and gives it back only if still the latest', async () => {
+		const judge = await aJudge();
+		const admin = await anAdmin();
+		const previous = await anActInState('performed', { at: minutesAgo(20) });
+		const latest = await anActInState('performed', { at: minutesAgo(5) });
+		const statuses = async () =>
+			(await listScorableActs(judge, db)).acts.map((a) => [a.id, a.status]);
+
+		await moveAct(admin, db, latest.act.id, 'withdraw');
+		expect(await statuses()).toEqual([[previous.act.id, 'justPerformed']]);
+
+		await moveAct(admin, db, latest.act.id, 'restore');
+		expect(await statuses()).toEqual([
+			[latest.act.id, 'justPerformed'],
+			[previous.act.id, 'performed']
+		]);
+
+		// Another Act performs while it is withdrawn: restoring it no longer makes it Just Performed.
+		await moveAct(admin, db, latest.act.id, 'withdraw');
+		const newest = await anActInState('performed', { at: minutesAgo(1) });
+		await moveAct(admin, db, latest.act.id, 'restore');
+		expect(await statuses()).toEqual([
+			[newest.act.id, 'justPerformed'],
+			[latest.act.id, 'performed'],
+			[previous.act.id, 'performed']
+		]);
+	});
+
+	it('works the default out for the chosen Judge when an Admin scores on behalf', async () => {
+		const admin = await anAdmin();
+		const judge = await aJudge();
+		const other = await aJudge();
+		const older = await anActInState('performed', { at: minutesAgo(20) });
+		const justPerformed = await anActInState('performed', { at: minutesAgo(5) });
+		const skill = await aCategory();
+		await submitScorecard(judge, db, {
+			actId: justPerformed.act.id,
+			scores: [{ categoryId: skill, score: 3 }]
+		});
+
+		const forJudge = await listScorableActs(admin, db, { judgeId: judge.userId });
+		const forOther = await listScorableActs(admin, db, { judgeId: other.userId });
+
+		expect(forJudge.defaultActId).toBeNull();
+		expect(stageNumbers(forJudge.acts)).toEqual([older.act.stageNumber]);
+		expect(forOther.defaultActId).toBe(justPerformed.act.id);
+		expect(forOther.acts[0].status).toBe('justPerformed');
 	});
 
 	it('carries the description and Performer names', async () => {
@@ -61,7 +232,7 @@ describe("a Judge's list of Acts to score", () => {
 			.insert(performers)
 			.values({ actId: act.id, position: 1, firstName: 'Pat', lastName: 'Pal' });
 
-		const [listed] = await listScorableActs(judge, db);
+		const [listed] = (await listScorableActs(judge, db)).acts;
 
 		expect(listed).toMatchObject({
 			description: 'A juggling duo',
@@ -113,8 +284,8 @@ describe('submitting a Scorecard', () => {
 
 		await submitScorecard(judge, db, { actId: act.id, scores: [{ categoryId: skill, score: 3 }] });
 
-		expect(await listScorableActs(judge, db)).toEqual([]);
-		expect(stageNumbers(await listScorableActs(other, db))).toEqual([act.stageNumber]);
+		expect((await listScorableActs(judge, db)).acts).toEqual([]);
+		expect(stageNumbers((await listScorableActs(other, db)).acts)).toEqual([act.stageNumber]);
 	});
 
 	it('does not move the On Stage slot on to the next Act once the On Stage Act is scored', async () => {
@@ -128,7 +299,7 @@ describe('submitting a Scorecard', () => {
 			scores: [{ categoryId: skill, score: 3 }]
 		});
 
-		expect(await listScorableActs(judge, db)).toEqual([]);
+		expect((await listScorableActs(judge, db)).acts).toEqual([]);
 	});
 });
 describe('which Acts can be scored', () => {
@@ -137,7 +308,7 @@ describe('which Acts can be scored', () => {
 		await anActInState('withdrawn');
 		await anActInState('registered');
 
-		expect(await listScorableActs(judge, db)).toEqual([]);
+		expect((await listScorableActs(judge, db)).acts).toEqual([]);
 	});
 
 	it.each(['registered', 'withdrawn'] as const)('rejects a %s Act', async (status) => {
@@ -183,7 +354,7 @@ describe('which Acts can be scored', () => {
 
 		await submitScorecard(judge, db, { actId: act.id, scores: [{ categoryId: skill, score: 3 }] });
 
-		expect(await listScorableActs(judge, db)).toEqual([]);
+		expect((await listScorableActs(judge, db)).acts).toEqual([]);
 	});
 });
 
@@ -272,7 +443,7 @@ describe('scoring the Categories', () => {
 			})
 		).rejects.toMatchObject({ code: 'validation_failure' });
 
-		expect(stageNumbers(await listScorableActs(judge, db))).toEqual([act.stageNumber]);
+		expect(stageNumbers((await listScorableActs(judge, db)).acts)).toEqual([act.stageNumber]);
 	}
 
 	it('rejects a Scorecard missing a required Category', () =>
@@ -390,7 +561,7 @@ describe('Scoring on Behalf', () => {
 		const [card] = await db.select().from(scorecards).where(eq(scorecards.id, id));
 		expect(card).toMatchObject({ judgeId: judge.userId, enteredById: admin.userId });
 		expect(total).toBe(7);
-		expect(await listScorableActs(judge, db)).toEqual([]);
+		expect((await listScorableActs(judge, db)).acts).toEqual([]);
 	});
 
 	it('rejects an Admin submitting without a Judge, or as themselves', async () => {
@@ -466,8 +637,8 @@ describe('the Admin Scoring for picker', () => {
 		const forJudge = await listScorableActs(admin, db, { judgeId: judge.userId });
 		const forOther = await listScorableActs(admin, db, { judgeId: other.userId });
 
-		expect(stageNumbers(forJudge)).toEqual([open.stageNumber]);
-		expect(stageNumbers(forOther)).toEqual([open.stageNumber, scored.stageNumber]);
+		expect(stageNumbers(forJudge.acts)).toEqual([open.stageNumber]);
+		expect(stageNumbers(forOther.acts)).toEqual([open.stageNumber, scored.stageNumber]);
 	});
 
 	it('rejects a chosen account that is not a Judge, and a Judge choosing someone else', async () => {
@@ -594,12 +765,12 @@ describe('deleting a Scorecard', () => {
 	it("frees the Judge's slot so the Act is scorable by that Judge again", async () => {
 		const admin = await anAdmin();
 		const { judge, act, id } = await aSubmittedScorecard();
-		expect((await listScorableActs(judge, db)).map((a) => a.id)).not.toContain(act.id);
+		expect((await listScorableActs(judge, db)).acts.map((a) => a.id)).not.toContain(act.id);
 
 		await deleteScorecard(admin, db, { scorecardId: id });
 
 		expect(await listScorecardsForAct(admin, db, act.id)).toEqual([]);
-		expect((await listScorableActs(judge, db)).map((a) => a.id)).toContain(act.id);
+		expect((await listScorableActs(judge, db)).acts.map((a) => a.id)).toContain(act.id);
 	});
 
 	it('unlocks Categories once every Scorecard is deleted', async () => {
