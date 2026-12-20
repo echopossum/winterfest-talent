@@ -163,8 +163,29 @@
 
 {#if isAdmin && !judgeId}
 	<p>Choose the Judge you are entering a Scorecard for.</p>
-{:else if view.options.length === 0}
-	<p>There are no Acts to score right now. New Acts appear here when they go on stage.</p>
+{:else if view.caughtUp}
+	<p>You're caught up. The next Act appears here when it goes On Stage.</p>
+	{#if view.unscored.length > 0}
+		<p>
+			You haven't scored {view.unscored.length} earlier {view.unscored.length === 1
+				? 'Act'
+				: 'Acts'}:
+		</p>
+		<ul class="m-0 grid list-none gap-2 p-0">
+			{#each view.unscored as act (act.id)}
+				<li>
+					<Button
+						type="button"
+						variant="outline"
+						class="h-12 text-base"
+						onclick={() => pick(act.id)}
+					>
+						{actTitle(act)}
+					</Button>
+				</li>
+			{/each}
+		</ul>
+	{/if}
 {:else}
 	{#if view.notice}
 		<div
