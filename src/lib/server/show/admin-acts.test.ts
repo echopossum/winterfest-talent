@@ -4,6 +4,7 @@ import { acts } from '#lib/server/db/schema.ts';
 import {
 	DomainError,
 	editAct,
+	getAdminActView,
 	listAllActs,
 	moveAct,
 	setRegistrationOpen,
@@ -77,6 +78,33 @@ describe('an Admin editing and withdrawing any Act', () => {
 			await moveAct(admin, db, act.id, 'withdraw');
 			const [stored] = await db.select().from(acts).where(eq(acts.id, act.id));
 			expect(stored.status).toBe('withdrawn');
+		}
+	});
+});
+
+describe('the Restore outcome in the Admin view', () => {
+	it('is Performed for a Withdrawn Act that had Performed', async () => {
+		const admin = await anAdmin();
+		const { act } = await anActInState('performed');
+		await moveAct(admin, db, act.id, 'withdraw');
+
+		expect((await getAdminActView(admin, db, act.id))?.restoreOutcome).toBe('performed');
+		const listed = (await listAllActs(admin, db, { query: '' })).find((a) => a.id === act.id);
+		expect(listed?.restoreOutcome).toBe('performed');
+	});
+
+	it('is Registered for a Withdrawn Act that had not Performed', async () => {
+		const admin = await anAdmin();
+		const { act } = await anActInState('withdrawn');
+
+		expect((await getAdminActView(admin, db, act.id))?.restoreOutcome).toBe('registered');
+	});
+
+	it('is absent for an Act that is not Withdrawn', async () => {
+		const admin = await anAdmin();
+		for (const status of ['registered', 'checked_in', 'performed'] as const) {
+			const { act } = await anActInState(status);
+			expect((await getAdminActView(admin, db, act.id))?.restoreOutcome).toBeNull();
 		}
 	});
 });

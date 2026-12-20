@@ -5,6 +5,7 @@ import {
 	actMoves,
 	actStatuses,
 	planMove,
+	restoreOutcome,
 	neededScorecardFact,
 	transitions
 } from './act-transitions.ts';
@@ -110,6 +111,13 @@ describe('the Act transition table', () => {
 			status: 'performed',
 			withdrawnAt: null
 		});
+	});
+
+	it('says what Restore would return a Withdrawn Act to, and nothing for any other Act', () => {
+		expect(restoreOutcome(act('withdrawn', null))).toBe('registered');
+		expect(restoreOutcome(act('withdrawn', new Date('2026-11-01T17:00:00Z')))).toBe('performed');
+		for (const status of actStatuses.filter((s) => s !== 'withdrawn'))
+			expect(restoreOutcome(act(status, new Date('2026-11-01T17:00:00Z')))).toBeNull();
 	});
 
 	it.each([

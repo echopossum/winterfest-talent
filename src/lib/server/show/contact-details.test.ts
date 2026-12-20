@@ -57,7 +57,7 @@ const ownerFields = [
 	'unitType'
 ];
 
-// Every Act field except the owning account's id (`ownerId`), plus Performers.
+// Every Act field except the owning account's id (`ownerId`), plus Performers and the Restore outcome.
 const adminFields = [
 	'checkedInAt',
 	'council',
@@ -73,6 +73,7 @@ const adminFields = [
 	'performers',
 	'phone',
 	'queuedAt',
+	'restoreOutcome',
 	'stageNumber',
 	'status',
 	'unitNumber',

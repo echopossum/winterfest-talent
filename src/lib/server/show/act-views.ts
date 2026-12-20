@@ -3,6 +3,7 @@
 // deliberately allows it here. Every operation that returns an Act (or rows derived from one)
 // returns one of these views.
 import { leadName, shortName, unitLabel, unitOrOther } from '../../act-display.ts';
+import { restoreOutcome } from './act-transitions.ts';
 import type { acts } from '../db/schema.ts';
 
 type ActRow = typeof acts.$inferSelect;
@@ -53,7 +54,10 @@ export function toOwnerActView(act: Act, lock: OwnerLock): OwnerActView {
 	};
 }
 
-/** An Act as an Admin sees it: every field except the owning account's id, plus Performers. */
+/**
+ * An Act as an Admin sees it: every field except the owning account's id, plus Performers and, for
+ * a Withdrawn Act, what Restore would return it to.
+ */
 export type AdminActView = Pick<
 	Act,
 	| 'id'
@@ -76,7 +80,7 @@ export type AdminActView = Pick<
 	| 'createdAt'
 	| 'updatedAt'
 	| 'performers'
->;
+> & { restoreOutcome: 'performed' | 'registered' | null };
 
 export function toAdminActView(act: Act): AdminActView {
 	return {
@@ -99,7 +103,8 @@ export function toAdminActView(act: Act): AdminActView {
 		withdrawnAt: act.withdrawnAt,
 		createdAt: act.createdAt,
 		updatedAt: act.updatedAt,
-		performers: act.performers
+		performers: act.performers,
+		restoreOutcome: restoreOutcome(act)
 	};
 }
 
