@@ -1,6 +1,6 @@
 # Spec: Deepen the stage, the Act transitions and the Act views
 
-Status: ready-for-agent
+Status: resolved
 
 Vocabulary follows `CONTEXT.md`. This spec updated two of its entries: **Media Link** (who may see one) and **Results** (Contact Details for every Act). Architecture terms (module, interface, depth, seam, leverage, locality) follow the codebase-design vocabulary. Relevant ADRs:
 
