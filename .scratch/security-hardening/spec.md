@@ -1,6 +1,6 @@
 # Spec: Security hardening before registration opens
 
-Status: ready-for-agent
+Status: resolved
 
 Vocabulary follows `CONTEXT.md`, including the new term **Contact Details** added for this spec. Relevant ADRs: `docs/adr/0001-one-show-per-deployment.md` (the deployment holds minors' personal data and is torn down after the show), `docs/adr/0003-remote-functions-and-async-svelte.md` (remote functions are thin adapters; the show module holds every rule and permission check) and `docs/adr/0006-hosted-on-vercel-and-neon.md` (serverless: no shared memory between instances, so anything that must hold across requests lives in Postgres).
 
