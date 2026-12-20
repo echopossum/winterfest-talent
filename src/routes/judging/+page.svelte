@@ -45,6 +45,7 @@
 	let failure = $state<string | null>(null);
 	let submitting = $state(false);
 	let confirming = $state(false);
+	let confirmingSwitch = $state(false);
 
 	// A big tap target (48 px); the radio itself is visually hidden but stays keyboard focusable.
 	const choice =
@@ -84,6 +85,23 @@
 		selectedId = id;
 		scores = {};
 		failure = null;
+	}
+
+	const hasScores = $derived(Object.values(scores).some((v) => v !== ''));
+
+	// Switching drops the scores entered so far, so ask first when there are any.
+	function switchToDefault() {
+		if (!view.notice) return;
+		if (hasScores) {
+			confirmingSwitch = true;
+			return;
+		}
+		pick(view.notice.act.id);
+	}
+
+	function confirmSwitch() {
+		confirmingSwitch = false;
+		if (view.notice) pick(view.notice.act.id);
 	}
 
 	function score(id: number, value: string) {
@@ -148,6 +166,19 @@
 {:else if view.options.length === 0}
 	<p>There are no Acts to score right now. New Acts appear here when they go on stage.</p>
 {:else}
+	{#if view.notice}
+		<div
+			class="mb-4 flex items-center justify-between gap-3 rounded-md border bg-card p-3"
+			role="status"
+		>
+			<p class="mb-0 font-semibold">
+				{actTitle(view.notice.act)}
+				{view.notice.kind === 'justPerformed' ? 'just performed' : 'is On Stage'}
+			</p>
+			<Button type="button" class="h-12 text-base" onclick={switchToDefault}>Switch</Button>
+		</div>
+	{/if}
+
 	<Field label="Act" class="mb-4">
 		<NativeSelect.Root
 			class="w-full"
@@ -223,6 +254,25 @@
 				Review Scorecard
 			</Button>
 		</form>
+
+		<AlertDialog.Root bind:open={confirmingSwitch}>
+			<AlertDialog.Content>
+				<AlertDialog.Header>
+					<AlertDialog.Title>
+						Discard the scores you've entered for {actTitle(selected)}?
+					</AlertDialog.Title>
+					<AlertDialog.Description>
+						Switching to the other Act clears the scores you've entered.
+					</AlertDialog.Description>
+				</AlertDialog.Header>
+				<AlertDialog.Footer>
+					<AlertDialog.Cancel class="h-12 text-base">Keep scoring</AlertDialog.Cancel>
+					<AlertDialog.Action class="h-12 text-base" onclick={confirmSwitch}>
+						Discard and switch
+					</AlertDialog.Action>
+				</AlertDialog.Footer>
+			</AlertDialog.Content>
+		</AlertDialog.Root>
 
 		<AlertDialog.Root bind:open={confirming}>
 			<AlertDialog.Content>

@@ -4,19 +4,19 @@
 
 **Blocked by:** 01 (Default to Just Performed and keep the Act on screen)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The selection module outputs a notice (the Act it points to, and whether that Act is Just Performed or On Stage) only when `defaultActId` is set and differs from the Act on screen. Otherwise it outputs no notice
-- [ ] Unit tests cover:
+- [x] The selection module outputs a notice (the Act it points to, and whether that Act is Just Performed or On Stage) only when `defaultActId` is set and differs from the Act on screen. Otherwise it outputs no notice
+- [x] Unit tests cover:
   - no notice when the Act on screen is the default
   - no notice when B goes On Stage while A (Just Performed, unscored) is on screen
   - a Just Performed notice when B is marked Performed while A is still on screen
   - a Just Performed notice when an older Act was picked and the Just Performed Act is unscored
   - an On Stage notice when an older Act was picked, Just Performed is scored and On Stage is unscored
   - the selection never moving in any of these cases
-- [ ] The Judging page shows the notice with the Act title and a Switch button, and the notice stays visible while scores are being entered
-- [ ] Switch with no scores entered puts the default Act on screen immediately
-- [ ] Switch with scores entered opens an alert dialog naming the Act on screen. Confirming switches and clears the scores; cancelling changes nothing
-- [ ] Works the same for an Admin scoring on behalf of a Judge
-- [ ] The Svelte changes pass the Svelte MCP `svelte-autofixer` cleanly
-- [ ] `npm run verify` passes
+- [x] The Judging page shows the notice with the Act title and a Switch button, and the notice stays visible while scores are being entered
+- [x] Switch with no scores entered puts the default Act on screen immediately
+- [x] Switch with scores entered opens an alert dialog naming the Act on screen. Confirming switches and clears the scores; cancelling changes nothing
+- [x] Works the same for an Admin scoring on behalf of a Judge
+- [x] The Svelte changes pass the Svelte MCP `svelte-autofixer` cleanly
+- [x] `npm run verify` passes
