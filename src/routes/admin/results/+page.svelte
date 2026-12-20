@@ -4,7 +4,7 @@
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import { getResultsPage } from '#lib/remote/results.remote.ts';
-	import { leadName } from '#lib/act-display.ts';
+	import { formatPhone, leadName } from '#lib/act-display.ts';
 	import type { ColumnDef } from '@tanstack/table-core';
 
 	await enterArea('admin');
@@ -22,7 +22,8 @@
 			id: 'contact',
 			header: 'Contact',
 			enableSorting: false,
-			accessorFn: (row) => (row.contact ? `${row.contact.email} ${row.contact.phone}` : '')
+			accessorFn: (row) =>
+				row.contact ? `${row.contact.email} ${formatPhone(row.contact.phone)}` : ''
 		}
 	];
 </script>
@@ -79,7 +80,9 @@
 				{row.scorecardCount} of {panelSize}
 				{#if row.short}<Badge variant="destructive">Short</Badge>{/if}
 			{:else if columnId === 'contact' && row.contact}
-				<a href="mailto:{row.contact.email}">{row.contact.email}</a>, {row.contact.phone}
+				<a href="mailto:{row.contact.email}">{row.contact.email}</a>, {formatPhone(
+					row.contact.phone
+				)}
 			{/if}
 		{/snippet}
 

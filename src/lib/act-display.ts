@@ -54,6 +54,16 @@ export function actTitle(act: {
 	return `#${act.stageNumber} ${leadName(act)}`;
 }
 
+/** 10 stored digits as (555) 123-4567. */
+export function formatPhone(digits: string): string {
+	return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+}
+
+/** The Lead Performer as their first name and the capitalised initial of their last name: "Jamie R.". */
+export function shortName(act: { firstName: string; lastName: string }): string {
+	return `${act.firstName} ${act.lastName.trim().charAt(0).toUpperCase()}.`;
+}
+
 /** A moment as "Feb 26, 2027, 7:05 PM", in the viewer's time zone unless one is given. */
 export function formatTimestamp(date: Date, timeZone?: string): string {
 	return new Intl.DateTimeFormat('en-US', {

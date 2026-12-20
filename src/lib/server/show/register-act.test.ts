@@ -1,11 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import {
-	formatPhone,
-	getMyAct,
-	moveAct,
-	registerAct,
-	setRegistrationOpen
-} from '#lib/server/show/index.ts';
+import { getMyAct, moveAct, registerAct, setRegistrationOpen } from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
 import {
 	aUserWithNoRole,
@@ -171,10 +165,6 @@ describe('the Lead Performer’s phone number', () => {
 			).rejects.toMatchObject({ code: 'validation_failure' });
 		}
 	);
-
-	it('is displayed as (555) 123-4567', () => {
-		expect(formatPhone('5551234567')).toBe('(555) 123-4567');
-	});
 });
 
 describe('the unit number', () => {

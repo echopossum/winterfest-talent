@@ -4,7 +4,6 @@ import { acts } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import { actSearchMatches, findAct, withPerformers, type Act } from './act-queries.ts';
 import { assertCanEnter } from './areas.ts';
-import { formatPhone } from './act-details.ts';
 
 export type AdminActRow = Act;
 
@@ -36,12 +35,11 @@ export async function getActForAdmin(
 	return findAct(db, actId);
 }
 
-/** `getActForAdmin` with the phone formatted for display, as the Admin Act page shows it. */
+/** One Act in any state, as the Admin Act page reads it. Admin only; null when there is no such Act. */
 export async function getAdminActView(
 	actor: Actor,
 	db: Db,
 	actId: string
 ): Promise<AdminActRow | null> {
-	const act = await getActForAdmin(actor, db, actId);
-	return act && { ...act, phone: formatPhone(act.phone) };
+	return getActForAdmin(actor, db, actId);
 }

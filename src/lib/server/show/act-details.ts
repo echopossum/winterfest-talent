@@ -20,11 +20,6 @@ export function normalizePhone(input: string): string | null {
 	return digits.length === 10 ? digits : null;
 }
 
-/** 10 stored digits as (555) 123-4567. */
-export function formatPhone(digits: string): string {
-	return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
-}
-
 const requiredText = (message: string, what: string, max: number) =>
 	v.pipe(v.string(), v.trim(), v.nonEmpty(message), maxChars(what, max));
 

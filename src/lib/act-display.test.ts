@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
 	actStatuses,
 	actTitle,
+	formatPhone,
 	formatTimestamp,
 	isRecentlyChanged,
 	leadName,
+	shortName,
 	statusHistory,
 	statusLabels,
 	unitLabel,
@@ -101,5 +103,21 @@ describe('isRecentlyChanged', () => {
 	it('is false once the change is a day old or more', () => {
 		expect(isRecentlyChanged(new Date('2027-02-25T19:00:00Z'), now)).toBe(false);
 		expect(isRecentlyChanged(new Date('2027-02-20T19:00:00Z'), now)).toBe(false);
+	});
+});
+
+describe('formatPhone', () => {
+	it('reads 10 stored digits as (555) 123-4567', () => {
+		expect(formatPhone('5551234567')).toBe('(555) 123-4567');
+	});
+});
+
+describe('shortName', () => {
+	it('reads first name and the last initial', () => {
+		expect(shortName({ firstName: 'Jamie', lastName: 'Rivera' })).toBe('Jamie R.');
+	});
+
+	it('trims the last name and capitalises the initial', () => {
+		expect(shortName({ firstName: 'Alex', lastName: '  zhang ' })).toBe('Alex Z.');
 	});
 });
