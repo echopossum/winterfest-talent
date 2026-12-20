@@ -14,6 +14,16 @@ export const statusLabels: Record<ActStatus, string> = {
 	withdrawn: 'Withdrawn'
 };
 
+/** Where an Act a Judge can score stands in the show. */
+export type ScorableStatus = 'justPerformed' | 'onStage' | 'performed';
+
+/** The words for each scorable status, shared by the Act list, notice, Act card and confirm dialog. */
+export const scorableStatusLabels: Record<ScorableStatus, string> = {
+	justPerformed: 'Just Performed',
+	onStage: 'On Stage',
+	performed: 'Performed'
+};
+
 /**
  * The Unit as "Post 224", or null for unit type Other, which has no number. Staff and Admin
  * screens show `?? 'Other'`; the Projector View shows nothing.

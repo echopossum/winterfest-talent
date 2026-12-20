@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, notExists, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { isUniqueViolation, type Db, type Tx } from '../db/client.ts';
 import { acts, category, scorecards, scorecardScores, user } from '../db/schema.ts';
+import type { ScorableStatus } from '../../act-display.ts';
 import { requireUser, type Actor } from './actor.ts';
 import { onStageActId, withPerformers, withoutMediaLink, type Act } from './act-queries.ts';
 import { lockActLifecycle } from './act-lifecycle.ts';
@@ -9,8 +10,8 @@ import { assertCanEnter, assertIsJudge, canEnter } from './areas.ts';
 import { lockCategories, type Category } from './categories.ts';
 import { DomainError } from './errors.ts';
 
-/** Where an Act a Judge can score stands in the show. */
-export type ScorableStatus = 'justPerformed' | 'onStage' | 'performed';
+/** Most recent performance first, ties broken by the higher Stage Number. */
+const mostRecentPerformance = [desc(acts.performedAt), desc(acts.stageNumber)];
 
 /** An Act a Judge can score, with where it stands in the show. */
 export type ScorableAct = Omit<Act, 'mediaLink' | 'mediaLinkChangedAt' | 'status'> & {
@@ -50,14 +51,14 @@ export async function listScorableActs(
 		.select()
 		.from(acts)
 		.where(and(eq(acts.status, 'performed'), notScoredByJudge))
-		.orderBy(desc(acts.performedAt), desc(acts.stageNumber));
+		.orderBy(...mostRecentPerformance);
 
 	// Just Performed is the same for every Judge, so it is found among all Performed Acts.
 	const [latest] = await db
 		.select({ id: acts.id })
 		.from(acts)
 		.where(eq(acts.status, 'performed'))
-		.orderBy(desc(acts.performedAt), desc(acts.stageNumber))
+		.orderBy(...mostRecentPerformance)
 		.limit(1);
 	const justPerformedId = latest?.id ?? null;
 

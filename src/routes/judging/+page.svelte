@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { errorMessage } from '#lib/remote-error.ts';
-	import { actTitle, leadName } from '#lib/act-display.ts';
+	import { actTitle, leadName, scorableStatusLabels } from '#lib/act-display.ts';
 	import Field from '#lib/components/Field.svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -13,7 +13,7 @@
 		getScoringCategories,
 		submitScorecard
 	} from '#lib/remote/judging.remote.ts';
-	import { selectAct, statusLabels } from './selection.ts';
+	import { selectAct } from '#lib/judging-selection.ts';
 
 	await enterArea('judging');
 	const isAdmin = (await getViewer())?.role === 'admin';
@@ -36,10 +36,14 @@
 		return () => clearInterval(timer);
 	});
 
-	// The Act on screen, or null while the default has yet to go on screen.
-	let selectedId = $state<string | null>(null);
-	// The Act on screen stays shown while it is being scored, even if a refresh no longer lists it.
-	let lastSeen = $state.raw<(typeof scorable.acts)[number] | null>(null);
+	// The Act on screen, or null while the default has yet to go on screen. Held as a copy so it
+	// stays shown while being scored even if a refresh no longer lists it.
+	let onScreen = $state.raw<(typeof scorable.acts)[number] | null>(null);
+	// Acts submitted from this page. A refresh may still list one (even as the default) until the
+	// list drops it, so the selection ignores them.
+	let submitted = $state.raw<string[]>([]);
+	// The Act a pending discard-and-switch goes to, captured when the dialog opens.
+	let switchTo = $state.raw<(typeof scorable.acts)[number] | null>(null);
 	// '' is blank, which only a Bonus Category allows.
 	let scores = $state<Record<number, string>>({});
 	let failure = $state<string | null>(null);
@@ -55,16 +59,15 @@
 		selectAct({
 			acts: scorable.acts,
 			defaultActId: scorable.defaultActId,
-			selectedId,
-			lastSeen
+			exclude: submitted,
+			onScreen
 		})
 	);
 	const selected = $derived(view.selected);
-	// An Act is fixed as soon as it is on screen, so a new default never swaps it out.
+	// An Act is fixed as soon as it is on screen, so a new default never swaps it out. An effect is
+	// needed because the default arrives by poll, not by user input.
 	$effect(() => {
-		if (!selected) return;
-		selectedId = selected.id;
-		lastSeen = selected;
+		if (!onScreen && selected) onScreen = selected;
 	});
 
 	const scoreOf = (id: number) => scores[id] ?? '';
@@ -75,14 +78,18 @@
 	// A different Judge means a different Scorecard, so nothing typed carries over.
 	function chooseJudge(id: string) {
 		judgeId = id;
-		selectedId = null;
+		onScreen = null;
+		submitted = [];
 		scores = {};
 		failure = null;
-		lastSeen = null;
 	}
 
 	function pick(id: string) {
-		selectedId = id;
+		const act = view.options.find((a) => a.id === id);
+		if (!act) return;
+		onScreen = act;
+		// Acts the list has dropped no longer need ignoring.
+		submitted = submitted.filter((id) => scorable.acts.some((a) => a.id === id));
 		scores = {};
 		failure = null;
 	}
@@ -93,6 +100,7 @@
 	function switchToDefault() {
 		if (!view.notice) return;
 		if (hasScores) {
+			switchTo = view.notice.act;
 			confirmingSwitch = true;
 			return;
 		}
@@ -101,7 +109,7 @@
 
 	function confirmSwitch() {
 		confirmingSwitch = false;
-		if (view.notice) pick(view.notice.act.id);
+		if (switchTo) pick(switchTo.id);
 	}
 
 	function score(id: number, value: string) {
@@ -110,21 +118,22 @@
 
 	async function submit() {
 		if (!selected) return;
+		const actId = selected.id;
 		submitting = true;
 		failure = null;
 		try {
 			await submitScorecard({
 				judgeId: judgeParam,
-				actId: selected.id,
+				actId,
 				scores: categories.map((c) => ({
 					categoryId: c.id,
 					score: scoreOf(c.id) === '' ? null : Number(scoreOf(c.id))
 				}))
 			});
 			confirming = false;
-			selectedId = null;
+			submitted = [...submitted, actId];
+			onScreen = null;
 			scores = {};
-			lastSeen = null;
 		} catch (e) {
 			confirming = false;
 			failure = errorMessage(e);
@@ -163,16 +172,18 @@
 
 {#if isAdmin && !judgeId}
 	<p>Choose the Judge you are entering a Scorecard for.</p>
-{:else if view.caughtUp}
-	<p>You're caught up. The next Act appears here when it goes On Stage.</p>
-	{#if view.unscored.length > 0}
+{:else}
+	{#if view.caughtUp}
+		<p>You're caught up. The next Act appears here when it goes On Stage.</p>
+	{/if}
+	{#if view.caughtUp && view.scorable.length > 0}
 		<p>
-			You haven't scored {view.unscored.length} earlier {view.unscored.length === 1
+			You haven't scored {view.scorable.length} earlier {view.scorable.length === 1
 				? 'Act'
 				: 'Acts'}:
 		</p>
 		<ul class="m-0 grid list-none gap-2 p-0">
-			{#each view.unscored as act (act.id)}
+			{#each view.scorable as act (act.id)}
 				<li>
 					<Button
 						type="button"
@@ -186,15 +197,14 @@
 			{/each}
 		</ul>
 	{/if}
-{:else}
+
 	{#if view.notice}
 		<div
 			class="mb-4 flex items-center justify-between gap-3 rounded-md border bg-card p-3"
 			role="status"
 		>
 			<p class="mb-0 font-semibold">
-				{actTitle(view.notice.act)}
-				{view.notice.kind === 'justPerformed' ? 'just performed' : 'is On Stage'}
+				{scorableStatusLabels[view.notice.act.status]}: {actTitle(view.notice.act)}
 			</p>
 			<Button type="button" class="h-12 text-base" onclick={switchToDefault}>Switch</Button>
 		</div>
@@ -211,7 +221,9 @@
 			{/if}
 			{#each view.options as act (act.id)}
 				<NativeSelect.Option value={act.id}>
-					{actTitle(act)}{act.status === 'performed' ? '' : ` (${statusLabels[act.status]})`}
+					{actTitle(act)}{act.status === 'performed'
+						? ''
+						: ` (${scorableStatusLabels[act.status]})`}
 				</NativeSelect.Option>
 			{/each}
 		</NativeSelect.Root>
@@ -220,7 +232,7 @@
 	{#if selected}
 		<section aria-label="About this Act" class="mb-6">
 			<Card.Card>
-				<p class="mb-0 text-2xl font-bold">{statusLabels[selected.status]}</p>
+				<p class="mb-0 text-2xl font-bold">{scorableStatusLabels[selected.status]}</p>
 				<h2 class="mb-0">{actTitle(selected)}</h2>
 				{#if selected.performers.length > 0}
 					<p class="mb-0">Performers: {selected.performers.map(leadName).join(', ')}</p>
@@ -305,7 +317,7 @@
 						afterwards.
 					</AlertDialog.Description>
 				</AlertDialog.Header>
-				<p class="mb-0 text-2xl font-bold">{statusLabels[selected.status]}</p>
+				<p class="mb-0 text-2xl font-bold">{scorableStatusLabels[selected.status]}</p>
 				<p class="mb-0 text-2xl font-bold">{actTitle(selected)}</p>
 				<table class="w-full">
 					<tbody>

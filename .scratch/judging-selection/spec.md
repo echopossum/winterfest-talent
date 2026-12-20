@@ -1,6 +1,6 @@
 # Spec: Judging keeps the Act a Judge is looking at
 
-Status: ready-for-agent
+Status: resolved
 
 Vocabulary follows `CONTEXT.md`, including the new term **Just Performed** added for this spec. Relevant ADRs: `docs/adr/0003-remote-functions-and-async-svelte.md` (remote functions are thin adapters; the show module stays framework-agnostic; `await` in markup is intended) and `docs/adr/0004-act-lifecycle-one-module-show-wide-lock.md` (unchanged here: no lifecycle or locking change).
 
