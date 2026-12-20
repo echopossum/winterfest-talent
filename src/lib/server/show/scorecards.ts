@@ -4,7 +4,13 @@ import { isUniqueViolation, type Db, type Tx } from '../db/client.ts';
 import { acts, category, scorecards, scorecardScores, user } from '../db/schema.ts';
 import type { ScorableStatus } from '../../act-display.ts';
 import { requireUser, type Actor } from './actor.ts';
-import { onStageActId, withPerformers, withoutMediaLink, type Act } from './act-queries.ts';
+import {
+	onStageActId,
+	withPerformers,
+	toStaffActView,
+	type Act,
+	type StaffActView
+} from './act-queries.ts';
 import { lockActLifecycle } from './act-lifecycle.ts';
 import { assertCanEnter, assertIsJudge, canEnter } from './areas.ts';
 import { lockCategories, type Category } from './categories.ts';
@@ -14,7 +20,7 @@ import { DomainError } from './errors.ts';
 const mostRecentPerformance = [desc(acts.performedAt), desc(acts.stageNumber)];
 
 /** An Act a Judge can score, with where it stands in the show. */
-export type ScorableAct = Omit<Act, 'mediaLink' | 'mediaLinkChangedAt' | 'status'> & {
+export type ScorableAct = Omit<StaffActView, 'status'> & {
 	status: ScorableStatus;
 };
 
@@ -69,7 +75,7 @@ export async function listScorableActs(
 	const statusOf = (id: string): ScorableStatus =>
 		id === justPerformedId ? 'justPerformed' : id === onStageId ? 'onStage' : 'performed';
 	const listed: ScorableAct[] = scorable.map((act) => ({
-		...withoutMediaLink(act), // Judges see nothing about media.
+		...toStaffActView(act),
 		status: statusOf(act.id)
 	}));
 	const defaultAct =
