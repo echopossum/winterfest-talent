@@ -200,7 +200,7 @@ describe('what each audience sees of an Act', () => {
 			read: async ({ staff }) => listMediaLinks(staff, db)
 		},
 		{
-			operation: 'Results (Contact Details, but no owning account or Media Link)',
+			operation: 'Results (Contact Details for every Act, but no owning account or Media Link)',
 			fields: resultFields,
 			read: async () => (await getResults(await anAdmin(), db)).rows
 		}
