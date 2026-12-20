@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+	type ActStatus,
+	type MovePlan,
 	actMoves,
 	actStatuses,
 	planMove,
-	scorecardRefusal,
+	neededScorecardFact,
 	transitions
 } from './act-transitions.ts';
 
 const now = new Date('2026-11-01T18:00:00Z');
+const act = (status: ActStatus, performedAt: Date | null = null) => ({ status, performedAt });
+const changeOf = (plan: MovePlan) => ('change' in plan ? plan.change : null);
+const refusalOf = (plan: MovePlan) => ('refusal' in plan ? plan.refusal : null);
 
 const legal = [
 	['checkIn', 'registered'],
@@ -24,14 +29,16 @@ const legal = [
 
 describe('the Act transition table', () => {
 	it.each(legal)('allows %s from %s', (move, from) => {
-		expect(planMove(move, from, now)).not.toBeNull();
+		expect(changeOf(planMove(move, act(from), now))).not.toBeNull();
 	});
 
 	it('rejects every move and state pair that is not listed', () => {
 		for (const move of actMoves) {
 			for (const status of actStatuses) {
 				const listed = legal.some(([m, s]) => m === move && s === status);
-				expect(planMove(move, status, now) === null, `${move} from ${status}`).toBe(!listed);
+				expect(changeOf(planMove(move, act(status), now)) === null, `${move} from ${status}`).toBe(
+					!listed
+				);
 			}
 		}
 	});
@@ -49,7 +56,7 @@ describe('the Act transition table', () => {
 	});
 
 	it('checks in with check-in and queue times', () => {
-		expect(planMove('checkIn', 'registered', now)).toEqual({
+		expect(changeOf(planMove('checkIn', act('registered'), now))).toEqual({
 			status: 'checked_in',
 			checkedInAt: now,
 			queuedAt: now
@@ -57,7 +64,7 @@ describe('the Act transition table', () => {
 	});
 
 	it('clears check-in and queue times on undo check-in', () => {
-		expect(planMove('undoCheckIn', 'checked_in', now)).toEqual({
+		expect(changeOf(planMove('undoCheckIn', act('checked_in'), now))).toEqual({
 			status: 'registered',
 			checkedInAt: null,
 			queuedAt: null
@@ -65,30 +72,30 @@ describe('the Act transition table', () => {
 	});
 
 	it('resets only the queue time on send to back', () => {
-		expect(planMove('sendToBack', 'checked_in', now)).toEqual({ queuedAt: now });
+		expect(changeOf(planMove('sendToBack', act('checked_in'), now))).toEqual({ queuedAt: now });
 	});
 
 	it('keeps the queue time when performed, and when undoing performed', () => {
-		expect(planMove('markPerformed', 'checked_in', now)).toEqual({
+		expect(changeOf(planMove('markPerformed', act('checked_in'), now))).toEqual({
 			status: 'performed',
 			performedAt: now
 		});
-		expect(planMove('undoPerformed', 'performed', now)).toEqual({
+		expect(changeOf(planMove('undoPerformed', act('performed'), now))).toEqual({
 			status: 'checked_in',
 			performedAt: null
 		});
 	});
 
 	it('withdraws keeping the other times, and withdrawing a Withdrawn Act changes nothing', () => {
-		expect(planMove('withdraw', 'checked_in', now)).toEqual({
+		expect(changeOf(planMove('withdraw', act('checked_in'), now))).toEqual({
 			status: 'withdrawn',
 			withdrawnAt: now
 		});
-		expect(planMove('withdraw', 'withdrawn', now)).toEqual({});
+		expect(changeOf(planMove('withdraw', act('withdrawn'), now))).toEqual({});
 	});
 
 	it('restores a never-Performed Act to Registered clearing every timestamp', () => {
-		expect(planMove('restore', 'withdrawn', now, null)).toEqual({
+		expect(changeOf(planMove('restore', act('withdrawn', null), now))).toEqual({
 			status: 'registered',
 			withdrawnAt: null,
 			checkedInAt: null,
@@ -99,46 +106,89 @@ describe('the Act transition table', () => {
 
 	it('restores a once-Performed Act to Performed, keeping its times and clearing the withdrawn time', () => {
 		const performedAt = new Date('2026-11-01T17:00:00Z');
-		expect(planMove('restore', 'withdrawn', now, performedAt)).toEqual({
+		expect(changeOf(planMove('restore', act('withdrawn', performedAt), now))).toEqual({
 			status: 'performed',
 			withdrawnAt: null
 		});
 	});
+
+	it.each([
+		['checkIn', 'checked_in', 'This Act cannot be checked in.'],
+		['undoCheckIn', 'registered', 'This Act is not Checked In.'],
+		['sendToBack', 'registered', 'This Act is not in the Running Order.'],
+		['markPerformed', 'performed', 'This Act is not in the Running Order.'],
+		['undoPerformed', 'checked_in', 'This Act has not performed.'],
+		['restore', 'performed', 'This Act is not Withdrawn.']
+	] as const)('refuses %s from %s', (move, from, message) => {
+		expect(refusalOf(planMove(move, act(from), now))).toBe(message);
+	});
 });
 
 describe('the Scorecard guards', () => {
-	const unscored = { hasScorecards: false, onStageActScored: false };
-	const scored = { hasScorecards: true, onStageActScored: false };
+	const scored = { thisActScored: true };
+	const stageScored = { onStageActScored: true };
+	const alreadyScored = 'This Act has already been scored, so it must stay in the Running Order.';
 
-	it('refuses undo check-in and Send to Back for a scored Act', () => {
-		expect(scorecardRefusal('undoCheckIn', 'checked_in', scored)).toMatch(/already been scored/);
-		expect(scorecardRefusal('sendToBack', 'checked_in', scored)).toMatch(/already been scored/);
+	it('refuses undo check-in and Send to Back for a scored Act, and allows them otherwise', () => {
+		for (const move of ['undoCheckIn', 'sendToBack'] as const) {
+			expect(refusalOf(planMove(move, act('checked_in'), now, scored))).toBe(alreadyScored);
+			expect(
+				refusalOf(planMove(move, act('checked_in'), now, { thisActScored: false }))
+			).toBeNull();
+		}
 	});
 
 	it('refuses withdrawing a scored Act that has not Performed, telling the Admin the fix', () => {
-		expect(scorecardRefusal('withdraw', 'checked_in', scored)).toMatch(/Performed first/);
-		expect(scorecardRefusal('withdraw', 'performed', scored)).toBeNull();
+		for (const status of ['registered', 'checked_in'] as const) {
+			expect(refusalOf(planMove('withdraw', act(status), now, scored))).toBe(
+				'This Act has been scored; mark it Performed first.'
+			);
+			expect(
+				refusalOf(planMove('withdraw', act(status), now, { thisActScored: false }))
+			).toBeNull();
+		}
 	});
 
-	it('refuses undo Performed while the On Stage Act is scored', () => {
-		const stageScored = { hasScorecards: true, onStageActScored: true };
-		expect(scorecardRefusal('undoPerformed', 'performed', stageScored)).toMatch(
-			/mark the On Stage Act Performed first/
+	it('allows withdrawing a Performed Act with Scorecards, and a Withdrawn Act as a no-op', () => {
+		expect(changeOf(planMove('withdraw', act('performed'), now, scored))).toEqual({
+			status: 'withdrawn',
+			withdrawnAt: now
+		});
+		expect(changeOf(planMove('withdraw', act('withdrawn'), now, scored))).toEqual({});
+	});
+
+	it('refuses undo Performed while the On Stage Act is scored, and allows it otherwise', () => {
+		expect(refusalOf(planMove('undoPerformed', act('performed'), now, stageScored))).toBe(
+			'The On Stage Act has been scored; mark the On Stage Act Performed first.'
 		);
-		expect(scorecardRefusal('undoPerformed', 'performed', scored)).toBeNull();
+		expect(
+			refusalOf(planMove('undoPerformed', act('performed'), now, { onStageActScored: false }))
+		).toBeNull();
+		// No On Stage Act, or the moved Act itself On Stage: the loader reports no scored On Stage Act.
+		expect(refusalOf(planMove('undoPerformed', act('performed'), now, {}))).toBeNull();
 	});
 
-	it('allows every move when nothing is scored', () => {
-		for (const move of actMoves) {
-			for (const status of actStatuses) {
-				expect(scorecardRefusal(move, status, unscored), `${move} from ${status}`).toBeNull();
-			}
-		}
+	it('refuses with the wrong-state message before consulting a guard', () => {
+		expect(refusalOf(planMove('undoCheckIn', act('registered'), now, scored))).toBe(
+			'This Act is not Checked In.'
+		);
 	});
 
-	it('leaves the other moves alone for a scored Act', () => {
-		for (const move of ['checkIn', 'markPerformed', 'restore'] as const) {
-			expect(scorecardRefusal(move, 'checked_in', scored)).toBeNull();
-		}
+	it('asks for facts only for guarded moves, and only the one the row declares', () => {
+		const asked = Object.fromEntries(
+			actMoves.map((move) => [
+				move,
+				actStatuses.map((status) => neededScorecardFact(move, status)).filter(Boolean)
+			])
+		);
+		expect(asked).toEqual({
+			checkIn: [],
+			undoCheckIn: ['thisAct'],
+			sendToBack: ['thisAct'],
+			markPerformed: [],
+			undoPerformed: ['onStageAct'],
+			withdraw: ['thisAct', 'thisAct'],
+			restore: []
+		});
 	});
 });

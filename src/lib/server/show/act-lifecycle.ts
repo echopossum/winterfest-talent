@@ -6,12 +6,13 @@ import { withPerformers, type Act } from './act-queries.ts';
 import { readStage } from './stage.ts';
 import { loadChangeableAct, isSecondActiveAct } from './acts.ts';
 import {
+	neededScorecardFact,
 	planMove,
-	scorecardRefusal,
 	transitions,
 	type ActMove,
 	type ScorecardFacts
 } from './act-transitions.ts';
+import type { ActStatus } from './act-transitions.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
 
@@ -52,15 +53,11 @@ export async function moveAct(
 				allowed === 'owner-or-admin'
 					? await loadChangeableAct(actor, tx, actId)
 					: (await tx.select().from(acts).where(eq(acts.id, actId)))[0];
-			const change = act && planMove(move, act.status, now, act.performedAt);
-			if (!act || !change) throw new DomainError('invalid_act_state', message);
+			if (!act) throw new DomainError('invalid_act_state', message);
 
-			const refusal = scorecardRefusal(
-				move,
-				act.status,
-				await loadScorecardFacts(tx, move, act.id)
-			);
-			if (refusal) throw new DomainError('invalid_act_state', refusal);
+			const plan = planMove(move, act, now, await loadScorecardFact(tx, move, act));
+			if ('refusal' in plan) throw new DomainError('invalid_act_state', plan.refusal);
+			const { change } = plan;
 
 			if (Object.keys(change).length === 0) return (await withPerformers(tx, [act]))[0];
 
@@ -87,15 +84,24 @@ const hasScorecard = async (tx: Tx, actId: string) =>
 			.limit(1)
 	).length > 0;
 
-/** The Scorecard facts the guards for `move` need, read under the lifecycle lock. */
-async function loadScorecardFacts(tx: Tx, move: ActMove, actId: string): Promise<ScorecardFacts> {
-	const guarded = ['undoCheckIn', 'sendToBack', 'withdraw'].includes(move);
-	let onStageActScored = false;
-	if (move === 'undoPerformed') {
-		const onStageId = (await readStage(tx)).onStage?.id;
-		onStageActScored = !!onStageId && onStageId !== actId && (await hasScorecard(tx, onStageId));
+/** Loads only the Scorecard fact the move's guard declares, under the lifecycle lock. */
+async function loadScorecardFact(
+	tx: Tx,
+	move: ActMove,
+	act: { id: string; status: ActStatus }
+): Promise<ScorecardFacts> {
+	switch (neededScorecardFact(move, act.status)) {
+		case 'thisAct':
+			return { thisActScored: await hasScorecard(tx, act.id) };
+		case 'onStageAct': {
+			const onStageId = (await readStage(tx)).onStage?.id;
+			return {
+				onStageActScored: !!onStageId && onStageId !== act.id && (await hasScorecard(tx, onStageId))
+			};
+		}
+		default:
+			return {};
 	}
-	return { hasScorecards: guarded && (await hasScorecard(tx, actId)), onStageActScored };
 }
 
 /**
