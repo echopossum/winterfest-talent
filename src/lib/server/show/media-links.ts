@@ -39,8 +39,11 @@ export async function listMediaLinks(actor: Actor, db: Db): Promise<MediaLinkRow
 	}));
 }
 
-const csvField = (value: string) =>
-	/[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+/** Neutralises spreadsheet formulas (leading `'`), then applies RFC 4180 quoting. */
+const csvField = (raw: string) => {
+	const value = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+	return /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
+};
 
 /** The Media Links listing as CSV text (RFC 4180: CRLF rows, quoted where needed). For Staff and Admins. */
 export async function mediaLinksCsv(actor: Actor, db: Db): Promise<string> {

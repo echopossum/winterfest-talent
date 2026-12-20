@@ -126,4 +126,17 @@ describe('the Media Links CSV', () => {
 			])
 		);
 	});
+
+	it.each(['=', '+', '-', '@'])(
+		'prefixes a field starting with %j with an apostrophe so spreadsheets read it as text',
+		async (first) => {
+			const staff = await aStaffMember();
+			await register({ council: `${first}SUM(1,2)`, mediaLink: 'https://youtu.be/plain' });
+
+			const csv = await mediaLinksCsv(staff, db);
+
+			expect(csv).toContain(`"'${first}SUM(1,2)"`);
+			expect(csv).toContain(',https://youtu.be/plain,');
+		}
+	);
 });

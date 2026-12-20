@@ -4,8 +4,8 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The CSV field encoder applies the prefix to every field
-- [ ] `media-links.test.ts` covers each risky first character (including a field that also needs quoting), ordinary fields unchanged, Media Links unchanged
-- [ ] `npm run verify` passes
+- [x] The CSV field encoder applies the prefix to every field
+- [x] `media-links.test.ts` covers each risky first character (including a field that also needs quoting), ordinary fields unchanged, Media Links unchanged
+- [x] `npm run verify` passes
