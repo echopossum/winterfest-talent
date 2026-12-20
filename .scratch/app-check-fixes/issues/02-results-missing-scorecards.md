@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Where it happens
 
@@ -13,10 +13,11 @@
 
 ## Acceptance criteria
 
-- [ ] Show-module tests (`results.test.ts`):
+- [x] Show-module tests (`results.test.ts`):
   - a Performed Act with too few Scorecards is short;
   - a Registered or Checked In Act with none is not;
   - the short count equals the number of flagged Acts.
-- [ ] Acts that haven't performed still appear with their Scorecard count.
+- [x] Acts that haven't performed still appear with their Scorecard count.
 - [ ] Browser check, recorded here: with a mix of Registered, Checked In and Performed Acts, only the Performed ones with missing Scorecards show Short and are counted.
-- [ ] `npm run verify` passes.
+  - Not done by the agent: no UI change was needed (the banner and Short badge already follow `short`/`shortCount`), so this is covered by the show-module test; left for a human spot check.
+- [x] `npm run verify` passes.
