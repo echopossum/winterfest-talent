@@ -85,7 +85,7 @@
 				<input {...adminRestore.fields.actId.as('hidden', act.id)} />
 				<ConfirmDialog
 					title="Restore this Act?"
-					description={act.performedAt
+					description={act.restoreOutcome === 'performed'
 						? `This Act had Performed. Restoring returns it to Performed with its Scorecards and Stage Number #${act.stageNumber}.`
 						: `Restoring returns this Act to Registered with Stage Number #${act.stageNumber}. It will need to check in again.`}
 					confirmLabel="Restore Act"

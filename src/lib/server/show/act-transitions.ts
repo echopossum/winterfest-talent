@@ -167,3 +167,13 @@ export function planMove(
 	}
 	return { change: transition.change(now, act.performedAt) };
 }
+
+/**
+ * What Restore would return a Withdrawn Act to, read from the restore row; null for an Act that
+ * isn't Withdrawn.
+ */
+export function restoreOutcome(act: PlannedAct): 'performed' | 'registered' | null {
+	if (act.status !== 'withdrawn') return null;
+	const status = transitions.restore.change(new Date(), act.performedAt).status;
+	return status === 'performed' ? 'performed' : 'registered';
+}
