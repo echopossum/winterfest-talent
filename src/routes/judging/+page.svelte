@@ -220,6 +220,7 @@
 	{#if selected}
 		<section aria-label="About this Act" class="mb-6">
 			<Card.Card>
+				<p class="mb-0 text-2xl font-bold">{statusLabels[selected.status]}</p>
 				<h2 class="mb-0">{actTitle(selected)}</h2>
 				{#if selected.performers.length > 0}
 					<p class="mb-0">Performers: {selected.performers.map(leadName).join(', ')}</p>
@@ -304,7 +305,8 @@
 						afterwards.
 					</AlertDialog.Description>
 				</AlertDialog.Header>
-				<p class="mb-0"><strong>{actTitle(selected)}</strong></p>
+				<p class="mb-0 text-2xl font-bold">{statusLabels[selected.status]}</p>
+				<p class="mb-0 text-2xl font-bold">{actTitle(selected)}</p>
 				<table class="w-full">
 					<tbody>
 						{#each categories as c (c.id)}

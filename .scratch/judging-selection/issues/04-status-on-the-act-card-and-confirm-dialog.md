@@ -4,10 +4,10 @@
 
 **Blocked by:** 01 (Default to Just Performed and keep the Act on screen)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Status labels ("Just Performed", "On Stage", "Performed") are defined once beside the selection module, with a unit test. The Act list's "(Just Performed)" / "(On Stage)" labels from ticket 01 use them
-- [ ] The Act card shows the status in large text above the Act title
-- [ ] The confirm dialog shows the status, then the Act title, in large text above the score table
-- [ ] The Svelte changes pass the Svelte MCP `svelte-autofixer` cleanly
-- [ ] `npm run verify` passes
+- [x] Status labels ("Just Performed", "On Stage", "Performed") are defined once beside the selection module, with a unit test. The Act list's "(Just Performed)" / "(On Stage)" labels from ticket 01 use them
+- [x] The Act card shows the status in large text above the Act title
+- [x] The confirm dialog shows the status, then the Act title, in large text above the score table
+- [x] The Svelte changes pass the Svelte MCP `svelte-autofixer` cleanly
+- [x] `npm run verify` passes
