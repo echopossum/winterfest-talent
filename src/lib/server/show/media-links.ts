@@ -1,22 +1,10 @@
 import { and, asc, isNotNull } from 'drizzle-orm';
-import { leadName, unitOrOther } from '../../act-display.ts';
 import type { Db } from '../db/client.ts';
 import { acts } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import { notWithdrawn } from './act-queries.ts';
+import { toMediaLinkRow, type MediaLinkRow } from './act-views.ts';
 import { assertCanEnter } from './areas.ts';
-
-export type MediaLinkRow = {
-	actId: string;
-	stageNumber: number;
-	leadPerformer: string;
-	/** The Unit as "Post 224", or "Other". */
-	unit: string;
-	council: string;
-	mediaLink: string;
-	/** When the stored Media Link was last set, replaced or cleared. */
-	changedAt: Date;
-};
 
 /** Every non-Withdrawn Act that has a Media Link, by Stage Number. For Staff and Admins. */
 export async function listMediaLinks(actor: Actor, db: Db): Promise<MediaLinkRow[]> {
@@ -28,15 +16,7 @@ export async function listMediaLinks(actor: Actor, db: Db): Promise<MediaLinkRow
 		.where(and(notWithdrawn, isNotNull(acts.mediaLink), isNotNull(acts.mediaLinkChangedAt)))
 		.orderBy(asc(acts.stageNumber));
 
-	return rows.map((act) => ({
-		actId: act.id,
-		stageNumber: act.stageNumber,
-		leadPerformer: leadName(act),
-		unit: unitOrOther(act),
-		council: act.council,
-		mediaLink: act.mediaLink!,
-		changedAt: act.mediaLinkChangedAt!
-	}));
+	return rows.map(toMediaLinkRow);
 }
 
 /** Neutralises spreadsheet formulas (leading `'`), then applies RFC 4180 quoting. */

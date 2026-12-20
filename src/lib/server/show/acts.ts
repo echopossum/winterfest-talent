@@ -3,6 +3,7 @@ import { isUniqueViolation, type Db, type Tx } from '../db/client.ts';
 import { acts, performers } from '../db/schema.ts';
 import { requireUser, type Actor } from './actor.ts';
 import { notWithdrawn, withPerformers, type Act } from './act-queries.ts';
+import { toOwnerActView, type OwnerActView } from './act-views.ts';
 import { canEnter } from './areas.ts';
 import { parseActDetails, type ActDetailsInput } from './act-details.ts';
 import { DomainError } from './errors.ts';
@@ -137,18 +138,10 @@ export async function editMyAct(actor: Actor, db: Db, input: ActDetailsInput): P
 	return editAct(actor, db, await requireMyActId(actor, db), input);
 }
 
-export type MyActView = Act & {
-	/** Why the Lead Performer can't edit or withdraw the Act right now; null when they can. */
-	lock: 'act_locked' | null;
-};
-
 /** The actor's current Act as the "my Act" page shows it; null when they have none. */
-export async function getMyActView(actor: Actor, db: Db): Promise<MyActView | null> {
+export async function getMyActView(actor: Actor, db: Db): Promise<OwnerActView | null> {
 	const act = await getMyAct(actor, db);
 	if (!act) return null;
 
-	return {
-		...act,
-		lock: ownerChangeBlock(act.status)
-	};
+	return toOwnerActView(act, ownerChangeBlock(act.status));
 }

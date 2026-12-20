@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { acts } from '#lib/server/db/schema.ts';
 import {
 	editAct,
-	getMyAct,
 	getMyActView,
 	moveAct,
 	registerAct,
@@ -53,7 +52,7 @@ describe('a Lead Performer editing their Act', () => {
 			})
 		);
 
-		expect(await getMyAct(owner, db)).toMatchObject({
+		expect(await getMyActView(owner, db)).toMatchObject({
 			stageNumber: act.stageNumber,
 			firstName: 'Jamie',
 			council: 'Other Council',
@@ -126,7 +125,7 @@ describe('a Lead Performer withdrawing their Act', () => {
 		const stored = await storedAct(act.id);
 		expect(stored.status).toBe('withdrawn');
 		expect(stored.withdrawnAt).toBeInstanceOf(Date);
-		expect(await getMyAct(owner, db)).toBeNull();
+		expect(await getMyActView(owner, db)).toBeNull();
 	});
 
 	it("can't withdraw another user's Act", async () => {
