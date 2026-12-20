@@ -4,11 +4,11 @@
 
 **Blocked by:** 04 (Act views)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The Results view includes Contact Details for every non-Withdrawn Act. The top-5 restriction is gone.
-- [ ] The Results page shows email and formatted phone on every row. Its search still matches them.
-- [ ] The Results test "carries contact details only for the top 5" is rewritten to assert Contact Details on every row. The Contact Details table test is updated to match.
-- [ ] Results stays Admin-only (the permissions test is unchanged).
-- [ ] Every Svelte change passes `svelte-autofixer`.
-- [ ] `npm run verify` passes
+- [x] The Results view includes Contact Details for every non-Withdrawn Act. The top-5 restriction is gone.
+- [x] The Results page shows email and formatted phone on every row. Its search still matches them.
+- [x] The Results test "carries contact details only for the top 5" is rewritten to assert Contact Details on every row. The Contact Details table test is updated to match.
+- [x] Results stays Admin-only (the permissions test is unchanged).
+- [x] Every Svelte change passes `svelte-autofixer`.
+- [x] `npm run verify` passes
