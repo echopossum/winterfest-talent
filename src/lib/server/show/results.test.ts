@@ -154,40 +154,17 @@ describe('the Results', () => {
 		]);
 	});
 
-	it('carries contact details only for the top 5', async () => {
+	it('carries contact details on every row, not only the top 5', async () => {
 		const judge = await aJudge();
 		const category = await aCategory();
-		for (const total of [70, 60, 50, 40, 30, 20]) await aScoredAct([judge], category, [total]);
+		for (const total of [70, 60, 50, 40, 30, 20, 10]) await aScoredAct([judge], category, [total]);
 
 		const { rows } = await getResults(await anAdmin(), db);
 
-		expect(rows.map((r) => r.contact)).toEqual([
-			...Array(5).fill({ email: 'sam@example.test', phone: '5551234567' }),
-			null
-		]);
-		expect(rows[5]).not.toHaveProperty('email');
-		expect(rows[5]).not.toHaveProperty('phone');
-	});
-
-	it('extends contact details to every Act tied at the cut-off', async () => {
-		const judge = await aJudge();
-		const category = await aCategory();
-		for (const total of [90, 80, 70, 60]) await aScoredAct([judge], category, [total]);
-		for (let i = 0; i < 3; i++) await aScoredAct([judge], category, [50]);
-		await aScoredAct([judge], category, [10]);
-
-		const { rows } = await getResults(await anAdmin(), db);
-
-		expect(rows.map((r) => r.contact !== null)).toEqual([
-			true,
-			true,
-			true,
-			true,
-			true,
-			true,
-			true,
-			false
-		]);
+		expect(rows).toHaveLength(7);
+		expect(rows.map((r) => r.contact)).toEqual(
+			Array(7).fill({ email: 'sam@example.test', phone: '5551234567' })
+		);
 	});
 
 	it('rejects everyone who is not an Admin', async () => {

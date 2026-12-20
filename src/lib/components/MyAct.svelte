@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { statusLabels, unitOrOther } from '#lib/act-display.ts';
+	import { formatPhone, statusLabels, unitOrOther } from '#lib/act-display.ts';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import FormIssues from '#lib/components/FormIssues.svelte';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
@@ -48,7 +48,7 @@
 		<dd class="m-0 break-all">{act.email}</dd>
 
 		<dt class="font-bold">Phone</dt>
-		<dd class="m-0">{act.phone}</dd>
+		<dd class="m-0">{formatPhone(act.phone)}</dd>
 
 		{#if act.description}
 			<dt class="font-bold">Description</dt>

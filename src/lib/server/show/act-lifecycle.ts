@@ -2,15 +2,16 @@ import { and, eq, notExists, notInArray, sql } from 'drizzle-orm';
 import type { Db, Tx } from '../db/client.ts';
 import { acts, scorecards } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
-import { onStageActId, runningOrder, withPerformers, type Act } from './act-queries.ts';
+import { readStage } from './stage.ts';
 import { loadChangeableAct, isSecondActiveAct } from './acts.ts';
 import {
+	neededScorecardFact,
 	planMove,
-	scorecardRefusal,
 	transitions,
 	type ActMove,
 	type ScorecardFacts
 } from './act-transitions.ts';
+import type { ActStatus } from './act-transitions.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
 
@@ -30,7 +31,7 @@ export async function lockActLifecycle(tx: Tx): Promise<void> {
 
 /**
  * Moves an Act by a named move, if the actor may make it and the Act is in the right state, and
- * returns the Act with its Performers. `options.now` replaces the clock for every timestamp the
+ * returns nothing: the caller reads the Act back through the view its audience may see. `options.now` replaces the clock for every timestamp the
  * move sets; it is for tests and is never exposed to callers outside the server.
  */
 export async function moveAct(
@@ -39,32 +40,27 @@ export async function moveAct(
 	actId: string,
 	move: ActMove,
 	{ now = new Date() }: { now?: Date } = {}
-): Promise<Act> {
+): Promise<void> {
 	const { actor: allowed, message } = transitions[move];
 	if (allowed !== 'owner-or-admin') assertCanEnter(actor, allowed);
 
 	try {
-		return await db.transaction(async (tx) => {
+		await db.transaction(async (tx) => {
 			await lockActLifecycle(tx);
 
 			const act =
 				allowed === 'owner-or-admin'
 					? await loadChangeableAct(actor, tx, actId)
 					: (await tx.select().from(acts).where(eq(acts.id, actId)))[0];
-			const change = act && planMove(move, act.status, now, act.performedAt);
-			if (!act || !change) throw new DomainError('invalid_act_state', message);
+			if (!act) throw new DomainError('invalid_act_state', message);
 
-			const refusal = scorecardRefusal(
-				move,
-				act.status,
-				await loadScorecardFacts(tx, move, act.id)
-			);
-			if (refusal) throw new DomainError('invalid_act_state', refusal);
+			const plan = planMove(move, act, now, await loadScorecardFact(tx, move, act));
+			if ('refusal' in plan) throw new DomainError('invalid_act_state', plan.refusal);
+			const { change } = plan;
 
-			if (Object.keys(change).length === 0) return (await withPerformers(tx, [act]))[0];
+			if (Object.keys(change).length === 0) return;
 
-			const [moved] = await tx.update(acts).set(change).where(eq(acts.id, actId)).returning();
-			return (await withPerformers(tx, [moved]))[0];
+			await tx.update(acts).set(change).where(eq(acts.id, actId));
 		});
 	} catch (e) {
 		if (move === 'restore' && isSecondActiveAct(e)) {
@@ -86,15 +82,26 @@ const hasScorecard = async (tx: Tx, actId: string) =>
 			.limit(1)
 	).length > 0;
 
-/** The Scorecard facts the guards for `move` need, read under the lifecycle lock. */
-async function loadScorecardFacts(tx: Tx, move: ActMove, actId: string): Promise<ScorecardFacts> {
-	const guarded = ['undoCheckIn', 'sendToBack', 'withdraw'].includes(move);
-	let onStageActScored = false;
-	if (move === 'undoPerformed') {
-		const onStageId = await onStageActId(tx);
-		onStageActScored = !!onStageId && onStageId !== actId && (await hasScorecard(tx, onStageId));
+/** How to load each Scorecard fact a guard can declare, under the lifecycle lock. */
+const scorecardFacts: Record<
+	NonNullable<ReturnType<typeof neededScorecardFact>>,
+	(tx: Tx, act: { id: string }) => Promise<boolean>
+> = {
+	thisAct: (tx, act) => hasScorecard(tx, act.id),
+	onStageAct: async (tx) => {
+		const onStageId = (await readStage(tx)).onStage?.id;
+		return !!onStageId && (await hasScorecard(tx, onStageId));
 	}
-	return { hasScorecards: guarded && (await hasScorecard(tx, actId)), onStageActScored };
+};
+
+/** Loads only the Scorecard fact the move's guard declares. */
+async function loadScorecardFact(
+	tx: Tx,
+	move: ActMove,
+	act: { id: string; status: ActStatus }
+): Promise<ScorecardFacts> {
+	const checks = neededScorecardFact(move, act.status);
+	return checks ? { [checks]: await scorecardFacts[checks](tx, act) } : {};
 }
 
 /**

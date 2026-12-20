@@ -1,49 +1,10 @@
 import { asc, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { acts, performers } from '../db/schema.ts';
+import type { Act } from './act-views.ts';
 
 /** The one definition of "not Withdrawn", for every query that needs it. */
 export const notWithdrawn = ne(acts.status, 'withdrawn');
-
-export type Act = typeof acts.$inferSelect & {
-	performers: { firstName: string; lastName: string }[];
-};
-
-/**
- * An Act as Staff and Judges see it: only the fields their pages show. Contact Details, the owning
- * account and the Media Link are Admin-only, so they are left out by default.
- */
-export type ShowDayActView = Pick<
-	Act,
-	| 'id'
-	| 'stageNumber'
-	| 'status'
-	| 'firstName'
-	| 'lastName'
-	| 'unitType'
-	| 'unitNumber'
-	| 'council'
-	| 'description'
-	| 'performers'
-	| 'checkedInAt'
->;
-
-/** Keeps only the allowlisted fields of an Act, so a column added later stays private. */
-export function toShowDayActView(act: Act): ShowDayActView {
-	return {
-		id: act.id,
-		stageNumber: act.stageNumber,
-		status: act.status,
-		firstName: act.firstName,
-		lastName: act.lastName,
-		unitType: act.unitType,
-		unitNumber: act.unitNumber,
-		council: act.council,
-		description: act.description,
-		performers: act.performers,
-		checkedInAt: act.checkedInAt
-	};
-}
 
 /** Attaches each Act's Performers, in the order they were entered. */
 export async function withPerformers(
@@ -74,26 +35,6 @@ export async function withPerformers(
 export async function findAct(db: Db, actId: string): Promise<Act | null> {
 	const rows = await db.select().from(acts).where(eq(acts.id, actId));
 	return (await withPerformers(db, rows))[0] ?? null;
-}
-
-/**
- * The Running Order: Checked In Acts by when they joined the queue, then Stage Number. Its head is
- * the On Stage Act. Use as `.where(runningOrder.where).orderBy(...runningOrder.orderBy)`.
- */
-export const runningOrder = {
-	where: eq(acts.status, 'checked_in'),
-	orderBy: [asc(acts.queuedAt), asc(acts.stageNumber)]
-};
-
-/** The head of the Running Order, or null when nothing is waiting to perform. */
-export async function onStageActId(db: Pick<Db, 'select'>): Promise<string | null> {
-	const [onStage] = await db
-		.select({ id: acts.id })
-		.from(acts)
-		.where(runningOrder.where)
-		.orderBy(...runningOrder.orderBy)
-		.limit(1);
-	return onStage?.id ?? null;
 }
 
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);

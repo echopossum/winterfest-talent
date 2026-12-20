@@ -2,14 +2,10 @@ import { and, asc, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { acts } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
-import {
-	actSearchMatches,
-	runningOrder,
-	withPerformers,
-	toShowDayActView,
-	type ShowDayActView
-} from './act-queries.ts';
+import { actSearchMatches, withPerformers } from './act-queries.ts';
+import { toShowDayActView, type ShowDayActView } from './act-views.ts';
 import { assertCanEnter } from './areas.ts';
+import { readStage } from './stage.ts';
 
 export type RunningOrderEntry = ShowDayActView & { position: number };
 
@@ -36,13 +32,9 @@ export async function searchCheckIn(
 export async function listRunningOrder(actor: Actor, db: Db): Promise<RunningOrderEntry[]> {
 	assertCanEnter(actor, 'staff');
 
-	const rows = await db
-		.select()
-		.from(acts)
-		.where(runningOrder.where)
-		.orderBy(...runningOrder.orderBy);
+	const { runningOrder } = await readStage(db);
 
-	return (await withPerformers(db, rows)).map((act, index) => ({
+	return (await withPerformers(db, runningOrder)).map((act, index) => ({
 		...toShowDayActView(act),
 		position: index + 1
 	}));

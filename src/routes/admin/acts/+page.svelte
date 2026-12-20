@@ -1,5 +1,6 @@
 <script lang="ts">
 	import {
+		formatPhone,
 		formatTimestamp,
 		leadName,
 		statusHistory,
@@ -71,7 +72,8 @@
 
 			<dt class="font-bold">Contact</dt>
 			<dd>
-				<a href="mailto:{act.email}">{act.email}</a> · <a href="tel:{act.phone}">{act.phone}</a>
+				<a href="mailto:{act.email}">{act.email}</a> ·
+				<a href="tel:{act.phone}">{formatPhone(act.phone)}</a>
 			</dd>
 
 			<dt class="font-bold">Media Link</dt>

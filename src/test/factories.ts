@@ -8,6 +8,7 @@ import {
 	type ActDetailsInput,
 	type Role
 } from '#lib/server/show/index.ts';
+import { findAct } from '#lib/server/show/act-queries.ts';
 import { db } from './db.ts';
 
 export type UserActor = Extract<Actor, { kind: 'user' }>;
@@ -88,11 +89,16 @@ export async function anActInState(
 		],
 		withdrawn: [[anAdmin, 'withdraw']]
 	};
-	let act = registered;
+	const act = registered;
 	for (const [anActor, move] of moves[status])
-		act = await moveAct(await anActor(), db, act.id, move, { now: options.at });
+		await moveAct(await anActor(), db, act.id, move, { now: options.at });
 
-	return { act, owner };
+	return { act: await actNow(act.id), owner };
+}
+
+/** An Act as it is stored now, with its Performers: for asserting what a move or edit did. */
+export async function actNow(actId: string) {
+	return (await findAct(db, actId))!;
 }
 
 /** A valid email address exactly 254 characters long. */

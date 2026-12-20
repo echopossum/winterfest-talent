@@ -3,14 +3,11 @@ import type { Db } from '../db/client.ts';
 import { acts, user } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
 import { notWithdrawn } from './act-queries.ts';
+import { toResultActView, type ResultActView } from './act-views.ts';
 import { assertCanEnter } from './areas.ts';
 import { actScores, listJudgingPanel, listScorecardsForAct, type ActScore } from './scorecards.ts';
 
-export type ResultRow = {
-	id: string;
-	stageNumber: number;
-	firstName: string;
-	lastName: string;
+export type ResultRow = ResultActView & {
 	actScore: number;
 	scorecardCount: number;
 	/** Fewer Scorecards than the Judging Panel has Judges. */
@@ -18,11 +15,8 @@ export type ResultRow = {
 	/** Competition ranking: tied Acts share a rank and the ranks they cover are skipped. */
 	rank: number;
 	tied: boolean;
-	/** Only for Acts ranked within the top 5 (every Act tied at the cut-off included). */
-	contact: { email: string; phone: string } | null;
 };
 
-const finalistCount = 5;
 const noScorecards: ActScore = { actScore: 0, scorecardCount: 0 };
 
 export type Results = {
@@ -38,22 +32,12 @@ export async function getResults(actor: Actor, db: Db): Promise<Results> {
 	assertCanEnter(actor, 'admin');
 
 	const [actRows, scores] = await Promise.all([
-		db
-			.select({
-				id: acts.id,
-				stageNumber: acts.stageNumber,
-				firstName: acts.firstName,
-				lastName: acts.lastName,
-				email: acts.email,
-				phone: acts.phone
-			})
-			.from(acts)
-			.where(notWithdrawn),
+		db.select().from(acts).where(notWithdrawn),
 		actScores(db)
 	]);
 	const rows = actRows
-		.map((a) => ({ ...a, ...(scores.get(a.id) ?? noScorecards) }))
-		.sort((x, y) => y.actScore - x.actScore || x.stageNumber - y.stageNumber);
+		.map((act) => ({ act, ...(scores.get(act.id) ?? noScorecards) }))
+		.sort((x, y) => y.actScore - x.actScore || x.act.stageNumber - y.act.stageNumber);
 
 	const [{ panelSize }] = await db
 		.select({ panelSize: count() })
@@ -61,12 +45,12 @@ export async function getResults(actor: Actor, db: Db): Promise<Results> {
 		.where(eq(user.role, 'judge'));
 	const withFlags: ResultRow[] = rows.map((r) => {
 		const sameScore = (o: { actScore: number }) => o.actScore === r.actScore;
-		const { email, phone, ...visible } = r;
 		const rank = rows.findIndex(sameScore) + 1;
 		return {
-			...visible,
+			...toResultActView(r.act),
+			actScore: r.actScore,
+			scorecardCount: r.scorecardCount,
 			rank,
-			contact: rank <= finalistCount ? { email, phone } : null,
 			short: r.scorecardCount < panelSize,
 			tied: rows.filter(sameScore).length > 1
 		};

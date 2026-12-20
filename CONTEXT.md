@@ -23,7 +23,7 @@ Anyone else on stage as part of an Act besides the Lead Performer, recorded by n
 _Avoid_: Additional member, participant
 
 **Media Link**:
-An optional web address an Act supplies, pointing to the media to play during its performance (typically a YouTube video or a Google Drive file); at most one per Act. The show's audio person fetches the media from each Media Link onto a laptop before the show and plays it from there. The show never holds the media itself.
+An optional web address an Act supplies, pointing to the media to play during its performance (typically a YouTube video or a Google Drive file); at most one per Act. The show's audio person fetches the media from each Media Link onto a laptop before the show and plays it from there. The show never holds the media itself. Staff and Admins can see Media Links, on the Media Links list only; Judges never do.
 _Avoid_: Audio Track, MP3, music, backing track, file, upload
 
 **Unit**:
@@ -94,7 +94,7 @@ _Avoid_: Final score, average
 While any Scorecard exists, Categories can no longer be added, removed, or changed, so every Scorecard is measured against the same Categories. Deleting the last Scorecard unlocks them.
 
 **Results**:
-The ranking of Acts by Act Score, visible only to Admins, used by the show's team to pick Finalists and contact them. Shows, per Act, how many Scorecards it has against the size of the Judging Panel, so missing Scorecards are caught before Finalists are chosen. Never shown publicly.
+The ranking of Acts by Act Score, visible only to Admins, used by the show's team to pick Finalists and contact them. Shows every Act's Contact Details, not only the Finalists', so the next-best Act can be reached if a Finalist doesn't respond in time. Shows, per Act, how many Scorecards it has against the size of the Judging Panel, so missing Scorecards are caught before Finalists are chosen. Never shown publicly.
 _Avoid_: Leaderboard, standings, winners display
 
 **Finalist**:

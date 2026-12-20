@@ -4,7 +4,7 @@
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import { getResultsPage } from '#lib/remote/results.remote.ts';
-	import { leadName } from '#lib/act-display.ts';
+	import { contactSearchText, formatPhone, leadName } from '#lib/act-display.ts';
 	import type { ColumnDef } from '@tanstack/table-core';
 
 	await enterArea('admin');
@@ -22,7 +22,7 @@
 			id: 'contact',
 			header: 'Contact',
 			enableSorting: false,
-			accessorFn: (row) => (row.contact ? `${row.contact.email} ${row.contact.phone}` : '')
+			accessorFn: (row) => contactSearchText(row.contact)
 		}
 	];
 </script>
@@ -50,8 +50,8 @@
 
 <p>
 	The Judging Panel has {panelSize}
-	{panelSize === 1 ? 'Judge' : 'Judges'}. The top 5 Acts are the Finalists; Acts tied at the cut-off
-	are all shown with contact details, and the team settles the tie.
+	{panelSize === 1 ? 'Judge' : 'Judges'}. The top 5 Acts are the Finalists; every Act's contact
+	details are shown, so the next-best Act can be reached if a Finalist doesn't respond in time.
 </p>
 
 {#if rows.length === 0}
@@ -62,7 +62,7 @@
 		{columns}
 		getRowId={(row) => row.id}
 		filterLabel="Filter"
-		filterPlaceholder="Stage Number or performer name"
+		filterPlaceholder="Stage Number, performer name, or contact details"
 		emptyMessage="No Acts match."
 	>
 		{#snippet cell(row, columnId)}
@@ -78,8 +78,10 @@
 			{:else if columnId === 'scorecards'}
 				{row.scorecardCount} of {panelSize}
 				{#if row.short}<Badge variant="destructive">Short</Badge>{/if}
-			{:else if columnId === 'contact' && row.contact}
-				<a href="mailto:{row.contact.email}">{row.contact.email}</a>, {row.contact.phone}
+			{:else if columnId === 'contact'}
+				<a href="mailto:{row.contact.email}">{row.contact.email}</a>, {formatPhone(
+					row.contact.phone
+				)}
 			{/if}
 		{/snippet}
 

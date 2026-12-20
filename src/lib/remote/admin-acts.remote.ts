@@ -16,7 +16,7 @@ export const getAllActs = query(v.string(), (text) =>
 	runAsActor((actor, db) => listAllActs(actor, db, { query: text }))
 );
 
-/** One Act in any state with its phone formatted for display; null when there is no such Act. */
+/** One Act in any state; null when there is no such Act. */
 export const getAdminAct = query(uuid, (id) =>
 	runAsActor((actor, db) => getAdminActView(actor, db, id))
 );

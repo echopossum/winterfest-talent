@@ -4,20 +4,13 @@ import { isUniqueViolation, type Db, type Tx } from '../db/client.ts';
 import { acts, category, scorecards, scorecardScores, user } from '../db/schema.ts';
 import type { ScorableStatus } from '../../act-display.ts';
 import { requireUser, type Actor } from './actor.ts';
-import {
-	onStageActId,
-	withPerformers,
-	toShowDayActView,
-	type Act,
-	type ShowDayActView
-} from './act-queries.ts';
+import { withPerformers } from './act-queries.ts';
+import { toShowDayActView, type ShowDayActView } from './act-views.ts';
+import { readStage } from './stage.ts';
 import { lockActLifecycle } from './act-lifecycle.ts';
 import { assertCanEnter, assertIsJudge, canEnter } from './areas.ts';
 import { lockCategories, type Category } from './categories.ts';
 import { DomainError } from './errors.ts';
-
-/** Most recent performance first, ties broken by the higher Stage Number. */
-const mostRecentPerformance = [desc(acts.performedAt), desc(acts.stageNumber)];
 
 /** An Act a Judge can score, with where it stands in the show. */
 export type ScorableAct = Omit<ShowDayActView, 'status'> & {
@@ -38,35 +31,23 @@ export async function listScorableActs(
 	assertCanEnter(actor, 'judging');
 	const judgeId = await scoringJudgeId(actor, db, chosenJudgeId);
 
-	const notScoredByJudge = notExists(
-		db
-			.select({ one: scorecards.id })
-			.from(scorecards)
-			.where(and(eq(scorecards.actId, acts.id), eq(scorecards.judgeId, judgeId)))
-	);
-
 	// The On Stage Act is the head of the Running Order whether or not this Judge has scored it.
-	const onStageId = await onStageActId(db);
-	const unscoredOnStage = onStageId
-		? await db
-				.select()
-				.from(acts)
-				.where(and(eq(acts.id, onStageId), notScoredByJudge))
-		: [];
-	const performed = await db
-		.select()
-		.from(acts)
-		.where(and(eq(acts.status, 'performed'), notScoredByJudge))
-		.orderBy(...mostRecentPerformance);
+	const stage = await readStage(db);
+	const onStageId = stage.onStage?.id ?? null;
+	const scoredByJudge = new Set(
+		(
+			await db
+				.select({ actId: scorecards.actId })
+				.from(scorecards)
+				.where(eq(scorecards.judgeId, judgeId))
+		).map((s) => s.actId)
+	);
+	const unscored = (a: { id: string }) => !scoredByJudge.has(a.id);
+	const unscoredOnStage = stage.onStage && unscored(stage.onStage) ? [stage.onStage] : [];
+	const performed = stage.performed.filter(unscored);
 
 	// Just Performed is the same for every Judge, so it is found among all Performed Acts.
-	const [latest] = await db
-		.select({ id: acts.id })
-		.from(acts)
-		.where(eq(acts.status, 'performed'))
-		.orderBy(...mostRecentPerformance)
-		.limit(1);
-	const justPerformedId = latest?.id ?? null;
+	const justPerformedId = stage.justPerformed?.id ?? null;
 
 	// The newest Performed Act leads when it is Just Performed, so the order is stable.
 	const justPerformed = performed.filter((a) => a.id === justPerformedId);
@@ -170,7 +151,8 @@ export async function submitScorecard(
 		let rows: { categoryId: number; score: number }[] = [];
 		const id = await scorecardWrite(db, { lifecycleLock: true }, async (tx) => {
 			const [target] = await tx.select().from(acts).where(eq(acts.id, actId));
-			const onStage = target?.status === 'checked_in' && (await onStageActId(tx)) === target.id;
+			const onStage =
+				target?.status === 'checked_in' && (await readStage(tx)).onStage?.id === target.id;
 			if (!target || !(onStage || target.status === 'performed')) {
 				throw new DomainError(
 					'invalid_act_state',

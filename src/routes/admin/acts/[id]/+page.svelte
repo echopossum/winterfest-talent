@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { statusLabels, unitOrOther } from '#lib/act-display.ts';
+	import { formatPhone, statusLabels, unitOrOther } from '#lib/act-display.ts';
 	import ActScorecards from '#lib/components/ActScorecards.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import FormIssues from '#lib/components/FormIssues.svelte';
@@ -56,7 +56,7 @@
 			<dd class="m-0 break-all">{act.email}</dd>
 
 			<dt class="font-bold">Phone</dt>
-			<dd class="m-0">{act.phone}</dd>
+			<dd class="m-0">{formatPhone(act.phone)}</dd>
 
 			{#if act.description}
 				<dt class="font-bold">Description</dt>
@@ -85,7 +85,7 @@
 				<input {...adminRestore.fields.actId.as('hidden', act.id)} />
 				<ConfirmDialog
 					title="Restore this Act?"
-					description={act.performedAt
+					description={act.restoreOutcome === 'performed'
 						? `This Act had Performed. Restoring returns it to Performed with its Scorecards and Stage Number #${act.stageNumber}.`
 						: `Restoring returns this Act to Registered with Stage Number #${act.stageNumber}. It will need to check in again.`}
 					confirmLabel="Restore Act"

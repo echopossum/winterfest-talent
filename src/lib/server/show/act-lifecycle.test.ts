@@ -18,7 +18,8 @@ import {
 	aUserWithNoRole,
 	anActInState,
 	anAdmin,
-	anAnonymousVisitor
+	anAnonymousVisitor,
+	actNow
 } from '../../../test/factories.ts';
 
 type Status = 'registered' | 'checked_in' | 'performed' | 'withdrawn';
@@ -53,7 +54,8 @@ describe('moveAct', () => {
 			it(`lets ${kind} ${move} an Act that is ${from}`, async () => {
 				const { act } = await anActInState(from);
 
-				const moved = await moveAct(await makeActor(kind), db, act.id, move);
+				await moveAct(await makeActor(kind), db, act.id, move);
+				const moved = await actNow(act.id);
 
 				expect(moved.id).toBe(act.id);
 				expect(moved.status).toBe(to);
@@ -122,7 +124,8 @@ describe('moveAct', () => {
 	it('lets the owner withdraw a Registered Act only', async () => {
 		const owner = await aUserWithNoRole();
 		const { act } = await anActInState('registered', { owner });
-		expect((await moveAct(owner, db, act.id, 'withdraw')).status).toBe('withdrawn');
+		await moveAct(owner, db, act.id, 'withdraw');
+		expect((await actNow(act.id)).status).toBe('withdrawn');
 
 		const { act: checkedIn, owner: other } = await anActInState('checked_in');
 		await expect(moveAct(other, db, checkedIn.id, 'withdraw')).rejects.toMatchObject({
@@ -133,11 +136,13 @@ describe('moveAct', () => {
 	it('returns a Withdrawn Act unchanged when it is withdrawn again', async () => {
 		const admin = await anAdmin();
 		const { act } = await anActInState('registered');
-		const first = await moveAct(admin, db, act.id, 'withdraw', {
+		await moveAct(admin, db, act.id, 'withdraw', {
 			now: new Date('2026-11-01T10:00:00Z')
 		});
+		const first = await actNow(act.id);
 
-		const again = await moveAct(admin, db, act.id, 'withdraw');
+		await moveAct(admin, db, act.id, 'withdraw');
+		const again = await actNow(act.id);
 
 		expect(again.withdrawnAt).toEqual(first.withdrawnAt);
 	});
@@ -147,11 +152,13 @@ describe('moveAct', () => {
 		const { act } = await anActInState('registered');
 		const now = new Date('2026-11-01T10:00:00Z');
 
-		const checkedIn = await moveAct(staff, db, act.id, 'checkIn', { now });
+		await moveAct(staff, db, act.id, 'checkIn', { now });
+		const checkedIn = await actNow(act.id);
 		expect([checkedIn.checkedInAt, checkedIn.queuedAt]).toEqual([now, now]);
 
 		const later = new Date('2026-11-01T11:00:00Z');
-		const performed = await moveAct(staff, db, act.id, 'markPerformed', { now: later });
+		await moveAct(staff, db, act.id, 'markPerformed', { now: later });
+		const performed = await actNow(act.id);
 		expect(performed.performedAt).toEqual(later);
 		expect(performed.queuedAt).toEqual(now);
 	});
@@ -159,10 +166,12 @@ describe('moveAct', () => {
 	it('restores an Act to Registered, clearing its times and keeping its Stage Number', async () => {
 		const admin = await anAdmin();
 		const { act } = await anActInState('checked_in');
-		const withdrawn = await moveAct(admin, db, act.id, 'withdraw');
+		await moveAct(admin, db, act.id, 'withdraw');
+		const withdrawn = await actNow(act.id);
 		expect(withdrawn.checkedInAt).not.toBeNull();
 
-		const restored = await moveAct(admin, db, act.id, 'restore');
+		await moveAct(admin, db, act.id, 'restore');
+		const restored = await actNow(act.id);
 
 		expect(restored).toMatchObject({
 			status: 'registered',
@@ -177,9 +186,11 @@ describe('moveAct', () => {
 	it('restores a once-Performed Act to Performed, keeping its times', async () => {
 		const admin = await anAdmin();
 		const { act } = await anActInState('performed');
-		const withdrawn = await moveAct(admin, db, act.id, 'withdraw');
+		await moveAct(admin, db, act.id, 'withdraw');
+		const withdrawn = await actNow(act.id);
 
-		const restored = await moveAct(admin, db, act.id, 'restore');
+		await moveAct(admin, db, act.id, 'restore');
+		const restored = await actNow(act.id);
 
 		expect(restored).toMatchObject({
 			status: 'performed',
@@ -209,7 +220,8 @@ describe('moveAct', () => {
 		const { act } = await anActInState('checked_in');
 		await moveAct(admin, db, act.id, 'withdraw');
 
-		const restored = await moveAct(admin, db, act.id, 'restore');
+		await moveAct(admin, db, act.id, 'restore');
+		const restored = await actNow(act.id);
 
 		expect(restored.status).toBe('registered');
 		expect((await listRunningOrder(admin, db)).map((e) => e.id)).not.toContain(act.id);
@@ -266,9 +278,11 @@ describe('moveAct with Scorecards', () => {
 				code: 'invalid_act_state',
 				message: expect.stringMatching(/already been scored/)
 			});
-			expect(
-				(await moveAct(staff, db, (await anActInState('checked_in')).act.id, move)).id
-			).toBeTruthy();
+			const unscoredAct = (await anActInState('checked_in')).act;
+			await moveAct(staff, db, unscoredAct.id, move);
+			expect((await actNow(unscoredAct.id)).status).toBe(
+				move === 'undoCheckIn' ? 'registered' : 'checked_in'
+			);
 			expect(await scorecardCount(act.id)).toBe(1);
 		});
 	}
@@ -283,14 +297,16 @@ describe('moveAct with Scorecards', () => {
 		});
 
 		await moveAct(staff, db, onStage.id, 'markPerformed');
-		expect((await moveAct(staff, db, performed.id, 'undoPerformed')).status).toBe('checked_in');
+		await moveAct(staff, db, performed.id, 'undoPerformed');
+		expect((await actNow(performed.id)).status).toBe('checked_in');
 	});
 
 	it('allows undo Performed when the On Stage Act is not scored', async () => {
 		const staff = await aStaffMember();
 		const performed = (await anActInState('performed')).act;
 		await anActInState('checked_in');
-		expect((await moveAct(staff, db, performed.id, 'undoPerformed')).status).toBe('checked_in');
+		await moveAct(staff, db, performed.id, 'undoPerformed');
+		expect((await actNow(performed.id)).status).toBe('checked_in');
 	});
 
 	it('refuses withdrawing a scored Act that has not Performed', async () => {
@@ -300,9 +316,9 @@ describe('moveAct with Scorecards', () => {
 			code: 'invalid_act_state',
 			message: expect.stringMatching(/Performed first/)
 		});
-		expect(
-			(await moveAct(admin, db, (await anActInState('checked_in')).act.id, 'withdraw')).status
-		).toBe('withdrawn');
+		const unscoredAct = (await anActInState('checked_in')).act;
+		await moveAct(admin, db, unscoredAct.id, 'withdraw');
+		expect((await actNow(unscoredAct.id)).status).toBe('withdrawn');
 	});
 
 	it('withdraws a scored Performed Act out of Results, keeping its Scorecards', async () => {

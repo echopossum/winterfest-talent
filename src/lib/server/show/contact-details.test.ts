@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
+	getAdminActView,
 	getBackstage,
+	getMyActView,
+	getResults,
+	listAllActs,
+	listMediaLinks,
 	listRunningOrder,
 	listScorableActs,
 	moveAct,
+	projectorView,
 	registerAct,
 	searchCheckIn,
-	setRegistrationOpen
+	setRegistrationOpen,
+	type Actor
 } from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
 import {
@@ -14,10 +21,11 @@ import {
 	aStaffMember,
 	aUserWithNoRole,
 	actDetails,
-	anAdmin
+	anAdmin,
+	anAnonymousVisitor
 } from '../../../test/factories.ts';
 
-const staffActFields = [
+const showDayFields = [
 	'checkedInAt',
 	'council',
 	'description',
@@ -31,85 +39,177 @@ const staffActFields = [
 	'unitType'
 ];
 
-/** Fields an Act view may carry beyond the allowlist because the page needs them. */
-function expectStaffJudgeView(act: object, extra: string[] = []) {
-	expect(Object.keys(act).sort()).toEqual([...staffActFields, ...extra].sort());
-}
+const ownerFields = [
+	'council',
+	'description',
+	'email',
+	'firstName',
+	'id',
+	'lastName',
+	'lock',
+	'mediaLink',
+	'mediaLinkChangedAt',
+	'performers',
+	'phone',
+	'stageNumber',
+	'status',
+	'unitNumber',
+	'unitType'
+];
 
-async function aPerformedAndCheckedInAct() {
+// Every Act field except the owning account's id (`ownerId`), plus Performers and the Restore outcome.
+const adminFields = [
+	'checkedInAt',
+	'council',
+	'createdAt',
+	'description',
+	'email',
+	'firstName',
+	'id',
+	'lastName',
+	'mediaLink',
+	'mediaLinkChangedAt',
+	'performedAt',
+	'performers',
+	'phone',
+	'queuedAt',
+	'restoreOutcome',
+	'stageNumber',
+	'status',
+	'unitNumber',
+	'unitType',
+	'updatedAt',
+	'withdrawnAt'
+];
+
+const mediaLinkFields = [
+	'actId',
+	'changedAt',
+	'council',
+	'leadPerformer',
+	'mediaLink',
+	'stageNumber',
+	'unit'
+];
+
+const resultFields = [
+	'actScore',
+	'contact',
+	'firstName',
+	'id',
+	'lastName',
+	'rank',
+	'scorecardCount',
+	'short',
+	'stageNumber',
+	'tied'
+];
+
+/** An owner with a Registered Act, plus a Performed Act, an On Stage Act and a waiting Act, all with a Media Link. */
+async function aShow() {
 	await setRegistrationOpen(await anAdmin(), db, true);
 	const staff = await aStaffMember();
-	const register = async (firstName: string) =>
+	const owner = await aUserWithNoRole();
+	const register = async (who: Actor, firstName: string) =>
 		registerAct(
-			await aUserWithNoRole(),
+			who,
 			db,
 			actDetails({
 				firstName,
 				description: 'Juggling',
+				mediaLink: 'https://example.test/song',
 				performers: [{ firstName: 'Pat', lastName: 'Pal' }]
 			})
 		);
-	const performed = await register('Done');
-	const onStage = await register('Now');
-	const waiting = await register('Wait');
-	const registered = await register('Reg');
+	const registered = await register(owner, 'Reg');
+	const performed = await register(await aUserWithNoRole(), 'Done');
+	const onStage = await register(await aUserWithNoRole(), 'Now');
+	const waiting = await register(await aUserWithNoRole(), 'Wait');
 	await moveAct(staff, db, performed.id, 'checkIn');
 	await moveAct(staff, db, performed.id, 'markPerformed');
 	await moveAct(staff, db, onStage.id, 'checkIn');
 	await moveAct(staff, db, waiting.id, 'checkIn');
-	return { staff, performed, onStage, waiting, registered };
+	return { staff, owner, registered };
 }
 
-describe('Contact Details stay Admin-only', () => {
-	it('Check-In search returns only the Staff/Judge Act fields', async () => {
-		const { staff, registered } = await aPerformedAndCheckedInAct();
+const single = <T extends object>(x: T | null) => [x!];
 
-		const results = await searchCheckIn(staff, db, { query: 'Reg' });
+describe('what each audience sees of an Act', () => {
+	// One row per operation that returns an Act: the exact field set it returns per Act.
+	// Contact Details, the owning account and the Media Link appear only where allowed.
+	const table: {
+		operation: string;
+		fields: string[];
+		read: (show: Awaited<ReturnType<typeof aShow>>) => Promise<object[]>;
+	}[] = [
+		{
+			operation: "the Owner's Act (Contact Details and Media Link, no owning account)",
+			fields: ownerFields,
+			read: async ({ owner }) => single(await getMyActView(owner, db))
+		},
+		{
+			operation: 'the Admin Acts list (Contact Details and Media Link, no owning account)',
+			fields: adminFields,
+			read: async () => listAllActs(await anAdmin(), db, { query: '' })
+		},
+		{
+			operation: 'the Admin single-Act read (Contact Details and Media Link, no owning account)',
+			fields: adminFields,
+			read: async ({ registered }) =>
+				single(await getAdminActView(await anAdmin(), db, registered.id))
+		},
+		{
+			operation: 'Check-In search (no Contact Details, owning account or Media Link)',
+			fields: showDayFields,
+			read: async ({ staff }) => searchCheckIn(staff, db, { query: 'Reg' })
+		},
+		{
+			operation: 'the Running Order (no Contact Details, owning account or Media Link)',
+			fields: [...showDayFields, 'position'],
+			read: async ({ staff }) => listRunningOrder(staff, db)
+		},
+		{
+			operation: 'Backstage (no Contact Details, owning account or Media Link)',
+			fields: [...showDayFields, 'position'],
+			read: async ({ staff }) => {
+				const { onStage, next } = await getBackstage(staff, db);
+				return [onStage!, ...next];
+			}
+		},
+		{
+			operation: 'Backstage recently Performed (no Contact Details, owning account or Media Link)',
+			fields: showDayFields,
+			read: async ({ staff }) => (await getBackstage(staff, db)).recentlyPerformed
+		},
+		{
+			operation: "a Judge's scorable Acts (no Contact Details, owning account or Media Link)",
+			fields: showDayFields,
+			read: async () => (await listScorableActs(await aJudge(), db)).acts
+		},
+		{
+			operation: 'the Projector View (Stage Number, name and Unit only)',
+			fields: ['name', 'stageNumber', 'unit'],
+			read: async () => {
+				const view = await projectorView(anAnonymousVisitor(), db, 'https://talent.example.test');
+				return [view.onStage!, ...view.next];
+			}
+		},
+		{
+			operation: 'the Media Links list (Media Link, but no Contact Details or owning account)',
+			fields: mediaLinkFields,
+			read: async ({ staff }) => listMediaLinks(staff, db)
+		},
+		{
+			operation: 'Results (Contact Details for every Act, but no owning account or Media Link)',
+			fields: resultFields,
+			read: async () => (await getResults(await anAdmin(), db)).rows
+		}
+	];
 
-		expect(results).toHaveLength(1);
-		expectStaffJudgeView(results[0]);
-		expect(results[0]).toMatchObject({
-			id: registered.id,
-			stageNumber: registered.stageNumber,
-			status: 'registered',
-			firstName: 'Reg',
-			lastName: 'Scout',
-			unitType: 'Post',
-			unitNumber: '224',
-			council: 'Golden Empire',
-			description: 'Juggling',
-			performers: [{ firstName: 'Pat', lastName: 'Pal' }]
-		});
-	});
+	it.each(table)('$operation', async ({ read, fields }) => {
+		const rows = await read(await aShow());
 
-	it('the Running Order returns only the Staff/Judge Act fields and the position', async () => {
-		const { staff } = await aPerformedAndCheckedInAct();
-
-		const order = await listRunningOrder(staff, db);
-
-		expect(order.map((a) => a.position)).toEqual([1, 2]);
-		for (const act of order) expectStaffJudgeView(act, ['position']);
-		expect(order[0].checkedInAt).toBeInstanceOf(Date);
-	});
-
-	it('Backstage returns only the Staff/Judge Act fields for every Act it shows', async () => {
-		const { staff, onStage, performed } = await aPerformedAndCheckedInAct();
-
-		const backstage = await getBackstage(staff, db);
-
-		expect(backstage.onStage?.id).toBe(onStage.id);
-		expect(backstage.recentlyPerformed.map((a) => a.id)).toEqual([performed.id]);
-		expectStaffJudgeView(backstage.onStage!, ['position']);
-		for (const act of backstage.next) expectStaffJudgeView(act, ['position']);
-		for (const act of backstage.recentlyPerformed) expectStaffJudgeView(act);
-	});
-
-	it("a Judge's scorable Acts return only the Staff/Judge Act fields", async () => {
-		const { onStage } = await aPerformedAndCheckedInAct();
-
-		const { acts } = await listScorableActs(await aJudge(), db);
-
-		expect(acts.map((a) => a.id)).toContain(onStage.id);
-		for (const act of acts) expectStaffJudgeView(act);
+		expect(rows.length).toBeGreaterThan(0);
+		for (const row of rows) expect(Object.keys(row).sort()).toEqual([...fields].sort());
 	});
 });
