@@ -1,9 +1,9 @@
 import type { Handle } from '@sveltejs/kit/hooks';
-import { building } from '$app/env';
-import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { auth } from '#lib/server/auth.ts';
 
-const handleBetterAuth: Handle = async ({ event, resolve }) => {
+// Better Auth's HTTP routes (/api/auth/*) are deliberately not served: the app's own forms call
+// auth.api on the server, so the sign-in lock covers every path in. See ADR 0007.
+export const handle: Handle = async ({ event, resolve }) => {
 	const session = await auth.api.getSession({ headers: event.request.headers });
 
 	if (session) {
@@ -11,7 +11,8 @@ const handleBetterAuth: Handle = async ({ event, resolve }) => {
 		event.locals.user = session.user;
 	}
 
-	return svelteKitHandler({ event, resolve, auth, building });
+	const response = await resolve(event);
+	response.headers.set('X-Content-Type-Options', 'nosniff');
+	response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+	return response;
 };
-
-export const handle: Handle = handleBetterAuth;
