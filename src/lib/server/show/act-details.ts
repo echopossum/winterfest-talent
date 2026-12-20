@@ -1,7 +1,7 @@
 import * as v from 'valibot';
 import { unitTypes } from '../../act-display.ts';
 import { DomainError } from './errors.ts';
-import { limits, tooLong } from './limits.ts';
+import { limits, maxChars } from './limits.ts';
 
 export { unitTypes, type UnitType } from '../../act-display.ts';
 
@@ -26,7 +26,7 @@ export function formatPhone(digits: string): string {
 }
 
 const requiredText = (message: string, what: string, max: number) =>
-	v.pipe(v.string(), v.trim(), v.nonEmpty(message), v.maxLength(max, tooLong(what, max)));
+	v.pipe(v.string(), v.trim(), v.nonEmpty(message), maxChars(what, max));
 
 const mediaLinkMessage = 'Enter a full web address starting with https://';
 
@@ -47,7 +47,7 @@ const mediaLink = v.pipe(
 );
 
 const optionalText = (what: string, max: number) =>
-	v.pipe(v.optional(v.string(), ''), v.trim(), v.maxLength(max, tooLong(what, max)));
+	v.pipe(v.optional(v.string(), ''), v.trim(), maxChars(what, max));
 
 /**
  * The details a Lead Performer enters for their Act. A Standard Schema, so the registration form
@@ -67,7 +67,7 @@ export const actDetailsSchema = v.pipe(
 			v.string(),
 			v.trim(),
 			v.email('Enter a valid email address.'),
-			v.maxLength(limits.email, tooLong('The email', limits.email))
+			maxChars('The email', limits.email)
 		),
 		phone: v.pipe(
 			v.string(),

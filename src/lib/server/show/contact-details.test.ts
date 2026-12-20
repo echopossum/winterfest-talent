@@ -24,9 +24,7 @@ const staffActFields = [
 	'firstName',
 	'id',
 	'lastName',
-	'performedAt',
 	'performers',
-	'queuedAt',
 	'stageNumber',
 	'status',
 	'unitNumber',
@@ -92,7 +90,6 @@ describe('Contact Details stay Admin-only', () => {
 		expect(order.map((a) => a.position)).toEqual([1, 2]);
 		for (const act of order) expectStaffJudgeView(act, ['position']);
 		expect(order[0].checkedInAt).toBeInstanceOf(Date);
-		expect(order[0].queuedAt).toBeInstanceOf(Date);
 	});
 
 	it('Backstage returns only the Staff/Judge Act fields for every Act it shows', async () => {
@@ -105,7 +102,6 @@ describe('Contact Details stay Admin-only', () => {
 		expectStaffJudgeView(backstage.onStage!, ['position']);
 		for (const act of backstage.next) expectStaffJudgeView(act, ['position']);
 		for (const act of backstage.recentlyPerformed) expectStaffJudgeView(act);
-		expect(backstage.recentlyPerformed[0].performedAt).toBeInstanceOf(Date);
 	});
 
 	it("a Judge's scorable Acts return only the Staff/Judge Act fields", async () => {

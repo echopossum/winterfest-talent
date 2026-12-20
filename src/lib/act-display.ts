@@ -1,6 +1,9 @@
 // How an Act reads on screen, the same on every page. Pure and browser-safe: the database schema
 // builds its enums from these lists, so the form and the server can't drift apart.
 
+/** The most Performers (besides the Lead) an Act can list. */
+export const maxPerformers = 30;
+
 export const unitTypes = ['Post', 'Crew', 'Ship', 'Troop', 'Other'] as const;
 export type UnitType = (typeof unitTypes)[number];
 

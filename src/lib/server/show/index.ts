@@ -4,11 +4,12 @@
 export { anonymous, resolveActor, type Actor, type Role, type UserActor } from './actor.ts';
 export { areas, areasFor, assertCanEnter, type Area } from './areas.ts';
 export { DomainError, type DomainErrorCode } from './errors.ts';
-export { limits, minPasswordLength, tooLong } from './limits.ts';
+export { assertMaxChars, limits, maxChars, minPasswordLength, passwordSchema } from './limits.ts';
 export {
 	createAccount,
 	deleteAccount,
 	listUsers,
+	normalizeEmail,
 	resetPassword,
 	roleForNewAccount,
 	setUserRole,
