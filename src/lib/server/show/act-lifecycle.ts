@@ -2,7 +2,8 @@ import { and, eq, notExists, notInArray, sql } from 'drizzle-orm';
 import type { Db, Tx } from '../db/client.ts';
 import { acts, scorecards } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
-import { onStageActId, runningOrder, withPerformers, type Act } from './act-queries.ts';
+import { withPerformers, type Act } from './act-queries.ts';
+import { readStage } from './stage.ts';
 import { loadChangeableAct, isSecondActiveAct } from './acts.ts';
 import {
 	planMove,
@@ -91,7 +92,7 @@ async function loadScorecardFacts(tx: Tx, move: ActMove, actId: string): Promise
 	const guarded = ['undoCheckIn', 'sendToBack', 'withdraw'].includes(move);
 	let onStageActScored = false;
 	if (move === 'undoPerformed') {
-		const onStageId = await onStageActId(tx);
+		const onStageId = (await readStage(tx)).onStage?.id;
 		onStageActScored = !!onStageId && onStageId !== actId && (await hasScorecard(tx, onStageId));
 	}
 	return { hasScorecards: guarded && (await hasScorecard(tx, actId)), onStageActScored };

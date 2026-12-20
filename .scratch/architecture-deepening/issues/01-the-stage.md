@@ -4,23 +4,23 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The stage read owns all three ordering rules:
+- [x] The stage read owns all three ordering rules:
   - queue order: when the Act joined the queue, then Stage Number;
   - "most recent performance first": performed time descending, ties broken by the higher Stage Number;
   - Just Performed: the newest Performed Act, ignoring Withdrawn Acts.
-- [ ] The Running Order query fragment and the On Stage query are private to the stage module. No other module builds its own Running Order or performance-order query.
-- [ ] These all read the stage, each doing its own filtering and limits:
+- [x] The Running Order query fragment and the On Stage query are private to the stage module. No other module builds its own Running Order or performance-order query.
+- [x] These all read the stage, each doing its own filtering and limits:
   - Check-In's Running Order listing;
   - Backstage (On Stage, next Acts, recently Performed);
   - the Projector View;
   - Judging's scorable Acts;
   - the lifecycle's undo-Performed guard;
   - Scorecard submission's "On Stage or Performed" check.
-- [ ] Calls that run under the lifecycle lock read the stage inside the caller's transaction (ADR 0004).
-- [ ] Judging's Act list, status labels and default Act are unchanged. So are Backstage, Check-In and the Projector View output.
-- [ ] Existing tests pass unchanged (prior art: Backstage, Check-In, Projector View, Scorecards and lifecycle tests).
-- [ ] New test through the public operations: after a sequence of moves (mark Performed several times, undo Performed, withdraw the newest Performed Act), Backstage's most recently Performed Act and Judging's Just Performed agree.
-- [ ] No separate test file for the stage module. It is tested through the operations that use it.
-- [ ] `npm run verify` passes
+- [x] Calls that run under the lifecycle lock read the stage inside the caller's transaction (ADR 0004).
+- [x] Judging's Act list, status labels and default Act are unchanged. So are Backstage, Check-In and the Projector View output.
+- [x] Existing tests pass unchanged (prior art: Backstage, Check-In, Projector View, Scorecards and lifecycle tests).
+- [x] New test through the public operations: after a sequence of moves (mark Performed several times, undo Performed, withdraw the newest Performed Act), Backstage's most recently Performed Act and Judging's Just Performed agree.
+- [x] No separate test file for the stage module. It is tested through the operations that use it.
+- [x] `npm run verify` passes

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
 	getBackstage,
 	listRunningOrder,
+	listScorableActs,
 	moveAct,
 	registerAct,
 	setRegistrationOpen,
@@ -16,6 +17,7 @@ import {
 	aStaffMember,
 	aUserWithNoRole,
 	actDetails,
+	anActInState,
 	anAdmin,
 	anAnonymousVisitor
 } from '../../../test/factories.ts';
@@ -190,5 +192,37 @@ describe('who can use Backstage', () => {
 		await expect(moveAct(actor, db, a.id, 'markPerformed')).rejects.toEqual(notPermitted);
 		await expect(moveAct(actor, db, a.id, 'sendToBack')).rejects.toEqual(notPermitted);
 		await expect(moveAct(actor, db, a.id, 'undoPerformed')).rejects.toEqual(notPermitted);
+	});
+});
+
+describe('the stage as Backstage and Judging see it', () => {
+	it('agrees on the most recently Performed Act after Performed is marked, undone and withdrawn', async () => {
+		const staff = await aStaffMember();
+		const judge = await aJudge();
+		const admin = await anAdmin();
+		const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000);
+		const first = await anActInState('performed', { at: minutesAgo(30) });
+		const second = await anActInState('performed', { at: minutesAgo(20) });
+		const third = await anActInState('performed', { at: minutesAgo(10) });
+
+		const justPerformed = async () =>
+			(await listScorableActs(judge, db)).acts.find((a) => a.status === 'justPerformed')?.id;
+		const latestOnBackstage = async () => (await getBackstage(staff, db)).recentlyPerformed[0]?.id;
+
+		expect(await latestOnBackstage()).toBe(third.act.id);
+		expect(await justPerformed()).toBe(third.act.id);
+
+		await moveAct(staff, db, third.act.id, 'undoPerformed');
+		expect(await latestOnBackstage()).toBe(second.act.id);
+		expect(await justPerformed()).toBe(second.act.id);
+
+		await moveAct(staff, db, third.act.id, 'markPerformed');
+		await moveAct(admin, db, third.act.id, 'withdraw');
+		expect(await latestOnBackstage()).toBe(second.act.id);
+		expect(await justPerformed()).toBe(second.act.id);
+
+		await moveAct(admin, db, second.act.id, 'withdraw');
+		expect(await latestOnBackstage()).toBe(first.act.id);
+		expect(await justPerformed()).toBe(first.act.id);
 	});
 });
