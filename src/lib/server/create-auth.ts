@@ -5,7 +5,7 @@ import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { and, eq, gt, sql } from 'drizzle-orm';
 import type { Db } from './db/client.ts';
 import * as schema from './db/schema.ts';
-import { roleForNewAccount } from './show/index.ts';
+import { limits, minPasswordLength, roleForNewAccount } from './show/index.ts';
 
 type AuthConfig = {
 	db: Db;
@@ -107,7 +107,12 @@ export function createAuth({
 		baseURL,
 		secret,
 		database: drizzleAdapter(db, { provider: 'pg', schema }),
-		emailAndPassword: { enabled: true, requireEmailVerification: false },
+		emailAndPassword: {
+			enabled: true,
+			requireEmailVerification: false,
+			minPasswordLength,
+			maxPasswordLength: limits.password
+		},
 		user: {
 			additionalFields: {
 				role: { type: [...schema.roleEnum.enumValues], required: false, input: false }

@@ -8,6 +8,7 @@ import { notWithdrawn } from './act-queries.ts';
 import { bulkWithdrawForAccount } from './act-lifecycle.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
+import { limits, minPasswordLength, tooLong } from './limits.ts';
 
 /**
  * The role a brand-new account starts with: Admin for the configured initial admin email, but only
@@ -123,14 +124,15 @@ export async function setUserRole(
 	});
 }
 
-const minPasswordLength = 8;
-
 function assertValidPassword(password: string) {
 	if (password.length < minPasswordLength) {
 		throw new DomainError(
 			'validation_failure',
 			`A temporary password needs at least ${minPasswordLength} characters.`
 		);
+	}
+	if (password.length > limits.password) {
+		throw new DomainError('validation_failure', tooLong('The password', limits.password));
 	}
 }
 
@@ -155,6 +157,12 @@ export async function createAccount(
 	const name = input.name.trim();
 	const email = input.email.trim().toLowerCase();
 	if (!name) throw new DomainError('validation_failure', 'Enter a name.');
+	if (name.length > limits.name) {
+		throw new DomainError('validation_failure', tooLong('The name', limits.name));
+	}
+	if (email.length > limits.email) {
+		throw new DomainError('validation_failure', tooLong('The email', limits.email));
+	}
 	if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
 		throw new DomainError('validation_failure', 'Enter a valid email address.');
 	}

@@ -316,3 +316,21 @@ describe('Categories Locked is atomic with the first Scorecard', () => {
 		expect(await names(admin)).toEqual(['Skill']);
 	});
 });
+
+describe('Category name limit', () => {
+	it('accepts 100 characters and rejects 101, on create and update', async () => {
+		const admin = await anAdmin();
+		const { id } = await createCategory(admin, db, {
+			name: 'a'.repeat(100),
+			maximum: 10,
+			bonus: false
+		});
+		await expect(
+			createCategory(admin, db, { name: 'a'.repeat(101), maximum: 10, bonus: false })
+		).rejects.toMatchObject({ code: 'validation_failure' });
+		await expect(
+			updateCategory(admin, db, { id, name: 'b'.repeat(101), maximum: 10, bonus: false })
+		).rejects.toMatchObject({ code: 'validation_failure' });
+		await updateCategory(admin, db, { id, name: 'b'.repeat(100), maximum: 10, bonus: false });
+	});
+});

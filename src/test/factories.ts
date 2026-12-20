@@ -94,3 +94,6 @@ export async function anActInState(
 
 	return { act, owner };
 }
+
+/** A valid email address exactly 254 characters long. */
+export const longestEmail = `${'a'.repeat(64)}@${'b'.repeat(63)}.${'c'.repeat(63)}.${'d'.repeat(57)}.com`;
