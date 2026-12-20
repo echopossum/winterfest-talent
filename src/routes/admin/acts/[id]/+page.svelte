@@ -4,7 +4,6 @@
 	import ActScorecards from '#lib/components/ActScorecards.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import FormIssues from '#lib/components/FormIssues.svelte';
-	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.ts';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -84,6 +83,8 @@
 				<FormIssues issues={adminRestore.fields.issues()} />
 				<input {...adminRestore.fields.actId.as('hidden', act.id)} />
 				<ConfirmDialog
+					triggerLabel="Restore Act"
+					triggerSize="lg"
 					title="Restore this Act?"
 					description={act.restoreOutcome === 'performed'
 						? `This Act had Performed. Restoring returns it to Performed with its Scorecards and Stage Number #${act.stageNumber}.`
@@ -91,13 +92,7 @@
 					confirmLabel="Restore Act"
 					variant="default"
 					onconfirm={() => restoreForm?.requestSubmit()}
-				>
-					{#snippet trigger()}
-						<AlertDialog.Trigger class={buttonVariants({ size: 'lg' })}>
-							Restore Act
-						</AlertDialog.Trigger>
-					{/snippet}
-				</ConfirmDialog>
+				/>
 			</form>
 		{:else}
 			<form {...adminWithdraw} bind:this={withdrawForm}>

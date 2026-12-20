@@ -1,7 +1,6 @@
 <script lang="ts">
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.ts';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
-	import type { Snippet } from 'svelte';
 
 	// The one confirmation dialog. The confirm button is in the destructive color unless the action
 	// is not destructive (`variant="default"`).
@@ -12,10 +11,10 @@
 		confirmLabel = 'Confirm',
 		variant = 'destructive',
 		onconfirm,
-		open = $bindable(false),
-		trigger
+		triggerSize = 'default',
+		open = $bindable(false)
 	}: {
-		/** Label of the button that opens the dialog; ignored when `trigger` is given. */
+		/** Label of the button that opens the dialog. */
 		triggerLabel?: string;
 		title: string;
 		description: string;
@@ -23,16 +22,16 @@
 		/** `destructive` (the default) for withdraw, delete and revoke; `default` for the rest. */
 		variant?: 'default' | 'destructive';
 		onconfirm: () => void | Promise<void>;
+		/** Size of the trigger button; `lg` matches the page's other large buttons. */
+		triggerSize?: 'default' | 'lg';
 		open?: boolean;
-		trigger?: Snippet;
 	} = $props();
 </script>
 
 <AlertDialog.Root bind:open>
-	{#if trigger}
-		{@render trigger()}
-	{:else if triggerLabel}
-		<AlertDialog.Trigger class={buttonVariants({ variant })}>
+	{#if triggerLabel}
+		<!-- type="button": inside a <form> a button submits by default, skipping the confirmation. -->
+		<AlertDialog.Trigger type="button" class={buttonVariants({ variant, size: triggerSize })}>
 			{triggerLabel}
 		</AlertDialog.Trigger>
 	{/if}
