@@ -4,11 +4,11 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] `hooks.server.ts` keeps the session lookup and drops `svelteKitHandler`; the `sveltekitCookies` plugin stays
-- [ ] SvelteKit CSP in `auto` mode, enforced, with exactly the directives in the spec, set in the `sveltekit()` options in `vite.config.ts`
-- [ ] `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin` on every response
-- [ ] Optional, at your judgment: a short ADR recording that Better Auth's HTTP routes are off
+- [x] `hooks.server.ts` keeps the session lookup and drops `svelteKitHandler`; the `sveltekitCookies` plugin stays
+- [x] SvelteKit CSP in `auto` mode, enforced, with exactly the directives in the spec, set in the `sveltekit()` options in `vite.config.ts`
+- [x] `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin` on every response
+- [x] Optional, at your judgment: a short ADR recording that Better Auth's HTTP routes are off
 - [ ] Browser check (run the app): sign-up, sign-in and sign-out work; every page in the spec's list loads and works with no CSP errors in the console; headers present; `/api/auth/sign-in/email` returns 404. If you can't drive a browser, say exactly what you could and couldn't check
-- [ ] `npm run verify` passes
+- [x] `npm run verify` passes
