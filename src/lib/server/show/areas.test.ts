@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { areasFor, assertCanEnter, DomainError, resolveActor } from '#lib/server/show/index.ts';
+import {
+	areasFor,
+	assertCanEnter,
+	DomainError,
+	landingPathFor,
+	resolveActor
+} from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
 import {
 	aJudge,
@@ -35,6 +41,19 @@ describe('areas each actor can use', () => {
 			expect.objectContaining({ code: 'not_permitted' })
 		);
 		expect(() => assertCanEnter(staff, 'staff')).not.toThrow();
+	});
+});
+
+describe('where each actor lands after signing in', () => {
+	it('sends Admins to Admin, Staff to Staff and Judges to Judging', async () => {
+		expect(landingPathFor(await anAdmin())).toBe('/admin');
+		expect(landingPathFor(await aStaffMember())).toBe('/staff');
+		expect(landingPathFor(await aJudge())).toBe('/judging');
+	});
+
+	it('sends an account with no role, and anonymous visitors, to Home', async () => {
+		expect(landingPathFor(await aUserWithNoRole())).toBe('/');
+		expect(landingPathFor(anAnonymousVisitor())).toBe('/');
 	});
 });
 
