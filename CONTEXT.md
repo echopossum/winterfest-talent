@@ -123,6 +123,10 @@ _Avoid_: Skip, bump, defer
 An Act that has finished on stage and been marked so by backstage. It leaves the Running Order. Can be undone, unless the current On Stage Act has a Scorecard (the undone Act would push it off stage; mark that Act Performed first).
 _Avoid_: Done, completed
 
+**Just Performed**:
+The Act most recently marked Performed, ignoring Withdrawn Acts: one Act for the whole show, the same for every Judge. Judges usually score it in the gap before the next On Stage Act begins. Undoing its Performed makes the Act Performed before it Just Performed again.
+_Avoid_: Last act, previous act, just finished
+
 **Projector View**:
 A public, sign-in-free screen showing the Running Order, plus event branding and, while Registration Open is on, an invitation to register. Each Act appears only as Stage Number, Lead Performer's first name and last initial, and Unit (e.g. `#73 · Jamie R. · Troop 123`). A Unit of type Other is left off (`#73 · Jamie R.`).
 _Avoid_: Waitlist display, board
