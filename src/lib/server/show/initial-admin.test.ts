@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createAuth, type Auth } from '#lib/server/create-auth.ts';
-import { resolveActor } from '#lib/server/show/index.ts';
+import { deleteAccount, resolveActor } from '#lib/server/show/index.ts';
 import { db } from '../../../test/db.ts';
+import { anAdmin } from '../../../test/factories.ts';
 
 function authWithInitialAdmin(initialAdminEmail: string) {
 	return createAuth({
@@ -50,6 +51,27 @@ describe('INITIAL_ADMIN_EMAIL promotion', () => {
 		const actor = await signUp(auth, 'first-admin@example.org');
 
 		expect(actor).toMatchObject({ kind: 'user', role: null });
+	});
+
+	it('gives no role once any Admin exists', async () => {
+		await anAdmin();
+		const auth = authWithInitialAdmin('first-admin@example.org');
+
+		const actor = await signUp(auth, 'first-admin@example.org');
+
+		expect(actor).toMatchObject({ kind: 'user', role: null });
+	});
+
+	it('gives no role after the original Admin is deleted while another Admin exists', async () => {
+		const auth = authWithInitialAdmin('first-admin@example.org');
+		const original = await signUp(auth, 'first-admin@example.org');
+		const other = await anAdmin();
+		if (original.kind !== 'user') throw new Error('expected a signed-in account');
+		await deleteAccount(other, db, { userId: original.userId });
+
+		const reclaimed = await signUp(auth, 'first-admin@example.org');
+
+		expect(reclaimed).toMatchObject({ kind: 'user', role: null });
 	});
 
 	it('ignores a role supplied by the client at sign-up', async () => {

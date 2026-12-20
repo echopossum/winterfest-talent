@@ -30,7 +30,7 @@ export const variables = defineEnvVars({
 	},
 	INITIAL_ADMIN_EMAIL: {
 		description:
-			'The account that signs up with this email (case-insensitive) becomes an Admin. Optional.',
+			'The account that signs up with this email (case-insensitive) becomes an Admin, but only while the show has no Admin. Optional.',
 		schema: v.optional(v.string(), '')
 	}
 });

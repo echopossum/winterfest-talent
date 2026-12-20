@@ -9,12 +9,24 @@ import { bulkWithdrawForAccount } from './act-lifecycle.ts';
 import { assertCanEnter } from './areas.ts';
 import { DomainError } from './errors.ts';
 
-/** The role a brand-new account starts with: Admin for the configured initial admin email, otherwise none. */
-export function roleForNewAccount(email: string, initialAdminEmail: string): Role | null {
+/**
+ * The role a brand-new account starts with: Admin for the configured initial admin email, but only
+ * while the show has no Admin; otherwise none.
+ */
+export async function roleForNewAccount(
+	db: Db,
+	email: string,
+	initialAdminEmail: string
+): Promise<Role | null> {
 	const configured = initialAdminEmail.trim().toLowerCase();
-	if (!configured) return null;
+	if (!configured || email.trim().toLowerCase() !== configured) return null;
 
-	return email.trim().toLowerCase() === configured ? 'admin' : null;
+	const [existingAdmin] = await db
+		.select({ id: user.id })
+		.from(user)
+		.where(eq(user.role, 'admin'))
+		.limit(1);
+	return existingAdmin ? null : 'admin';
 }
 
 export type UserSummary = {
