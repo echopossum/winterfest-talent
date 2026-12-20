@@ -4,22 +4,22 @@
 
 **Blocked by:** 01 (the stage)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Guards are declared on the rows:
+- [x] Guards are declared on the rows:
   - undo check-in and Send to Back check this Act's Scorecards;
   - withdraw checks this Act's Scorecards, from Registered or Checked In only;
   - undo Performed checks the On Stage Act's Scorecards, counting only an On Stage Act other than the one being moved.
-- [ ] The planner takes the move, the Act (status and performed time), the time and the Scorecard facts. It returns either a change (possibly empty for a no-op) or a refusal message.
-- [ ] The separate refusal switch, the always-present facts shape and the hard-coded list of guarded moves in the lifecycle are removed.
-- [ ] `moveAct` loads only the declared fact, taking the On Stage Act from the stage read inside its transaction. Unguarded moves do no Scorecard reads.
-- [ ] Every refusal still surfaces as `invalid_act_state` with exactly today's wording, for both wrong-state and Scorecard refusals.
-- [ ] The pure planner tests (prior art: the existing transitions table tests) cover every refusal given facts:
+- [x] The planner takes the move, the Act (status and performed time), the time and the Scorecard facts. It returns either a change (possibly empty for a no-op) or a refusal message.
+- [x] The separate refusal switch, the always-present facts shape and the hard-coded list of guarded moves in the lifecycle are removed.
+- [x] `moveAct` loads only the declared fact, taking the On Stage Act from the stage read inside its transaction. Unguarded moves do no Scorecard reads.
+- [x] Every refusal still surfaces as `invalid_act_state` with exactly today's wording, for both wrong-state and Scorecard refusals.
+- [x] The pure planner tests (prior art: the existing transitions table tests) cover every refusal given facts:
   - each wrong-state refusal;
   - each guard refusing and allowing;
   - undo Performed with no On Stage Act, and with the moved Act itself On Stage;
   - withdraw from Performed with Scorecards allowed;
   - withdraw of a Withdrawn Act as a no-op;
   - only guarded moves asking for facts.
-- [ ] The existing lifecycle tests pass unchanged.
-- [ ] `npm run verify` passes
+- [x] The existing lifecycle tests pass unchanged.
+- [x] `npm run verify` passes
