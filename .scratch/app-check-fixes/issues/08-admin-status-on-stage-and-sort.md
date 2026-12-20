@@ -1,0 +1,21 @@
+# 08: Admin shows On Stage, and Status sorts in show order
+
+**What to fix:** The Admin Acts list shows "Checked In" for the On Stage Act. Mark it On Stage, using the stage module's On Stage rule rather than a new query. Sorting by Status follows show order: Registered, Checked In, On Stage, Performed, Withdrawn. Just Performed never appears in Admin.
+
+**Blocked by:** None (can start immediately)
+
+**Status:** ready-for-agent
+
+## Where it happens
+
+- `src/lib/act-display.ts`: `statusLabels` has no On Stage. Define the sort order beside the labels.
+- `src/lib/server/show/admin-acts.ts` (`listAllActs`) and `src/lib/server/show/stage.ts`.
+- `src/routes/admin/acts/+page.svelte`: the Status column and its sorting.
+
+## Acceptance criteria
+
+- [ ] Show-module test: the Admin Acts read marks exactly the On Stage Act, and none when the Running Order is empty.
+- [ ] Unit tests: the On Stage label, and the show-flow sort order.
+- [ ] Browser check, recorded here: the On Stage Act shows On Stage, and sorting by Status ascending and descending follows show order.
+- [ ] Every Svelte change passes `svelte-autofixer`.
+- [ ] `npm run verify` passes.

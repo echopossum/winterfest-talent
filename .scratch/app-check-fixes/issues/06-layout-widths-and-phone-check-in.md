@@ -1,0 +1,30 @@
+# 06: Check-In fits a phone, Admin tables use a wide column
+
+**What to fix:**
+- On phones, the Check-In "To check in" table puts the Check in button off-screen.
+- Results and Media Links scroll sideways inside the shared max-w-3xl column, even on desktop.
+
+Make the column width a per-page choice:
+- The default stays narrow.
+- Admin Acts, Results, Media Links and Users opt into a wide column, about max-w-6xl.
+- The data table supports columns hidden below the small breakpoint.
+- On Check-In, Unit is hidden on phones. The expanded details already show Unit and Council.
+
+**Blocked by:** None (can start immediately)
+
+**Status:** ready-for-agent
+
+## Where it happens
+
+- `src/routes/+layout.svelte`: `<main class="mx-auto max-w-3xl px-4 py-6">`.
+- `src/lib/components/DataTable.svelte`: column visibility (it already supports `meta.hidden`).
+- `src/routes/staff/check-in/+page.svelte`: the columns and the Checked In rows. Undo must stay on-screen, so the rows wrap.
+
+## Acceptance criteria
+
+- [ ] At 360px and 390px wide, every Check-In row shows #, name and Check in without sideways scrolling. Checked In rows keep Undo visible.
+- [ ] At 1440px wide, Results and Media Links show every column without sideways scrolling. Admin Acts and Users use the wide column.
+- [ ] Forms, Home, Judging and the other pages keep the narrow column.
+- [ ] Browser check, recorded here, at 360, 390, 768 and 1440px for the pages above.
+- [ ] Every Svelte change passes `svelte-autofixer`.
+- [ ] `npm run verify` passes.
