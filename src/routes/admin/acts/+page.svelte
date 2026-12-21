@@ -16,7 +16,7 @@
 
 	await enterArea('admin');
 
-	const acts = await getAllActs('');
+	const acts = await getAllActs();
 	type AdminAct = (typeof acts)[number];
 
 	const columns: ColumnDef<AdminAct>[] = [
@@ -41,6 +41,7 @@
 <h1>Acts</h1>
 
 <DataTable
+	stageNumberColumn="stageNumber"
 	data={acts}
 	{columns}
 	getRowId={(act) => act.id}

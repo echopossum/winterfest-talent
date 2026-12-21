@@ -1,13 +1,10 @@
-import * as v from 'valibot';
 import { command, query, requested } from '$app/server';
 import { runAsActor } from '#lib/server/adapter.ts';
 import * as show from '#lib/server/show/index.ts';
 import { actIdInput } from './schemas.ts';
 
-/** Acts still to check in, by Stage Number, narrowed by the search text. */
-export const getCheckInList = query(v.string(), (text) =>
-	runAsActor((actor, db) => show.searchCheckIn(actor, db, { query: text }))
-);
+/** Acts still to check in, by Stage Number. */
+export const getCheckInList = query(() => runAsActor(show.listCheckIn));
 
 /** Checked In Acts in Running Order, with their positions. */
 export const getRunningOrder = query(() => runAsActor(show.listRunningOrder));

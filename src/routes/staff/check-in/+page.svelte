@@ -18,14 +18,19 @@
 	let toastTimer: ReturnType<typeof setTimeout> | undefined;
 	let failure = $state<string | null>(null);
 
-	const candidates = $derived(await getCheckInList(''));
+	const candidates = $derived(await getCheckInList());
 	const runningOrder = $derived(await getRunningOrder());
 	type Candidate = (typeof candidates)[number];
 
 	const columns: ColumnDef<Candidate>[] = [
 		{ id: 'stageNumber', header: '#', accessorFn: (act) => act.stageNumber },
 		{ id: 'name', header: 'Lead Performer', accessorFn: (act) => leadName(act) },
-		{ id: 'unit', header: 'Unit', accessorFn: (act) => unitOrOther(act) },
+		{
+			id: 'unit',
+			header: 'Unit',
+			meta: { hiddenBelowSm: true },
+			accessorFn: (act) => unitOrOther(act)
+		},
 		{ id: 'action', header: 'Check in', enableSorting: false, accessorFn: () => '' },
 		{
 			id: 'others',
@@ -38,7 +43,7 @@
 	// Keep two desks in sync.
 	$effect(() => {
 		const timer = setInterval(() => {
-			getCheckInList('').refresh();
+			getCheckInList().refresh();
 			getRunningOrder().refresh();
 		}, 3000);
 		return () => clearInterval(timer);
@@ -50,7 +55,7 @@
 			await action();
 		} catch (e) {
 			failure = errorMessage(e);
-			getCheckInList('').refresh();
+			getCheckInList().refresh();
 			getRunningOrder().refresh();
 		}
 	}
@@ -62,7 +67,7 @@
 
 	function checkIn(act: { id: string; stageNumber: number; firstName: string; lastName: string }) {
 		return run(async () => {
-			await checkInAct({ actId: act.id }).updates(getCheckInList(''), getRunningOrder());
+			await checkInAct({ actId: act.id }).updates(getCheckInList(), getRunningOrder());
 			clearTimeout(toastTimer);
 			toast = { actId: act.id, label: `${actTitle(act)} checked in.` };
 			toastTimer = setTimeout(() => (toast = null), 8000);
@@ -72,7 +77,7 @@
 	function undo(actId: string) {
 		return run(async () => {
 			if (toast?.actId === actId) dismissToast();
-			await undoCheckInAct({ actId }).updates(getCheckInList(''), getRunningOrder());
+			await undoCheckInAct({ actId }).updates(getCheckInList(), getRunningOrder());
 		});
 	}
 </script>
@@ -95,6 +100,7 @@
 	<p>Every Act is checked in.</p>
 {:else}
 	<DataTable
+		stageNumberColumn="stageNumber"
 		data={candidates}
 		{columns}
 		getRowId={(act) => act.id}
@@ -139,7 +145,9 @@
 
 <ol class="grid list-none gap-2 p-0">
 	{#each runningOrder as act (act.id)}
-		<li class="flex items-center justify-between gap-4 rounded-lg border bg-card px-4 py-3">
+		<li
+			class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-card px-4 py-3"
+		>
 			<div class="flex flex-wrap items-baseline gap-x-3">
 				<span class="font-bold">#{act.stageNumber}</span>
 				<strong>{leadName(act)}</strong>
