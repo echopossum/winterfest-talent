@@ -4,6 +4,7 @@ import {
 	actTitle,
 	contactSearchText,
 	formatPhone,
+	formatStageNumber,
 	formatTimestamp,
 	isRecentlyChanged,
 	leadName,
@@ -129,5 +130,12 @@ describe('contactSearchText', () => {
 		expect(text).toContain('sam@example.test');
 		expect(text).toContain('(555) 123-4567');
 		expect(text).toContain('5551234567');
+	});
+});
+
+describe('formatStageNumber', () => {
+	it('shows the Stage Number with a hash and no padding', () => {
+		expect(formatStageNumber(1)).toBe('#1');
+		expect(formatStageNumber(14)).toBe('#14');
 	});
 });

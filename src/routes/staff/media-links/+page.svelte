@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatTimestamp, isRecentlyChanged } from '#lib/act-display.ts';
+	import { formatStageNumber, formatTimestamp, isRecentlyChanged } from '#lib/act-display.ts';
 	import DataTable from '#lib/components/DataTable.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
@@ -21,8 +21,6 @@
 		}, 3000);
 		return () => clearInterval(timer);
 	});
-
-	const formatStageNumber = (n: number) => String(n).padStart(3, '0');
 
 	const columns: ColumnDef<MediaLinkRow>[] = [
 		{ id: 'stageNumber', header: '#', accessorFn: (row) => row.stageNumber },

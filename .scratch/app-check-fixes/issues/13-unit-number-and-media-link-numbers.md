@@ -6,7 +6,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Where it happens
 
@@ -15,9 +15,14 @@
 
 ## Acceptance criteria
 
-- [ ] Choosing Other hides the Unit number field, and choosing another type shows it again. Saving with Other stores no Unit number.
-- [ ] Media Links shows "#1". Sorting the column orders 1, 2, 10, not 1, 10, 2.
-- [ ] Unit test for the shared Stage Number display, if it's a new or changed helper.
+- [x] Choosing Other hides the Unit number field, and choosing another type shows it again. Saving with Other stores no Unit number.
+- [x] Media Links shows "#1". Sorting the column orders 1, 2, 10, not 1, 10, 2.
+- [x] Unit test for the shared Stage Number display, if it's a new or changed helper.
 - [ ] Browser check, recorded here: registration, Admin edit, and Media Links.
-- [ ] Every Svelte change passes `svelte-autofixer`.
-- [ ] `npm run verify` passes.
+- [x] Every Svelte change passes `svelte-autofixer`.
+- [x] `npm run verify` passes.
+
+## Notes
+
+- Browser check not done by the implementer (no browser session); still to be done by a human or the orchestrator for registration, Admin edit and Media Links. Sorting was already numeric (the column's accessor returns the number); only the display changed.
+- Added shared `formatStageNumber` to `src/lib/act-display.ts` with a unit test.
