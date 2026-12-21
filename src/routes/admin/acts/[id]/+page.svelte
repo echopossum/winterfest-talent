@@ -7,6 +7,7 @@
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
+	import { createPending } from '#lib/pending.svelte.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import { adminRestore, adminWithdraw, getAdminAct } from '#lib/remote/admin-acts.remote.ts';
 
@@ -14,6 +15,10 @@
 
 	const actId = $derived(page.params.id ?? '');
 	const act = $derived(await getAdminAct(actId));
+
+	const pending = createPending();
+	// Any action on this page in flight, whether a command or a form, locks them all.
+	const locked = $derived(pending.busy || adminWithdraw.pending > 0 || adminRestore.pending > 0);
 
 	let withdrawForm = $state<HTMLFormElement>();
 	let restoreForm = $state<HTMLFormElement>();
@@ -85,6 +90,8 @@
 				<ConfirmDialog
 					triggerLabel="Restore Act"
 					triggerSize="lg"
+					disabled={locked}
+					busy={adminRestore.pending > 0}
 					title="Restore this Act?"
 					description={act.restoreOutcome === 'performed'
 						? `This Act had Performed. Restoring returns it to Performed with its Scorecards and Stage Number #${act.stageNumber}.`
@@ -100,6 +107,8 @@
 				<input {...adminWithdraw.fields.actId.as('hidden', act.id)} />
 				<ConfirmDialog
 					triggerLabel="Withdraw this Act"
+					disabled={locked}
+					busy={adminWithdraw.pending > 0}
 					title="Withdraw this Act?"
 					description="Stage Number #{act.stageNumber} stays reserved. You can restore the Act later."
 					confirmLabel="Yes, withdraw this Act"
@@ -111,6 +120,6 @@
 
 	<section id="scorecards">
 		<h2>Scorecards</h2>
-		<ActScorecards actId={act.id} />
+		<ActScorecards actId={act.id} {pending} {locked} />
 	</section>
 {/if}
