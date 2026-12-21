@@ -69,13 +69,23 @@ export function shortName(act: { firstName: string; lastName: string }): string 
 	return `${act.firstName} ${act.lastName.trim().charAt(0).toUpperCase()}.`;
 }
 
-/** A moment as "Feb 26, 2027, 7:05 PM", in the viewer's time zone unless one is given. */
-export function formatTimestamp(date: Date, timeZone?: string): string {
+/** The one time zone the show runs in; every displayed time uses it, on the server and in the browser alike. */
+export const SHOW_TIME_ZONE = 'America/New_York';
+
+/** A moment as "Feb 26, 2027, 7:05 PM", in the show's time zone. */
+export function formatTimestamp(date: Date): string {
 	return new Intl.DateTimeFormat('en-US', {
 		dateStyle: 'medium',
 		timeStyle: 'short',
-		timeZone
+		timeZone: SHOW_TIME_ZONE
 	}).format(date);
+}
+
+/** A moment's time of day as "7:05 PM", in the show's time zone. */
+export function formatShortTime(date: Date): string {
+	return new Intl.DateTimeFormat('en-US', { timeStyle: 'short', timeZone: SHOW_TIME_ZONE }).format(
+		date
+	);
 }
 
 /** Whether a Media Link changed within the last day, so the audio person's list can flag it. */
