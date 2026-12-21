@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Where it happens
 
@@ -15,9 +15,9 @@
 
 ## Acceptance criteria
 
-- [ ] One show time zone constant. Every displayed time goes through helpers that pass it, and no helper falls back to the viewer's or server's zone.
-- [ ] Unit tests: a known instant formats as Eastern time while the test process runs in UTC (set `TZ` or equivalent in the test).
-- [ ] An "ET" label once per list or page where needed.
-- [ ] Browser check, recorded here: with the dev server started with `TZ=UTC`, the check-in times, Admin Acts, Media Links and Scorecard times show Eastern time, and there is no hydration mismatch.
-- [ ] Every Svelte change passes `svelte-autofixer`.
-- [ ] `npm run verify` passes.
+- [x] One show time zone constant. Every displayed time goes through helpers that pass it, and no helper falls back to the viewer's or server's zone.
+- [x] Unit tests: a known instant formats as Eastern time while the test process runs in UTC (set `TZ` or equivalent in the test).
+- [x] An "ET" label once per list or page where needed.
+- [ ] (left for the orchestrator) Browser check, recorded here: with the dev server started with `TZ=UTC`, the check-in times, Admin Acts, Media Links and Scorecard times show Eastern time, and there is no hydration mismatch.
+- [x] Every Svelte change passes `svelte-autofixer`.
+- [x] `npm run verify` passes.

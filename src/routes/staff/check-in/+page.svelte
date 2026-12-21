@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { errorMessage } from '#lib/remote-error.ts';
-	import { actTitle, leadName, unitOrOther } from '#lib/act-display.ts';
+	import { actTitle, formatShortTime, leadName, unitOrOther } from '#lib/act-display.ts';
 	import DataTable from '#lib/components/DataTable.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
@@ -18,7 +18,7 @@
 	let toastTimer: ReturnType<typeof setTimeout> | undefined;
 	let failure = $state<string | null>(null);
 
-	const candidates = $derived(await getCheckInList(''));
+	const candidates = $derived(await getCheckInList());
 	const runningOrder = $derived(await getRunningOrder());
 	type Candidate = (typeof candidates)[number];
 
@@ -38,7 +38,7 @@
 	// Keep two desks in sync.
 	$effect(() => {
 		const timer = setInterval(() => {
-			getCheckInList('').refresh();
+			getCheckInList().refresh();
 			getRunningOrder().refresh();
 		}, 3000);
 		return () => clearInterval(timer);
@@ -50,7 +50,7 @@
 			await action();
 		} catch (e) {
 			failure = errorMessage(e);
-			getCheckInList('').refresh();
+			getCheckInList().refresh();
 			getRunningOrder().refresh();
 		}
 	}
@@ -62,7 +62,7 @@
 
 	function checkIn(act: { id: string; stageNumber: number; firstName: string; lastName: string }) {
 		return run(async () => {
-			await checkInAct({ actId: act.id }).updates(getCheckInList(''), getRunningOrder());
+			await checkInAct({ actId: act.id }).updates(getCheckInList(), getRunningOrder());
 			clearTimeout(toastTimer);
 			toast = { actId: act.id, label: `${actTitle(act)} checked in.` };
 			toastTimer = setTimeout(() => (toast = null), 8000);
@@ -72,11 +72,9 @@
 	function undo(actId: string) {
 		return run(async () => {
 			if (toast?.actId === actId) dismissToast();
-			await undoCheckInAct({ actId }).updates(getCheckInList(''), getRunningOrder());
+			await undoCheckInAct({ actId }).updates(getCheckInList(), getRunningOrder());
 		});
 	}
-
-	const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
 </script>
 
 <svelte:head>
@@ -97,6 +95,7 @@
 	<p>Every Act is checked in.</p>
 {:else}
 	<DataTable
+		stageNumberColumn="stageNumber"
 		data={candidates}
 		{columns}
 		getRowId={(act) => act.id}
@@ -134,7 +133,7 @@
 	</DataTable>
 {/if}
 
-<h2 class="my-4">Checked in</h2>
+<h2 class="my-4">Checked in <span class="text-sm font-normal">(times in ET)</span></h2>
 {#if runningOrder.length === 0}
 	<p>No Acts are checked in.</p>
 {/if}
@@ -147,7 +146,7 @@
 				<strong>{leadName(act)}</strong>
 				<span class="text-sm text-muted-foreground">
 					Position {act.position}{act.position === 1 ? ' (On Stage)' : ''}
-					· Checked in at {timeFormat.format(act.checkedInAt!)}
+					· Checked in at {formatShortTime(act.checkedInAt!)}
 				</span>
 			</div>
 			<Button variant="outline" size="lg" class="min-h-11 min-w-24" onclick={() => undo(act.id)}>

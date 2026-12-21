@@ -58,6 +58,7 @@
 	<p>There are no Acts yet.</p>
 {:else}
 	<DataTable
+		stageNumberColumn="stageNumber"
 		data={rows}
 		{columns}
 		getRowId={(row) => row.id}

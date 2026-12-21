@@ -16,6 +16,21 @@ export function areasFor(actor: Actor): Area[] {
 	return areasByRole[actor.role];
 }
 
+/** Where an actor lands after signing in: their own area (Admins land on Admin), else Home. */
+export function landingPathFor(actor: Actor): string {
+	if (actor.kind === 'anonymous') return '/';
+	switch (actor.role) {
+		case 'admin':
+			return '/admin';
+		case 'staff':
+			return '/staff';
+		case 'judge':
+			return '/judging';
+		default:
+			return '/';
+	}
+}
+
 export function canEnter(actor: Actor, area: Area): boolean {
 	return areasFor(actor).includes(area);
 }

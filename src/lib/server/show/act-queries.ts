@@ -1,4 +1,4 @@
-import { asc, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
+import { asc, eq, inArray, ne } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
 import { acts, performers } from '../db/schema.ts';
 import type { Act } from './act-views.ts';
@@ -35,28 +35,4 @@ export async function withPerformers(
 export async function findAct(db: Db, actId: string): Promise<Act | null> {
 	const rows = await db.select().from(acts).where(eq(acts.id, actId));
 	return (await withPerformers(db, rows))[0] ?? null;
-}
-
-const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
-
-/**
- * Search conditions for a query: each space-separated word must match the Stage Number (from its
- * start), the Lead Performer's name, a Performer's name, or the unit number.
- */
-export function actSearchMatches(query: string): SQL[] {
-	return query
-		.split(/\s+/)
-		.filter(Boolean)
-		.map((word) => {
-			const contains = `%${escapeLike(word)}%`;
-			return or(
-				ilike(sql`${acts.stageNumber}::text`, `${escapeLike(word)}%`),
-				ilike(acts.firstName, contains),
-				ilike(acts.lastName, contains),
-				ilike(sql`${acts.firstName} || ' ' || ${acts.lastName}`, contains),
-				ilike(acts.unitNumber, contains),
-				sql`exists (select 1 from ${performers} where ${performers.actId} = ${acts.id} and (
-					${performers.firstName} ilike ${contains} or ${performers.lastName} ilike ${contains}))`
-			) as SQL;
-		});
 }

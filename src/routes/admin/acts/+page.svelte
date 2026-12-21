@@ -17,7 +17,7 @@
 
 	await enterArea('admin');
 
-	const acts = await getAllActs('');
+	const acts = await getAllActs();
 	type AdminAct = (typeof acts)[number];
 
 	const columns: ColumnDef<AdminAct>[] = [
@@ -43,6 +43,7 @@
 <p><a href="/admin">Back to Admin</a></p>
 
 <DataTable
+	stageNumberColumn="stageNumber"
 	data={acts}
 	{columns}
 	getRowId={(act) => act.id}
@@ -91,7 +92,7 @@
 				{/if}
 			</dd>
 
-			<dt class="font-bold">History</dt>
+			<dt class="font-bold">History (times in ET)</dt>
 			<dd>
 				<ul>
 					{#each statusHistory(act) as step (step.label)}

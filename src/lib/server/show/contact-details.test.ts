@@ -11,7 +11,7 @@ import {
 	moveAct,
 	projectorView,
 	registerAct,
-	searchCheckIn,
+	listCheckIn,
 	setRegistrationOpen,
 	type Actor
 } from '#lib/server/show/index.ts';
@@ -151,7 +151,7 @@ describe('what each audience sees of an Act', () => {
 		{
 			operation: 'the Admin Acts list (Contact Details and Media Link, no owning account)',
 			fields: adminFields,
-			read: async () => listAllActs(await anAdmin(), db, { query: '' })
+			read: async () => listAllActs(await anAdmin(), db)
 		},
 		{
 			operation: 'the Admin single-Act read (Contact Details and Media Link, no owning account)',
@@ -162,7 +162,7 @@ describe('what each audience sees of an Act', () => {
 		{
 			operation: 'Check-In search (no Contact Details, owning account or Media Link)',
 			fields: showDayFields,
-			read: async ({ staff }) => searchCheckIn(staff, db, { query: 'Reg' })
+			read: async ({ staff }) => listCheckIn(staff, db)
 		},
 		{
 			operation: 'the Running Order (no Contact Details, owning account or Media Link)',

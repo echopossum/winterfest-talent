@@ -127,13 +127,11 @@
 				</NativeSelect.Root>
 			</Field>
 
-			<Field
-				label="Unit number"
-				hint={unitNumberRequired ? undefined : '(not needed for Other)'}
-				issues={unitNumber.issues()}
-			>
-				<Input {...unitNumber.as('text')} required={unitNumberRequired} />
-			</Field>
+			{#if unitNumberRequired}
+				<Field label="Unit number" issues={unitNumber.issues()}>
+					<Input {...unitNumber.as('text')} required />
+				</Field>
+			{/if}
 		</div>
 
 		<Field label="Council" issues={council.issues()}>

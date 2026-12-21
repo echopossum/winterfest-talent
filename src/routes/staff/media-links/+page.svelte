@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatTimestamp, isRecentlyChanged } from '#lib/act-display.ts';
+	import { formatStageNumber, formatTimestamp, isRecentlyChanged } from '#lib/act-display.ts';
 	import DataTable from '#lib/components/DataTable.svelte';
 	import { Badge } from '#lib/components/ui/badge/index.ts';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
@@ -22,8 +22,6 @@
 		return () => clearInterval(timer);
 	});
 
-	const formatStageNumber = (n: number) => String(n).padStart(3, '0');
-
 	const columns: ColumnDef<MediaLinkRow>[] = [
 		{ id: 'stageNumber', header: '#', accessorFn: (row) => row.stageNumber },
 		{ id: 'leadPerformer', header: 'Lead Performer', accessorFn: (row) => row.leadPerformer },
@@ -37,7 +35,7 @@
 		},
 		{
 			id: 'changedAt',
-			header: 'Changed',
+			header: 'Changed (ET)',
 			accessorFn: (row) => row.changedAt.getTime(),
 			sortDescFirst: true
 		}
@@ -59,6 +57,7 @@
 	<p>No Acts have given a Media Link yet.</p>
 {:else}
 	<DataTable
+		stageNumberColumn="stageNumber"
 		data={links}
 		{columns}
 		getRowId={(row) => row.actId}
