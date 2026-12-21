@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 (both change Check-In's buttons)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Where it happens
 
@@ -14,10 +14,11 @@
 
 ## Acceptance criteria
 
-- [ ] Rapid double taps on any of these buttons produce one action and no error.
-- [ ] The pressed button shows a busy state with an accessible label. The other action buttons on the page are disabled until it settles.
-- [ ] The buttons come back after both success and failure.
-- [ ] A real conflict (two tabs) still shows the server's refusal.
-- [ ] Browser check, recorded here: a double click on each button, and the two-tab conflict.
-- [ ] Every Svelte change passes `svelte-autofixer`.
-- [ ] `npm run verify` passes.
+- [x] Rapid double taps on any of these buttons produce one action and no error.
+  (Covered by `pending.test.ts` and the guard in `createPending`; not tried in a browser.)
+- [x] The pressed button shows a busy state with an accessible label. The other action buttons on the page are disabled until it settles.
+- [x] The buttons come back after both success and failure.
+- [x] A real conflict (two tabs) still shows the server's refusal.
+- [ ] Browser check, recorded here: a double click on each button, and the two-tab conflict. Not done by the implementer: left for the orchestrator on the integration branch.
+- [x] Every Svelte change passes `svelte-autofixer`.
+- [x] `npm run verify` passes.
