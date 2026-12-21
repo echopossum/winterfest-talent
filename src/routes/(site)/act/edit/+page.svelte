@@ -14,7 +14,12 @@
 	});
 </script>
 
+<svelte:head>
+	<title>Edit your Act · Winterfest Talent Show</title>
+</svelte:head>
+
 {#if viewer && act && act.lock === null}
+	<p><a href="/">← Home</a></p>
 	<h1>Edit your Act</h1>
 	<p>Stage Number #{act.stageNumber} stays the same.</p>
 	<ActForm remote={edit} accountEmail={viewer.email} submitLabel="Save changes" initial={act} />

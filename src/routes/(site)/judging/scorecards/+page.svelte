@@ -13,7 +13,7 @@
 </svelte:head>
 
 <h1>My Scorecards</h1>
-<p><a href="/judging">Back to Judging</a></p>
+<p><a href="/judging">← Judging</a></p>
 
 {#if scorecards.length === 0}
 	<p>You haven't submitted any Scorecards yet.</p>

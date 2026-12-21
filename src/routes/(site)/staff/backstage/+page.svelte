@@ -55,7 +55,7 @@
 	<strong>{leadName(act)}</strong>
 {/snippet}
 
-<p><a href="/staff">Staff</a></p>
+<p><a href="/staff">← Staff</a></p>
 <h1>Backstage</h1>
 
 {#if failure}

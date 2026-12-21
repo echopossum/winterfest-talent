@@ -132,6 +132,10 @@
 	];
 </script>
 
+<svelte:head>
+	<title>Users · Winterfest Talent Show</title>
+</svelte:head>
+
 <p><a href="/admin">← Admin</a></p>
 <h1>Users</h1>
 

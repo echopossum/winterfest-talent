@@ -8,7 +8,14 @@
 
 	const viewer = $derived(await getViewer());
 	const act = $derived(await getAdminAct(page.params.id ?? ''));
+	const pageTitle = $derived(act ? `Edit #${act.stageNumber}` : 'Act not found');
 </script>
+
+<svelte:head>
+	<title>{pageTitle} · Winterfest Talent Show</title>
+</svelte:head>
+
+<p><a href="/admin/acts">← Acts</a></p>
 
 {#if viewer && act}
 	<h1>Edit Act #{act.stageNumber}</h1>

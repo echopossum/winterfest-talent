@@ -31,7 +31,7 @@
 	<title>Results · Winterfest Talent Show</title>
 </svelte:head>
 
-<p><a href="/admin">Admin</a></p>
+<p><a href="/admin">← Admin</a></p>
 <h1>Results</h1>
 
 {#if shortCount > 0}

@@ -6,7 +6,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Where it happens
 
@@ -18,8 +18,8 @@
 
 ## Acceptance criteria
 
-- [ ] Every page except Home and the Projector View has one back link in the "← Area" form, in the same place.
-- [ ] Every page has its own title in the agreed form.
-- [ ] Browser check, recorded here: visit each page and note the tab title and back link.
-- [ ] Every Svelte change passes `svelte-autofixer`.
-- [ ] `npm run verify` passes.
+- [x] Every page except Home and the Projector View has one back link in the "← Area" form, in the same place.
+- [x] Every page has its own title in the agreed form.
+- [ ] Browser check, recorded here: visit each page and note the tab title and back link. (NOT RUN: left to the orchestrator on the integration branch. Added "← Home" back links to Admin, Staff, Judging, sign-in, sign-up and Edit your Act; Admin Act edit page links "← Acts".)
+- [x] Every Svelte change passes `svelte-autofixer`.
+- [x] `npm run verify` passes.

@@ -15,11 +15,19 @@
 	const actId = $derived(page.params.id ?? '');
 	const act = $derived(await getAdminAct(actId));
 
+	const pageTitle = $derived(
+		act ? `#${act.stageNumber} ${act.firstName} ${act.lastName.charAt(0)}.` : 'Act not found'
+	);
+
 	let withdrawForm = $state<HTMLFormElement>();
 	let restoreForm = $state<HTMLFormElement>();
 </script>
 
-<p><a href="/admin/acts">Back to Acts</a></p>
+<svelte:head>
+	<title>{pageTitle} · Winterfest Talent Show</title>
+</svelte:head>
+
+<p><a href="/admin/acts">← Acts</a></p>
 
 {#if !act}
 	<h1>Act not found</h1>

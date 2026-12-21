@@ -95,7 +95,7 @@
 	<title>Check-In · Winterfest Talent Show</title>
 </svelte:head>
 
-<p><a href="/staff">Staff</a></p>
+<p><a href="/staff">← Staff</a></p>
 <h1>Check-In</h1>
 
 {#if failure}
