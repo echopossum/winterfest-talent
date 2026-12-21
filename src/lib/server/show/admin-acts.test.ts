@@ -83,6 +83,31 @@ describe('an Admin editing and withdrawing any Act', () => {
 	});
 });
 
+describe('the On Stage Act in the Admin Act list', () => {
+	it('is marked on exactly the Act at the top of the Running Order', async () => {
+		const admin = await anAdmin();
+		const { act: first } = await anActInState('checked_in');
+		const { act: second } = await anActInState('checked_in');
+		await anActInState('registered');
+		await anActInState('performed');
+
+		const listed = await listAllActs(admin, db, { query: '' });
+
+		expect(listed.filter((a) => a.onStage).map((a) => a.id)).toEqual([first.id]);
+		expect(listed.find((a) => a.id === second.id)?.onStage).toBe(false);
+	});
+
+	it('is marked on no Act when the Running Order is empty', async () => {
+		const admin = await anAdmin();
+		await anActInState('registered');
+		await anActInState('performed');
+
+		const listed = await listAllActs(admin, db, { query: '' });
+
+		expect(listed.some((a) => a.onStage)).toBe(false);
+	});
+});
+
 describe('the Restore outcome in the Admin view', () => {
 	it('is Performed for a Withdrawn Act that had Performed', async () => {
 		const admin = await anAdmin();

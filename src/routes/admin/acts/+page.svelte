@@ -1,10 +1,11 @@
 <script lang="ts">
 	import {
+		adminStatusLabel,
+		adminStatusRank,
 		formatPhone,
 		formatTimestamp,
 		leadName,
 		statusHistory,
-		statusLabels,
 		unitOrOther
 	} from '#lib/act-display.ts';
 	import DataTable from '#lib/components/DataTable.svelte';
@@ -23,7 +24,12 @@
 		{ id: 'stageNumber', header: 'Stage Number', accessorFn: (act) => act.stageNumber },
 		{ id: 'name', header: 'Lead Performer', accessorFn: (act) => leadName(act) },
 		{ id: 'unit', header: 'Unit', accessorFn: (act) => unitOrOther(act) },
-		{ id: 'status', header: 'Status', accessorFn: (act) => statusLabels[act.status] },
+		{
+			id: 'status',
+			header: 'Status',
+			accessorFn: (act) => adminStatusLabel(act),
+			sortingFn: (a, b) => adminStatusRank(a.original) - adminStatusRank(b.original)
+		},
 		{
 			id: 'others',
 			meta: { hidden: true },
@@ -53,7 +59,7 @@
 			{unitOrOther(act)}
 		{:else if columnId === 'status'}
 			<Badge variant={act.status === 'withdrawn' ? 'destructive' : 'secondary'}>
-				{statusLabels[act.status]}
+				{adminStatusLabel(act)}
 			</Badge>
 		{/if}
 	{/snippet}

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
 	actStatuses,
+	adminStatusLabel,
+	adminStatusRank,
 	actTitle,
 	contactSearchText,
 	formatPhone,
@@ -129,5 +131,31 @@ describe('contactSearchText', () => {
 		expect(text).toContain('sam@example.test');
 		expect(text).toContain('(555) 123-4567');
 		expect(text).toContain('5551234567');
+	});
+});
+
+describe('the Admin status', () => {
+	it('reads On Stage for the On Stage Act and the status label for any other', () => {
+		expect(adminStatusLabel({ status: 'checked_in', onStage: true })).toBe('On Stage');
+		expect(adminStatusLabel({ status: 'checked_in', onStage: false })).toBe('Checked In');
+		expect(adminStatusLabel({ status: 'performed', onStage: false })).toBe('Performed');
+	});
+
+	it('sorts in show order: Registered, Checked In, On Stage, Performed, Withdrawn', () => {
+		const acts = [
+			{ status: 'withdrawn', onStage: false },
+			{ status: 'performed', onStage: false },
+			{ status: 'checked_in', onStage: true },
+			{ status: 'checked_in', onStage: false },
+			{ status: 'registered', onStage: false }
+		] as const;
+		const sorted = [...acts].sort((a, b) => adminStatusRank(a) - adminStatusRank(b));
+		expect(sorted.map(adminStatusLabel)).toEqual([
+			'Registered',
+			'Checked In',
+			'On Stage',
+			'Performed',
+			'Withdrawn'
+		]);
 	});
 });
