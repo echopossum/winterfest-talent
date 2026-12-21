@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Alert from '#lib/components/Alert.svelte';
 	import { errorMessage } from '#lib/remote-error.ts';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -26,6 +27,7 @@
 
 <Card.Card>
 	<h2 class="mb-0">Registration Open</h2>
+	{#if failure}<Alert>{failure}</Alert>{/if}
 	<p class="mb-0" role="status">
 		Registration is <strong>{open ? 'open' : 'closed'}</strong>.
 		{open ? 'New Acts can register.' : 'New Acts can’t register.'}
@@ -49,8 +51,4 @@
 			</Button>
 		{/if}
 	</div>
-
-	{#if failure}
-		<p class="issue mb-0" role="alert">{failure}</p>
-	{/if}
 </Card.Card>

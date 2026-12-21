@@ -9,7 +9,7 @@ No colours or theming: the restyle themes these later. This should land before t
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Where it happens
 
@@ -20,9 +20,10 @@ No colours or theming: the restyle themes these later. This should land before t
 
 ## Acceptance criteria
 
-- [ ] One alert component is used for every whole-action error.
-- [ ] Field errors render under the control and are announced as its description, not as part of its name. Check the accessibility tree.
-- [ ] A score-edit error appears under the score it belongs to.
+- [x] One alert component is used for every whole-action error.
+- [x] Field errors render under the control and are announced as its description, not as part of its name. Check the accessibility tree.
+- [x] A score-edit error appears under the score it belongs to.
 - [ ] Browser check, recorded here: registration validation, sign-in failure, a refused Check-In move, a score edit out of range, and the Users create form.
-- [ ] Every Svelte change passes `svelte-autofixer`.
-- [ ] `npm run verify` passes.
+  - Not run by the implementer; the orchestrator checks on the integration branch. Field errors are wired to the control by an effect in `Field.svelte` (aria-describedby, aria-invalid), so check the accessibility tree. The Act score-edit form has `novalidate` so the server message shows under the score.
+- [x] Every Svelte change passes `svelte-autofixer`.
+- [x] `npm run verify` passes.

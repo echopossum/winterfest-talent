@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Alert from '#lib/components/Alert.svelte';
 	import { errorMessage } from '#lib/remote-error.ts';
 	import type { Role } from '#lib/server/show/index.ts';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
@@ -135,7 +136,7 @@
 <h1>Users</h1>
 
 {#if failure}
-	<p class="issue" role="alert">{failure}</p>
+	<Alert>{failure}</Alert>
 {/if}
 
 {#if notice}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Alert from '#lib/components/Alert.svelte';
 	import { errorMessage } from '#lib/remote-error.ts';
 	import { actTitle, formatShortTime, leadName, unitOrOther } from '#lib/act-display.ts';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
@@ -98,9 +99,7 @@
 <h1>Check-In</h1>
 
 {#if failure}
-	<p class="my-3 rounded-md border border-destructive p-3 text-destructive" role="alert">
-		{failure}
-	</p>
+	<Alert>{failure}</Alert>
 {/if}
 
 <ConfirmDialog
