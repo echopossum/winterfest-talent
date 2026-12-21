@@ -117,7 +117,7 @@ describe('the Results', () => {
 		expect(after).toEqual(before);
 	});
 
-	it('flags Acts with fewer Scorecards than the Judging Panel, and counts them', async () => {
+	it('flags Performed Acts with fewer Scorecards than the Judging Panel, and counts them', async () => {
 		const judges = [await aJudge(), await aJudge(), await aJudge()];
 		await anAdmin(); // Admins are not on the Judging Panel
 		await aStaffMember();
@@ -126,6 +126,9 @@ describe('the Results', () => {
 		const short = await aScoredAct(judges, category, [1, 2]);
 		const unscored = await aScoredAct(judges, category, []);
 
+		const { act: registered } = await anActInState('registered');
+		const { act: checkedIn } = await anActInState('checked_in');
+
 		const results = await getResults(await anAdmin(), db);
 
 		expect(results.panelSize).toBe(3);
@@ -133,6 +136,8 @@ describe('the Results', () => {
 		expect(byId[complete.id]).toMatchObject({ scorecardCount: 3, short: false });
 		expect(byId[short.id]).toMatchObject({ scorecardCount: 2, short: true });
 		expect(byId[unscored.id]).toMatchObject({ scorecardCount: 0, short: true });
+		expect(byId[registered.id]).toMatchObject({ scorecardCount: 0, short: false });
+		expect(byId[checkedIn.id]).toMatchObject({ scorecardCount: 0, short: false });
 		expect(results.shortCount).toBe(2);
 	});
 

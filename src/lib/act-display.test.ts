@@ -4,7 +4,9 @@ import {
 	actTitle,
 	contactSearchText,
 	formatPhone,
+	formatShortTime,
 	formatTimestamp,
+	SHOW_TIME_ZONE,
 	isRecentlyChanged,
 	leadName,
 	shortName,
@@ -55,9 +57,18 @@ describe('leadName and actTitle', () => {
 	});
 });
 
-describe('formatTimestamp', () => {
-	it('reads as a short date and time in the given zone', () => {
-		expect(formatTimestamp(new Date('2027-02-26T19:05:00Z'), 'UTC')).toBe('Feb 26, 2027, 7:05 PM');
+describe('show time zone', () => {
+	it('is America/New_York', () => {
+		expect(SHOW_TIME_ZONE).toBe('America/New_York');
+	});
+
+	it('formats a timestamp as Eastern time whatever zone the process runs in', () => {
+		expect(formatTimestamp(new Date('2027-02-26T19:05:00Z'))).toBe('Feb 26, 2027, 2:05 PM');
+		expect(formatTimestamp(new Date('2027-07-01T19:05:00Z'))).toBe('Jul 1, 2027, 3:05 PM');
+	});
+
+	it('formats a short time as Eastern time', () => {
+		expect(formatShortTime(new Date('2027-02-26T23:05:00Z'))).toBe('6:05 PM');
 	});
 });
 

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import '../app.css';
 	import { Button } from '#lib/components/ui/button/index.ts';
-	import favicon from '#lib/assets/favicon.svg';
 	import { getViewer, signOut } from '#lib/remote/account.remote.ts';
 	import type { LayoutProps } from './$types';
 
@@ -17,7 +16,8 @@
 </script>
 
 <svelte:head>
-	<link rel="icon" href={favicon} />
+	<link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
+	<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 	<title>Winterfest Talent Show</title>
 </svelte:head>
 

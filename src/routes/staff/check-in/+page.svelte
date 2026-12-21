@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { errorMessage } from '#lib/remote-error.ts';
-	import { actTitle, leadName, unitOrOther } from '#lib/act-display.ts';
+	import { actTitle, formatShortTime, leadName, unitOrOther } from '#lib/act-display.ts';
 	import DataTable from '#lib/components/DataTable.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
@@ -75,8 +75,6 @@
 			await undoCheckInAct({ actId }).updates(getCheckInList(), getRunningOrder());
 		});
 	}
-
-	const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
 </script>
 
 <svelte:head>
@@ -135,7 +133,7 @@
 	</DataTable>
 {/if}
 
-<h2 class="my-4">Checked in</h2>
+<h2 class="my-4">Checked in <span class="text-sm font-normal">(times in ET)</span></h2>
 {#if runningOrder.length === 0}
 	<p>No Acts are checked in.</p>
 {/if}
@@ -148,7 +146,7 @@
 				<strong>{leadName(act)}</strong>
 				<span class="text-sm text-muted-foreground">
 					Position {act.position}{act.position === 1 ? ' (On Stage)' : ''}
-					· Checked in at {timeFormat.format(act.checkedInAt!)}
+					· Checked in at {formatShortTime(act.checkedInAt!)}
 				</span>
 			</div>
 			<Button variant="outline" size="lg" class="min-h-11 min-w-24" onclick={() => undo(act.id)}>

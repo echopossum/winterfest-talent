@@ -8,7 +8,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Where it happens
 
@@ -20,10 +20,11 @@
 
 ## Acceptance criteria
 
-- [ ] An Admin sees no My Scorecards link, and a Judge still does.
-- [ ] The hint shows the remaining count and disappears once complete. Unscored Categories are marked after a review attempt.
-- [ ] The on-behalf confirm names the Judge. The Judge's own confirm is unchanged.
-- [ ] A blank Bonus Category reads "–" in the review.
+- [x] An Admin sees no My Scorecards link, and a Judge still does.
+- [x] The hint shows the remaining count and disappears once complete. Unscored Categories are marked after a review attempt.
+- [x] The on-behalf confirm names the Judge. The Judge's own confirm is unchanged.
+- [x] A blank Bonus Category reads "–" in the review.
 - [ ] Browser check, recorded here, as a Judge and as an Admin scoring on behalf.
-- [ ] Every Svelte change passes `svelte-autofixer`.
-- [ ] `npm run verify` passes.
+  - NOT done by the implementer (no browser session); still to be run by a human or the orchestrator.
+- [x] Every Svelte change passes `svelte-autofixer`.
+- [x] `npm run verify` passes.

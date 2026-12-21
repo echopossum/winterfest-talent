@@ -37,7 +37,7 @@
 		},
 		{
 			id: 'changedAt',
-			header: 'Changed',
+			header: 'Changed (ET)',
 			accessorFn: (row) => row.changedAt.getTime(),
 			sortDescFirst: true
 		}

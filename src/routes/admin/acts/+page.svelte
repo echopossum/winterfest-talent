@@ -86,7 +86,7 @@
 				{/if}
 			</dd>
 
-			<dt class="font-bold">History</dt>
+			<dt class="font-bold">History (times in ET)</dt>
 			<dd>
 				<ul>
 					{#each statusHistory(act) as step (step.label)}
