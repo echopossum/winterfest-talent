@@ -59,6 +59,7 @@
 	<p>No Acts have given a Media Link yet.</p>
 {:else}
 	<DataTable
+		stageNumberColumn="stageNumber"
 		data={links}
 		{columns}
 		getRowId={(row) => row.actId}
