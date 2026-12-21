@@ -69,6 +69,7 @@ const adminFields = [
 	'lastName',
 	'mediaLink',
 	'mediaLinkChangedAt',
+	'onStage',
 	'performedAt',
 	'performers',
 	'phone',
