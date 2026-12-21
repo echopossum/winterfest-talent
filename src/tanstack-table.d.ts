@@ -6,5 +6,7 @@ declare module '@tanstack/table-core' {
 		hidden?: boolean;
 		/** Shown from the small breakpoint up; hidden on phones. */
 		hiddenBelowSm?: boolean;
+		/** Lets long text wrap, so the table fits a phone. */
+		wrap?: boolean;
 	}
 }

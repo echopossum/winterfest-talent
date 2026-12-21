@@ -24,7 +24,11 @@
 - [x] The hint shows the remaining count and disappears once complete. Unscored Categories are marked after a review attempt.
 - [x] The on-behalf confirm names the Judge. The Judge's own confirm is unchanged.
 - [x] A blank Bonus Category reads "–" in the review.
-- [ ] Browser check, recorded here, as a Judge and as an Admin scoring on behalf.
+- [x] Browser check, recorded here, as a Judge and as an Admin scoring on behalf.
   - NOT done by the implementer (no browser session); still to be run by a human or the orchestrator.
 - [x] Every Svelte change passes `svelte-autofixer`.
 - [x] `npm run verify` passes.
+
+## Comments
+
+Browser check (orchestrator, 2026-12-20, integration branch): Admin: no My Scorecards link; Judge: link shown. Review with nothing scored shows "(5 left)" and marks each required Category. Blank Judge's Choice reads "–". On-behalf confirm first read "Submit Judge Judge Blake's Scorecard for #8 Ava Kim?"; fixed to "Submit Judge Blake's Scorecard for #9 Noah P.?" (name as entered, Act as #N First L.).

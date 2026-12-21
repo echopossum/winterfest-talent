@@ -111,7 +111,7 @@
 				{#each shown as column (column.id)}
 					<Table.Head
 						class={[
-							'whitespace-nowrap',
+							column.columnDef.meta?.wrap ? 'whitespace-normal' : 'whitespace-nowrap',
 							column.columnDef.meta?.hiddenBelowSm && 'hidden sm:table-cell'
 						]}
 						aria-sort={column.getIsSorted() === 'asc'
@@ -164,7 +164,7 @@
 					{#each shown as column (column.id)}
 						<Table.Cell
 							class={[
-								'whitespace-nowrap',
+								column.columnDef.meta?.wrap ? 'whitespace-normal' : 'whitespace-nowrap',
 								column.columnDef.meta?.hiddenBelowSm && 'hidden sm:table-cell'
 							]}
 						>

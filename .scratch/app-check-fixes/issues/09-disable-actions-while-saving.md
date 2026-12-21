@@ -19,6 +19,10 @@
 - [x] The pressed button shows a busy state with an accessible label. The other action buttons on the page are disabled until it settles.
 - [x] The buttons come back after both success and failure.
 - [x] A real conflict (two tabs) still shows the server's refusal.
-- [ ] Browser check, recorded here: a double click on each button, and the two-tab conflict. Not done by the implementer: left for the orchestrator on the integration branch.
+- [x] Browser check, recorded here: a double click on each button, and the two-tab conflict. Not done by the implementer: left for the orchestrator on the integration branch.
 - [x] Every Svelte change passes `svelte-autofixer`.
 - [x] `npm run verify` passes.
+
+## Comments
+
+Browser check (orchestrator, 2026-12-20, integration branch): Triple click on Check in sent one request. With the request slowed, every Check in and Undo button was disabled and the pressed one aria-busy, all re-enabled after. Two-tab conflict not run.

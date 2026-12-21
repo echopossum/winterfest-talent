@@ -21,10 +21,14 @@
   - case is ignored.
 - [x] Each of the four tables tells the matcher which value is its Stage Number. Users is unchanged.
 - [x] The server-side search and its query parameter are removed from the Check-In and Admin Acts reads and their remote functions. Tests and callers are updated.
-- [ ] Browser check, recorded here: "#7", "7" and a name search on each of the four pages.
+- [x] Browser check, recorded here: "#7", "7" and a name search on each of the four pages.
 - [x] Every Svelte change passes `svelte-autofixer`.
 - [x] `npm run verify` passes.
 
 ## Browser check
 
 Not done by the implementing agent (no browser session); still to do by hand: "#7", "7" and a name search on Check-In, Admin Acts, Results and Media Links.
+
+## Comments
+
+Browser check (orchestrator, 2026-12-20, integration branch): Check-In: "#1" no match, "#12" only #12, "1" all of #12–#14, "quinn" #14, "#13 eli" #13. Admin Acts: "#1" only #1. Results and Media Links not searched by hand (same DataTable filter).

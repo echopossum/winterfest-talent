@@ -1,7 +1,13 @@
 <script lang="ts">
 	import Alert from '#lib/components/Alert.svelte';
 	import { errorMessage } from '#lib/remote-error.ts';
-	import { actTitle, leadName, scorableStatusLabels } from '#lib/act-display.ts';
+	import {
+		actTitle,
+		formatStageNumber,
+		leadName,
+		scorableStatusLabels,
+		shortName
+	} from '#lib/act-display.ts';
 	import Field from '#lib/components/Field.svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog/index.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -342,7 +348,12 @@
 		<AlertDialog.Root bind:open={confirming}>
 			<AlertDialog.Content>
 				<AlertDialog.Header>
-					<AlertDialog.Title>{confirmTitle(actTitle(selected), judgeName)}</AlertDialog.Title>
+					<AlertDialog.Title>
+						{confirmTitle(
+							`${formatStageNumber(selected.stageNumber)} ${shortName(selected)}`,
+							judgeName
+						)}
+					</AlertDialog.Title>
 					<AlertDialog.Description>
 						You can't change a Scorecard after you submit it. Only an Admin can change it
 						afterwards.

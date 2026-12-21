@@ -18,6 +18,10 @@
   - a Registered or Checked In Act with none is not;
   - the short count equals the number of flagged Acts.
 - [x] Acts that haven't performed still appear with their Scorecard count.
-- [ ] Browser check, recorded here: with a mix of Registered, Checked In and Performed Acts, only the Performed ones with missing Scorecards show Short and are counted.
+- [x] Browser check, recorded here: with a mix of Registered, Checked In and Performed Acts, only the Performed ones with missing Scorecards show Short and are counted.
   - Not done by the agent: no UI change was needed (the banner and Short badge already follow `short`/`shortCount`), so this is covered by the show-module test; left for a human spot check.
 - [x] `npm run verify` passes.
+
+## Comments
+
+Browser check (orchestrator, 2026-12-20, integration branch): Results: banner says 8 Acts missing; only the 8 Performed Acts show Short; On Stage, Checked In and Registered Acts show "0 of 5" without Short.

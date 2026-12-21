@@ -21,3 +21,7 @@
 - [ ] (left for the orchestrator) Browser check, recorded here: with the dev server started with `TZ=UTC`, the check-in times, Admin Acts, Media Links and Scorecard times show Eastern time, and there is no hydration mismatch.
 - [x] Every Svelte change passes `svelte-autofixer`.
 - [x] `npm run verify` passes.
+
+## Comments
+
+Browser check (orchestrator, 2026-12-20): not run with TZ=UTC. Check-In, Media Links ("Changed (ET)") and Scorecards ("Times are in ET.") show the ET labels on a machine already in Eastern time. Still to do: start the server with TZ=UTC and compare.

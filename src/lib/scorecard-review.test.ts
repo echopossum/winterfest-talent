@@ -17,7 +17,7 @@ describe('categoriesToScore', () => {
 
 describe('confirmTitle', () => {
 	it("names the Judge and the Act when scoring on a Judge's behalf", () => {
-		expect(confirmTitle('#8 Jamie R.', 'Avery')).toBe(
+		expect(confirmTitle('#8 Jamie R.', 'Judge Avery')).toBe(
 			"Submit Judge Avery's Scorecard for #8 Jamie R.?"
 		);
 	});

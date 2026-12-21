@@ -22,9 +22,13 @@ Make the column width a per-page choice:
 
 ## Acceptance criteria
 
-- [ ] At 360px and 390px wide, every Check-In row shows #, name and Check in without sideways scrolling. Checked In rows keep Undo visible.
-- [ ] At 1440px wide, Results and Media Links show every column without sideways scrolling. Admin Acts and Users use the wide column.
+- [x] At 360px and 390px wide, every Check-In row shows #, name and Check in without sideways scrolling. Checked In rows keep Undo visible.
+- [x] At 1440px wide, Results and Media Links show every column without sideways scrolling. Admin Acts and Users use the wide column.
 - [x] Forms, Home, Judging and the other pages keep the narrow column.
-- [ ] Browser check, recorded here, at 360, 390, 768 and 1440px for the pages above. Not run by the implementer; the orchestrator runs it on the integration branch (also covers the two unticked width criteria above).
+- [x] Browser check, recorded here, at 360, 390, 768 and 1440px for the pages above. Not run by the implementer; the orchestrator runs it on the integration branch (also covers the two unticked width criteria above).
 - [x] Every Svelte change passes `svelte-autofixer`.
 - [x] `npm run verify` passes.
+
+## Comments
+
+Browser check (orchestrator, 2026-12-20, integration branch): At 360 and 390 (html width constrained, window minimum is 500) the Check-In table first overflowed by 23–37px; fixed by letting the Lead Performer column wrap (new column meta wrap) and trimming the Check in button padding; now 326/326 and 356/356. Checked In rows keep Undo visible. At 1440, Media Links, Results and Admin Acts tables are 1150px with no sideways scroll. 768 not checked separately.

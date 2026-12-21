@@ -42,7 +42,12 @@
 
 	const columns: ColumnDef<Candidate>[] = [
 		{ id: 'stageNumber', header: '#', accessorFn: (act) => act.stageNumber },
-		{ id: 'name', header: 'Lead Performer', accessorFn: (act) => leadName(act) },
+		{
+			id: 'name',
+			header: 'Lead Performer',
+			meta: { wrap: true },
+			accessorFn: (act) => leadName(act)
+		},
 		{
 			id: 'unit',
 			header: 'Unit',
@@ -151,7 +156,7 @@
 					{pending}
 					key={`in:${act.id}`}
 					size="lg"
-					class="min-h-11 min-w-24"
+					class="min-h-11 px-3"
 					onclick={() => checkIn(act)}
 				>
 					Check in<span class="sr-only"> {actTitle(act)}</span>
