@@ -80,9 +80,9 @@ export type AdminActView = Pick<
 	| 'createdAt'
 	| 'updatedAt'
 	| 'performers'
-> & { restoreOutcome: RestoreOutcome | null };
+> & { restoreOutcome: RestoreOutcome | null; onStage: boolean };
 
-export function toAdminActView(act: Act): AdminActView {
+export function toAdminActView(act: Act, onStage: boolean): AdminActView {
 	return {
 		id: act.id,
 		stageNumber: act.stageNumber,
@@ -104,7 +104,8 @@ export function toAdminActView(act: Act): AdminActView {
 		createdAt: act.createdAt,
 		updatedAt: act.updatedAt,
 		performers: act.performers,
-		restoreOutcome: restoreOutcome(act)
+		restoreOutcome: restoreOutcome(act),
+		onStage
 	};
 }
 

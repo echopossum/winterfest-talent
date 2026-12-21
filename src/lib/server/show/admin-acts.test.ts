@@ -29,22 +29,10 @@ describe('the Admin Act list', () => {
 		const made = [];
 		for (const status of states) made.push((await anActInState(status)).act);
 
-		const listed = await listAllActs(admin, db, { query: '' });
+		const listed = await listAllActs(admin, db);
 
 		expect(listed.map((a) => a.stageNumber)).toEqual(made.map((a) => a.stageNumber));
 		expect(listed.map((a) => a.status)).toEqual([...states]);
-	});
-
-	it('narrows by search text', async () => {
-		const admin = await anAdmin();
-		const { act: target } = await anActInState('withdrawn');
-		await anActInState('registered');
-
-		const byNumber = await listAllActs(admin, db, { query: String(target.stageNumber) });
-		expect(byNumber.map((a) => a.id)).toContain(target.id);
-
-		const none = await listAllActs(admin, db, { query: 'zzzznobody' });
-		expect(none).toEqual([]);
 	});
 
 	it('rejects everyone who is not an Admin', async () => {
@@ -55,7 +43,7 @@ describe('the Admin Act list', () => {
 			await aJudge()
 		];
 		for (const actor of actors) {
-			await expect(listAllActs(actor, db, { query: '' })).rejects.toBeInstanceOf(DomainError);
+			await expect(listAllActs(actor, db)).rejects.toBeInstanceOf(DomainError);
 		}
 	});
 });
@@ -83,6 +71,31 @@ describe('an Admin editing and withdrawing any Act', () => {
 	});
 });
 
+describe('the On Stage Act in the Admin Act list', () => {
+	it('is marked on exactly the Act at the top of the Running Order', async () => {
+		const admin = await anAdmin();
+		const { act: first } = await anActInState('checked_in');
+		const { act: second } = await anActInState('checked_in');
+		await anActInState('registered');
+		await anActInState('performed');
+
+		const listed = await listAllActs(admin, db);
+
+		expect(listed.filter((a) => a.onStage).map((a) => a.id)).toEqual([first.id]);
+		expect(listed.find((a) => a.id === second.id)?.onStage).toBe(false);
+	});
+
+	it('is marked on no Act when the Running Order is empty', async () => {
+		const admin = await anAdmin();
+		await anActInState('registered');
+		await anActInState('performed');
+
+		const listed = await listAllActs(admin, db);
+
+		expect(listed.some((a) => a.onStage)).toBe(false);
+	});
+});
+
 describe('the Restore outcome in the Admin view', () => {
 	it('is Performed for a Withdrawn Act that had Performed', async () => {
 		const admin = await anAdmin();
@@ -90,7 +103,7 @@ describe('the Restore outcome in the Admin view', () => {
 		await moveAct(admin, db, act.id, 'withdraw');
 
 		expect((await getAdminActView(admin, db, act.id))?.restoreOutcome).toBe('performed');
-		const listed = (await listAllActs(admin, db, { query: '' })).find((a) => a.id === act.id);
+		const listed = (await listAllActs(admin, db)).find((a) => a.id === act.id);
 		expect(listed?.restoreOutcome).toBe('performed');
 	});
 

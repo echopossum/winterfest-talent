@@ -1,19 +1,25 @@
 import type { Actor, Role, UserActor } from './actor.ts';
 import { DomainError } from './errors.ts';
 
-/** The role-restricted parts of the app. Everyone signed in also has their home page. */
-export const areas = ['staff', 'judging', 'admin'] as const;
-export type Area = (typeof areas)[number];
+import { areaLinks, areas, type Area } from '../../area-links.ts';
+
+export { areas, type Area };
 
 const areasByRole: Record<Role, Area[]> = {
 	staff: ['staff'],
 	judge: ['judging'],
-	admin: ['staff', 'judging', 'admin']
+	admin: ['admin', 'staff', 'judging']
 };
 
 export function areasFor(actor: Actor): Area[] {
 	if (actor.kind === 'anonymous' || actor.role === null) return [];
 	return areasByRole[actor.role];
+}
+
+/** Where an actor lands after signing in: the first of their areas (Admins' first is Admin), else Home. */
+export function landingPathFor(actor: Actor): string {
+	const [first] = areasFor(actor);
+	return first ? areaLinks[first].href : '/';
 }
 
 export function canEnter(actor: Actor, area: Area): boolean {

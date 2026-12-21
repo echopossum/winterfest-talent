@@ -27,6 +27,37 @@ export const scorableStatusLabels: Record<ScorableStatus, string> = {
 	performed: 'Performed'
 };
 
+/** An Act's status as the Admin screens see it: the On Stage Act is checked in and on stage. */
+export type AdminStatus = ActStatus | 'onStage';
+
+/** The Admin's status words, in show order: On Stage sits between Checked In and Performed. */
+const adminStatusOrder: AdminStatus[] = [
+	'registered',
+	'checked_in',
+	'onStage',
+	'performed',
+	'withdrawn'
+];
+
+const adminStatusLabels: Record<AdminStatus, string> = {
+	...statusLabels,
+	onStage: scorableStatusLabels.onStage
+};
+
+function adminStatus(act: { status: ActStatus; onStage: boolean }): AdminStatus {
+	return act.status === 'checked_in' && act.onStage ? 'onStage' : act.status;
+}
+
+/** What the Admin screens call an Act's status: On Stage for the On Stage Act, else its status label. */
+export function adminStatusLabel(act: { status: ActStatus; onStage: boolean }): string {
+	return adminStatusLabels[adminStatus(act)];
+}
+
+/** Where the Act's Admin status falls in show order, for sorting. */
+export function adminStatusRank(act: { status: ActStatus; onStage: boolean }): number {
+	return adminStatusOrder.indexOf(adminStatus(act));
+}
+
 /**
  * The Unit as "Post 224", or null for unit type Other, which has no number. Staff and Admin
  * screens show `?? 'Other'`; the Projector View shows nothing.
@@ -43,6 +74,11 @@ export function unitOrOther(act: { unitType: UnitType; unitNumber: string | null
 /** The Lead Performer's full name. */
 export function leadName(act: { firstName: string; lastName: string }): string {
 	return `${act.firstName} ${act.lastName}`;
+}
+
+/** A Stage Number as "#12", with no padding. */
+export function formatStageNumber(stageNumber: number): string {
+	return `#${stageNumber}`;
 }
 
 /** The Act as "#12 Jane Doe". */
@@ -69,13 +105,23 @@ export function shortName(act: { firstName: string; lastName: string }): string 
 	return `${act.firstName} ${act.lastName.trim().charAt(0).toUpperCase()}.`;
 }
 
-/** A moment as "Feb 26, 2027, 7:05 PM", in the viewer's time zone unless one is given. */
-export function formatTimestamp(date: Date, timeZone?: string): string {
+/** The one time zone the show runs in; every displayed time uses it, on the server and in the browser alike. */
+export const SHOW_TIME_ZONE = 'America/New_York';
+
+/** A moment as "Feb 26, 2027, 7:05 PM", in the show's time zone. */
+export function formatTimestamp(date: Date): string {
 	return new Intl.DateTimeFormat('en-US', {
 		dateStyle: 'medium',
 		timeStyle: 'short',
-		timeZone
+		timeZone: SHOW_TIME_ZONE
 	}).format(date);
+}
+
+/** A moment's time of day as "7:05 PM", in the show's time zone. */
+export function formatShortTime(date: Date): string {
+	return new Intl.DateTimeFormat('en-US', { timeStyle: 'short', timeZone: SHOW_TIME_ZONE }).format(
+		date
+	);
 }
 
 /** Whether a Media Link changed within the last day, so the audio person's list can flag it. */

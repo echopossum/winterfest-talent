@@ -21,6 +21,11 @@ const httpStatus: Record<DomainErrorCode, number> = {
 	last_admin: 409
 };
 
+/** The actor for a given account id, e.g. one that has only just signed in and is not in locals yet. */
+export function actorFor(userId: string): Promise<Actor> {
+	return resolveActor(db, userId);
+}
+
 export function currentActor(): Promise<Actor> {
 	return resolveActor(db, getRequestEvent().locals.user?.id);
 }
@@ -34,7 +39,7 @@ export async function runAsActor<T>(operation: Operation<T>): Promise<T> {
 		if (!(e instanceof DomainError)) throw e;
 		const status =
 			e.code === 'not_permitted' && actor.kind === 'anonymous' ? 401 : httpStatus[e.code];
-		error(status, e.message);
+		error(status, { message: e.message, categoryId: e.categoryId });
 	}
 }
 

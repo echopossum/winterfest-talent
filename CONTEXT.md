@@ -94,7 +94,7 @@ _Avoid_: Final score, average
 While any Scorecard exists, Categories can no longer be added, removed, or changed, so every Scorecard is measured against the same Categories. Deleting the last Scorecard unlocks them.
 
 **Results**:
-The ranking of Acts by Act Score, visible only to Admins, used by the show's team to pick Finalists and contact them. Shows every Act's Contact Details, not only the Finalists', so the next-best Act can be reached if a Finalist doesn't respond in time. Shows, per Act, how many Scorecards it has against the size of the Judging Panel, so missing Scorecards are caught before Finalists are chosen. Never shown publicly.
+The ranking of Acts by Act Score, visible only to Admins, used by the show's team to pick Finalists and contact them. Shows every Act's Contact Details, not only the Finalists', so the next-best Act can be reached if a Finalist doesn't respond in time. Shows, per Act, how many Scorecards it has against the size of the Judging Panel, so missing Scorecards are caught before Finalists are chosen. Lists every Act that isn't Withdrawn, but only a Performed Act can be missing Scorecards: an Act that hasn't performed yet shows its count without being flagged. Never shown publicly.
 _Avoid_: Leaderboard, standings, winners display
 
 **Finalist**:

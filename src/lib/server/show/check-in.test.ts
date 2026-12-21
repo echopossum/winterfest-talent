@@ -5,7 +5,7 @@ import {
 	listRunningOrder,
 	moveAct,
 	registerAct,
-	searchCheckIn,
+	listCheckIn,
 	setRegistrationOpen,
 	type ActDetailsInput,
 	type Actor
@@ -30,8 +30,8 @@ async function anAct(overrides: Partial<ActDetailsInput> = {}) {
 	return registerAct(await aUserWithNoRole(), db, actDetails(overrides));
 }
 
-async function searchStageNumbers(actor: Actor, query = '') {
-	return (await searchCheckIn(actor, db, { query })).map((a) => a.stageNumber);
+async function searchStageNumbers(actor: Actor) {
+	return (await listCheckIn(actor, db)).map((a) => a.stageNumber);
 }
 
 describe('the check-in list', () => {
@@ -45,53 +45,6 @@ describe('the check-in list', () => {
 		await moveAct(await anAdmin(), db, third.id, 'withdraw');
 
 		expect(await searchStageNumbers(staff)).toEqual([first.stageNumber, fourth.stageNumber]);
-	});
-
-	it('matches Stage Number as typed', async () => {
-		const staff = await aStaffMember();
-		const created = [];
-		for (let i = 0; i < 12; i++) {
-			created.push(await anAct({ firstName: 'Act' + 'abcdefghijkl'[i], lastName: 'Zed' }));
-		}
-
-		expect(await searchStageNumbers(staff, String(created[1].stageNumber))).toEqual([
-			created[1].stageNumber
-		]);
-		expect(await searchStageNumbers(staff, '1')).toEqual(
-			created.filter((a) => String(a.stageNumber).startsWith('1')).map((a) => a.stageNumber)
-		);
-	});
-
-	it('matches the Lead Performer name, in any case and across first and last name', async () => {
-		const staff = await aStaffMember();
-		const jamie = await anAct({ firstName: 'Jamie', lastName: 'Rivera' });
-		await anAct({ firstName: 'Other', lastName: 'Person' });
-
-		expect(await searchStageNumbers(staff, 'jam')).toEqual([jamie.stageNumber]);
-		expect(await searchStageNumbers(staff, 'jamie RIV')).toEqual([jamie.stageNumber]);
-	});
-
-	it('matches Performer names', async () => {
-		const staff = await aStaffMember();
-		const act = await anAct({ performers: [{ firstName: 'Ava', lastName: 'Chen' }] });
-		await anAct();
-
-		expect(await searchStageNumbers(staff, 'chen')).toEqual([act.stageNumber]);
-	});
-
-	it('matches the unit number', async () => {
-		const staff = await aStaffMember();
-		const act = await anAct({ unitNumber: '9876' });
-		await anAct({ unitNumber: '224' });
-
-		expect(await searchStageNumbers(staff, '9876')).toEqual([act.stageNumber]);
-	});
-
-	it('treats search text literally', async () => {
-		const staff = await aStaffMember();
-		await anAct();
-
-		expect(await searchStageNumbers(staff, '%')).toEqual([]);
 	});
 });
 
@@ -221,7 +174,7 @@ describe('who can use the check-in desk', () => {
 		const actor = await make();
 		const act = await anAct();
 
-		expect(await searchCheckIn(actor, db, { query: '' })).toHaveLength(1);
+		expect(await listCheckIn(actor, db)).toHaveLength(1);
 		await moveAct(actor, db, act.id, 'checkIn');
 		expect(await listRunningOrder(actor, db)).toHaveLength(1);
 		await moveAct(actor, db, act.id, 'undoCheckIn');
@@ -233,7 +186,7 @@ describe('who can use the check-in desk', () => {
 		const act = await anAct();
 		const notPermitted = expect.objectContaining({ code: 'not_permitted' });
 
-		await expect(searchCheckIn(actor, db, { query: '' })).rejects.toEqual(notPermitted);
+		await expect(listCheckIn(actor, db)).rejects.toEqual(notPermitted);
 		await expect(moveAct(actor, db, act.id, 'checkIn')).rejects.toEqual(notPermitted);
 		await expect(moveAct(actor, db, act.id, 'undoCheckIn')).rejects.toEqual(notPermitted);
 		await expect(listRunningOrder(actor, db)).rejects.toEqual(notPermitted);
@@ -252,7 +205,7 @@ describe('Staff payloads', () => {
 
 		const backstage = await getBackstage(staff, db);
 		const everyAct = [
-			...(await searchCheckIn(staff, db, { query: String(registered.stageNumber) })),
+			...(await listCheckIn(staff, db)),
 			...(await listRunningOrder(staff, db)),
 			...[backstage.onStage, ...backstage.next, ...backstage.recentlyPerformed].filter(
 				(act) => act !== null

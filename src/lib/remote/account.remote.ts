@@ -2,13 +2,14 @@ import * as v from 'valibot';
 import { invalid, redirect } from '@sveltejs/kit';
 import { form, getRequestEvent, query } from '$app/server';
 import { APIError } from 'better-auth/api';
-import { currentActor, runAsActor } from '#lib/server/adapter.ts';
+import { actorFor, currentActor, runAsActor } from '#lib/server/adapter.ts';
 import { auth } from '#lib/server/auth.ts';
 import {
 	areas,
 	areasFor,
 	assertCanEnter,
 	DomainError,
+	landingPathFor,
 	limits,
 	maxChars,
 	passwordSchema
@@ -38,9 +39,9 @@ export const enterArea = query(v.picklist(areas), async (area) => {
 });
 
 /** Calls Better Auth with this request's headers; its errors become form-level issues. */
-async function callAuthFromForm(call: (headers: Headers) => Promise<unknown>) {
+async function callAuthFromForm<T>(call: (headers: Headers) => Promise<T>): Promise<T> {
 	try {
-		await call(getRequestEvent().request.headers);
+		return await call(getRequestEvent().request.headers);
 	} catch (e) {
 		if (e instanceof APIError) invalid(e.message);
 		throw e;
@@ -77,10 +78,10 @@ export const signIn = form(
 		_password: v.pipe(v.string(), v.nonEmpty('Enter your password.'))
 	}),
 	async ({ email, _password }) => {
-		await callAuthFromForm((headers) =>
+		const session = await callAuthFromForm((headers) =>
 			auth.api.signInEmail({ body: { email, password: _password }, headers })
 		);
-		redirect(303, '/');
+		redirect(303, landingPathFor(await actorFor(session.user.id)));
 	}
 );
 

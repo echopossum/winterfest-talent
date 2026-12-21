@@ -12,6 +12,8 @@
 		variant = 'destructive',
 		onconfirm,
 		triggerSize = 'default',
+		disabled = false,
+		busy = false,
 		open = $bindable(false)
 	}: {
 		/** Label of the button that opens the dialog. */
@@ -24,6 +26,10 @@
 		onconfirm: () => void | Promise<void>;
 		/** Size of the trigger button; `lg` matches the page's other large buttons. */
 		triggerSize?: 'default' | 'lg';
+		/** Disables the trigger while another action on the page is saving. */
+		disabled?: boolean;
+		/** This dialog's action is the one saving: the trigger is marked busy. */
+		busy?: boolean;
 		open?: boolean;
 	} = $props();
 </script>
@@ -31,8 +37,13 @@
 <AlertDialog.Root bind:open>
 	{#if triggerLabel}
 		<!-- type="button": inside a <form> a button submits by default, skipping the confirmation. -->
-		<AlertDialog.Trigger type="button" class={buttonVariants({ variant, size: triggerSize })}>
-			{triggerLabel}
+		<AlertDialog.Trigger
+			type="button"
+			class={buttonVariants({ variant, size: triggerSize })}
+			{disabled}
+			aria-busy={busy}
+		>
+			{triggerLabel}{#if busy}<span class="sr-only"> (saving)</span>{/if}
 		</AlertDialog.Trigger>
 	{/if}
 	<AlertDialog.Content>

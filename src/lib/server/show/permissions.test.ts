@@ -24,7 +24,7 @@ import {
 	moveAct,
 	moveCategory,
 	resetPassword,
-	searchCheckIn,
+	listCheckIn,
 	setRegistrationOpen,
 	setUserRole,
 	submitScorecard,
@@ -54,7 +54,7 @@ const adminOnly: Record<string, Command> = {
 	resetPassword: (a) => resetPassword(a, db, { userId: 'x', password: 'password1' }),
 	deleteAccount: (a) => deleteAccount(a, db, { userId: 'x' }),
 	setRegistrationOpen: (a) => setRegistrationOpen(a, db, true),
-	listAllActs: (a) => listAllActs(a, db, { query: '' }),
+	listAllActs: (a) => listAllActs(a, db),
 	getAdminActView: (a) => getAdminActView(a, db, id()),
 	restoreAct: (a) => moveAct(a, db, id(), 'restore'),
 	listCategories: (a) => listCategories(a, db),
@@ -70,7 +70,7 @@ const adminOnly: Record<string, Command> = {
 };
 
 const staffOrAdmin: Record<string, Command> = {
-	searchCheckIn: (a) => searchCheckIn(a, db, { query: '' }),
+	searchCheckIn: (a) => listCheckIn(a, db),
 	listRunningOrder: (a) => listRunningOrder(a, db),
 	checkIn: (a) => moveAct(a, db, id(), 'checkIn'),
 	undoCheckIn: (a) => moveAct(a, db, id(), 'undoCheckIn'),

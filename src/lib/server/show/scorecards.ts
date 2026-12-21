@@ -185,7 +185,8 @@ function completeScores(
 	categories: (typeof category.$inferSelect)[],
 	scores: ScoreInput[]
 ): { categoryId: number; score: number }[] {
-	const invalid = (message: string) => new DomainError('validation_failure', message);
+	const invalid = (message: string, categoryId?: number) =>
+		new DomainError('validation_failure', message, { categoryId });
 	if (categories.length === 0) throw invalid('There are no Categories to score.');
 	const byId = new Map<number, number | null>();
 	for (const { categoryId, score } of scores) {
@@ -198,11 +199,11 @@ function completeScores(
 	return categories.map((c) => {
 		const score = byId.get(c.id) ?? null;
 		if (score === null) {
-			if (!c.bonus) throw invalid(`Score ${c.name}.`);
+			if (!c.bonus) throw invalid(`Score ${c.name}.`, c.id);
 			return { categoryId: c.id, score: 0 };
 		}
 		if (!Number.isInteger(score) || score < 0 || score > c.maximum) {
-			throw invalid(`${c.name} must be a whole number from 0 to ${c.maximum}.`);
+			throw invalid(`${c.name} must be a whole number from 0 to ${c.maximum}.`, c.id);
 		}
 		return { categoryId: c.id, score };
 	});

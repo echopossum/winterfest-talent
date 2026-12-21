@@ -1,7 +1,11 @@
 <script lang="ts">
+	import PendingButton from '#lib/components/PendingButton.svelte';
+	import Alert from '#lib/components/Alert.svelte';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
-	import { errorMessage } from '#lib/remote-error.ts';
+	import { errorCategoryId, errorMessage } from '#lib/remote-error.ts';
+	import { formatTimestamp } from '#lib/act-display.ts';
 	import Field from '#lib/components/Field.svelte';
+	import type { createPending } from '#lib/pending.svelte.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
@@ -11,24 +15,38 @@
 		getActScorecards
 	} from '#lib/remote/admin-scorecards.remote.ts';
 
-	let { actId }: { actId: string } = $props();
+	let {
+		actId,
+		pending,
+		locked
+	}: { actId: string; pending: ReturnType<typeof createPending>; locked: boolean } = $props();
 
 	const cards = $derived(await getActScorecards(actId));
 
 	let editingId = $state<string | null>(null);
 	let drafts = $state<Record<number, string>>({});
 	let error = $state('');
-
-	const formatTime = (date: Date) => date.toLocaleString();
+	// A failed edit: the Scorecard it was for and, when it names one, the score it is about.
+	let scoreError = $state<{
+		scorecardId: string;
+		categoryId: number | null;
+		message: string;
+	} | null>(null);
 
 	function startEditing(card: (typeof cards)[number]) {
 		editingId = card.id;
 		drafts = Object.fromEntries(card.scores.map((s) => [s.categoryId, String(s.score)]));
 		error = '';
+		scoreError = null;
 	}
 
-	async function save(card: (typeof cards)[number]) {
+	function save(card: (typeof cards)[number]) {
+		return pending.run(`save:${card.id}`, () => saveScores(card));
+	}
+
+	async function saveScores(card: (typeof cards)[number]) {
 		error = '';
+		scoreError = null;
 		try {
 			await editScorecard({
 				actId,
@@ -40,11 +58,17 @@
 			});
 			editingId = null;
 		} catch (e) {
-			error = errorMessage(e, 'Could not save the Scorecard.');
+			const message = errorMessage(e, 'Could not save the Scorecard.');
+			const categoryId = errorCategoryId(e) ?? null;
+			scoreError = { scorecardId: card.id, categoryId, message };
 		}
 	}
 
-	async function remove(scorecardId: string) {
+	function remove(scorecardId: string) {
+		return pending.run(`delete:${scorecardId}`, () => removeScorecard(scorecardId));
+	}
+
+	async function removeScorecard(scorecardId: string) {
 		error = '';
 		try {
 			await deleteScorecard({ actId, scorecardId });
@@ -55,12 +79,13 @@
 </script>
 
 {#if error}
-	<p class="issue" role="alert">{error}</p>
+	<Alert>{error}</Alert>
 {/if}
 
 {#if cards.length === 0}
 	<p>No Scorecards for this Act yet.</p>
 {:else}
+	<p class="text-sm text-muted-foreground">Times are in ET.</p>
 	<ul class="grid list-none gap-3 p-0">
 		{#each cards as card (card.id)}
 			<li>
@@ -69,7 +94,7 @@
 					<p class="mb-0 text-sm text-muted-foreground">
 						Entered by {card.enteredByName}.
 						{#if card.lastEditedAt}
-							Last edited by {card.lastEditedByName ?? 'a deleted account'} at {formatTime(
+							Last edited by {card.lastEditedByName ?? 'a deleted account'} at {formatTimestamp(
 								card.lastEditedAt
 							)}.
 						{:else}
@@ -80,25 +105,45 @@
 					{#if editingId === card.id}
 						<form
 							class="grid gap-4"
+							novalidate
 							onsubmit={(event) => {
 								event.preventDefault();
 								void save(card);
 							}}
 						>
+							{#if scoreError?.scorecardId === card.id && scoreError.categoryId === null}
+								<Alert>{scoreError.message}</Alert>
+							{/if}
 							{#each card.scores as score (score.categoryId)}
-								<Field label="{score.categoryName} (0 to {score.maximum})">
-									<Input
-										type="number"
-										min={0}
-										max={score.maximum}
-										step={1}
-										bind:value={drafts[score.categoryId]}
-									/>
+								<Field
+									label="{score.categoryName} (0 to {score.maximum})"
+									issues={scoreError?.scorecardId === card.id &&
+									scoreError.categoryId === score.categoryId
+										? [{ message: scoreError.message }]
+										: []}
+								>
+									{#snippet children(control)}
+										<Input
+											{...control}
+											type="number"
+											min={0}
+											max={score.maximum}
+											step={1}
+											bind:value={drafts[score.categoryId]}
+										/>
+									{/snippet}
 								</Field>
 							{/each}
 							<div class="flex gap-3">
-								<Button type="submit">Save</Button>
-								<Button type="button" variant="outline" onclick={() => (editingId = null)}>
+								<PendingButton {pending} key={`save:${card.id}`} type="submit" disabled={locked}>
+									Save
+								</PendingButton>
+								<Button
+									type="button"
+									variant="outline"
+									disabled={locked}
+									onclick={() => (editingId = null)}
+								>
 									Cancel
 								</Button>
 							</div>
@@ -115,7 +160,12 @@
 							</tbody>
 						</table>
 						<div class="flex flex-wrap gap-3">
-							<Button type="button" variant="outline" onclick={() => startEditing(card)}>
+							<Button
+								type="button"
+								variant="outline"
+								disabled={locked}
+								onclick={() => startEditing(card)}
+							>
 								Edit scores
 							</Button>
 							<ConfirmDialog
@@ -123,6 +173,8 @@
 								title="Delete this Scorecard?"
 								description="This frees {card.judgeName} to score this Act again. Deleting every Scorecard unlocks Categories."
 								confirmLabel="Yes, delete this Scorecard"
+								disabled={locked}
+								busy={pending.is(`delete:${card.id}`)}
 								onconfirm={() => remove(card.id)}
 							/>
 						</div>

@@ -12,6 +12,7 @@
 		type Updater
 	} from '@tanstack/table-core';
 	import type { Snippet } from 'svelte';
+	import { matchesSearch } from '#lib/table-search.ts';
 
 	// Shared by the Admin lists: sortable columns, a text filter, optional expandable rows. The
 	// table scrolls sideways inside its own box, so a phone-width page never does.
@@ -21,6 +22,7 @@
 		getRowId,
 		cell,
 		expanded,
+		stageNumberColumn,
 		filterLabel = 'Filter',
 		filterPlaceholder = 'Type to filter',
 		emptyMessage = 'Nothing matches.',
@@ -34,6 +36,8 @@
 		cell?: Snippet<[row: T, columnId: string]>;
 		/** Rows expand to show this when given. */
 		expanded?: Snippet<[row: T]>;
+		/** The column holding the Stage Number; "#7" in the filter matches only that Act. */
+		stageNumberColumn?: string;
 		filterLabel?: string;
 		filterPlaceholder?: string;
 		emptyMessage?: string;
@@ -60,7 +64,14 @@
 			onGlobalFilterChange: (updater) => (globalFilter = apply(updater, globalFilter)),
 			onExpandedChange: (updater) => (expandedRows = apply(updater, expandedRows)),
 			getRowCanExpand: () => !!expanded,
-			globalFilterFn: 'includesString',
+			globalFilterFn: (row, _columnId, search: string) =>
+				matchesSearch(search, {
+					stageNumber: stageNumberColumn ? Number(row.getValue(stageNumberColumn)) : null,
+					text: row
+						.getAllCells()
+						.map((c) => String(c.getValue() ?? ''))
+						.join(' ')
+				}),
 			getCoreRowModel: getCoreRowModel(),
 			getSortedRowModel: getSortedRowModel(),
 			getFilteredRowModel: getFilteredRowModel(),
@@ -99,7 +110,10 @@
 				{/if}
 				{#each shown as column (column.id)}
 					<Table.Head
-						class="whitespace-nowrap"
+						class={[
+							column.columnDef.meta?.wrap ? 'whitespace-normal' : 'whitespace-nowrap',
+							column.columnDef.meta?.hiddenBelowSm && 'hidden sm:table-cell'
+						]}
 						aria-sort={column.getIsSorted() === 'asc'
 							? 'ascending'
 							: column.getIsSorted() === 'desc'
@@ -148,7 +162,12 @@
 						</Table.Cell>
 					{/if}
 					{#each shown as column (column.id)}
-						<Table.Cell class="whitespace-nowrap">
+						<Table.Cell
+							class={[
+								column.columnDef.meta?.wrap ? 'whitespace-normal' : 'whitespace-nowrap',
+								column.columnDef.meta?.hiddenBelowSm && 'hidden sm:table-cell'
+							]}
+						>
 							{#if cell}
 								{@render cell(row.original, column.id)}
 							{:else}

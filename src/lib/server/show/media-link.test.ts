@@ -144,7 +144,7 @@ describe('who sees the Media Link', () => {
 	it('shows it to Admins in the list and on the detail view', async () => {
 		const { act } = await register('https://example.test/1');
 		const admin = await anAdmin();
-		const listed = (await listAllActs(admin, db, { query: '' })).find((a) => a.id === act.id);
+		const listed = (await listAllActs(admin, db)).find((a) => a.id === act.id);
 		expect(listed?.mediaLink).toBe('https://example.test/1');
 		expect((await getAdminActView(admin, db, act.id))?.mediaLink).toBe('https://example.test/1');
 	});

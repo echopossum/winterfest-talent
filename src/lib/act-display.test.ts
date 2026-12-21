@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
 	actStatuses,
+	adminStatusLabel,
+	adminStatusRank,
 	actTitle,
 	contactSearchText,
 	formatPhone,
+	formatShortTime,
+	formatStageNumber,
 	formatTimestamp,
+	SHOW_TIME_ZONE,
 	isRecentlyChanged,
 	leadName,
 	shortName,
@@ -55,9 +60,18 @@ describe('leadName and actTitle', () => {
 	});
 });
 
-describe('formatTimestamp', () => {
-	it('reads as a short date and time in the given zone', () => {
-		expect(formatTimestamp(new Date('2027-02-26T19:05:00Z'), 'UTC')).toBe('Feb 26, 2027, 7:05 PM');
+describe('show time zone', () => {
+	it('is America/New_York', () => {
+		expect(SHOW_TIME_ZONE).toBe('America/New_York');
+	});
+
+	it('formats a timestamp as Eastern time whatever zone the process runs in', () => {
+		expect(formatTimestamp(new Date('2027-02-26T19:05:00Z'))).toBe('Feb 26, 2027, 2:05 PM');
+		expect(formatTimestamp(new Date('2027-07-01T19:05:00Z'))).toBe('Jul 1, 2027, 3:05 PM');
+	});
+
+	it('formats a short time as Eastern time', () => {
+		expect(formatShortTime(new Date('2027-02-26T23:05:00Z'))).toBe('6:05 PM');
 	});
 });
 
@@ -129,5 +143,38 @@ describe('contactSearchText', () => {
 		expect(text).toContain('sam@example.test');
 		expect(text).toContain('(555) 123-4567');
 		expect(text).toContain('5551234567');
+	});
+});
+
+describe('the Admin status', () => {
+	it('reads On Stage for the On Stage Act and the status label for any other', () => {
+		expect(adminStatusLabel({ status: 'checked_in', onStage: true })).toBe('On Stage');
+		expect(adminStatusLabel({ status: 'checked_in', onStage: false })).toBe('Checked In');
+		expect(adminStatusLabel({ status: 'performed', onStage: false })).toBe('Performed');
+	});
+
+	it('sorts in show order: Registered, Checked In, On Stage, Performed, Withdrawn', () => {
+		const acts = [
+			{ status: 'withdrawn', onStage: false },
+			{ status: 'performed', onStage: false },
+			{ status: 'checked_in', onStage: true },
+			{ status: 'checked_in', onStage: false },
+			{ status: 'registered', onStage: false }
+		] as const;
+		const sorted = [...acts].sort((a, b) => adminStatusRank(a) - adminStatusRank(b));
+		expect(sorted.map(adminStatusLabel)).toEqual([
+			'Registered',
+			'Checked In',
+			'On Stage',
+			'Performed',
+			'Withdrawn'
+		]);
+	});
+});
+
+describe('formatStageNumber', () => {
+	it('shows the Stage Number with a hash and no padding', () => {
+		expect(formatStageNumber(1)).toBe('#1');
+		expect(formatStageNumber(14)).toBe('#14');
 	});
 });

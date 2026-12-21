@@ -2,6 +2,7 @@ import { and, eq, notExists, notInArray, sql } from 'drizzle-orm';
 import type { Db, Tx } from '../db/client.ts';
 import { acts, scorecards } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
+import { actIdsWithScorecards } from './act-queries.ts';
 import { readStage } from './stage.ts';
 import { loadChangeableAct, isSecondActiveAct } from './acts.ts';
 import {
@@ -74,13 +75,7 @@ export async function moveAct(
 }
 
 const hasScorecard = async (tx: Tx, actId: string) =>
-	(
-		await tx
-			.select({ id: scorecards.id })
-			.from(scorecards)
-			.where(eq(scorecards.actId, actId))
-			.limit(1)
-	).length > 0;
+	(await actIdsWithScorecards(tx, [actId])).has(actId);
 
 /** How to load each Scorecard fact a guard can declare, under the lifecycle lock. */
 const scorecardFacts: Record<

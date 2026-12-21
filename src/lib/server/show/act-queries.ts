@@ -1,6 +1,6 @@
-import { asc, eq, ilike, inArray, ne, or, sql, type SQL } from 'drizzle-orm';
+import { asc, eq, inArray, ne } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { acts, performers } from '../db/schema.ts';
+import { acts, performers, scorecards } from '../db/schema.ts';
 import type { Act } from './act-views.ts';
 
 /** The one definition of "not Withdrawn", for every query that needs it. */
@@ -37,26 +37,18 @@ export async function findAct(db: Db, actId: string): Promise<Act | null> {
 	return (await withPerformers(db, rows))[0] ?? null;
 }
 
-const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
-
 /**
- * Search conditions for a query: each space-separated word must match the Stage Number (from its
- * start), the Lead Performer's name, a Performer's name, or the unit number.
+ * Which of the Acts have a Scorecard. The one fact behind both the Check-In running order's
+ * "has a Scorecard" flag and the lifecycle guard that refuses to undo or withdraw a scored Act.
  */
-export function actSearchMatches(query: string): SQL[] {
-	return query
-		.split(/\s+/)
-		.filter(Boolean)
-		.map((word) => {
-			const contains = `%${escapeLike(word)}%`;
-			return or(
-				ilike(sql`${acts.stageNumber}::text`, `${escapeLike(word)}%`),
-				ilike(acts.firstName, contains),
-				ilike(acts.lastName, contains),
-				ilike(sql`${acts.firstName} || ' ' || ${acts.lastName}`, contains),
-				ilike(acts.unitNumber, contains),
-				sql`exists (select 1 from ${performers} where ${performers.actId} = ${acts.id} and (
-					${performers.firstName} ilike ${contains} or ${performers.lastName} ilike ${contains}))`
-			) as SQL;
-		});
+export async function actIdsWithScorecards(
+	db: Pick<Db, 'selectDistinct'>,
+	actIds: string[]
+): Promise<Set<string>> {
+	if (actIds.length === 0) return new Set();
+	const rows = await db
+		.selectDistinct({ actId: scorecards.actId })
+		.from(scorecards)
+		.where(inArray(scorecards.actId, actIds));
+	return new Set(rows.map((row) => row.actId));
 }
