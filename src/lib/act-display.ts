@@ -45,6 +45,11 @@ export function leadName(act: { firstName: string; lastName: string }): string {
 	return `${act.firstName} ${act.lastName}`;
 }
 
+/** A Stage Number as "#12", with no padding. */
+export function formatStageNumber(stageNumber: number): string {
+	return `#${stageNumber}`;
+}
+
 /** The Act as "#12 Jane Doe". */
 export function actTitle(act: {
 	stageNumber: number;
