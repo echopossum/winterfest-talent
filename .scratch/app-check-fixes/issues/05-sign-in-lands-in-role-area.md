@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Where it happens
 
@@ -13,8 +13,14 @@
 
 ## Acceptance criteria
 
-- [ ] An areas-module rule with tests (`areas.test.ts`) giving the landing path for Admin, Staff, Judge, a user without a role, and anonymous.
-- [ ] `signIn` redirects using that rule for the account just signed in. `signUp` is unchanged.
-- [ ] Home never redirects, and the header Home link is visible for every role.
+- [x] An areas-module rule with tests (`areas.test.ts`) giving the landing path for Admin, Staff, Judge, a user without a role, and anonymous.
+- [x] `signIn` redirects using that rule for the account just signed in. `signUp` is unchanged.
+- [x] Home never redirects, and the header Home link is visible for every role.
 - [ ] Browser check, recorded here: sign in as each role and see where you land, then reach Home's form from the header.
-- [ ] `npm run verify` passes.
+- [x] `npm run verify` passes.
+
+## Notes
+
+- Rule is `landingPathFor` in `areas.ts`; `signIn` resolves the just-signed-in account via a new `actorFor(userId)` in the adapter (locals has no user yet in that request).
+- Home never redirected and the header Home link already shows for every signed-in role; no change needed.
+- Browser check not done by the implementer (no isolated database available); left unticked for a human or the coordinator.
