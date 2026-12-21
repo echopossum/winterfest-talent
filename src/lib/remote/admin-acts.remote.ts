@@ -11,10 +11,8 @@ import {
 } from '#lib/server/show/index.ts';
 import { actIdInput, uuid } from './schemas.ts';
 
-/** Every Act in any state, narrowed by the search text. Admin only. */
-export const getAllActs = query(v.string(), (text) =>
-	runAsActor((actor, db) => listAllActs(actor, db, { query: text }))
-);
+/** Every Act in any state, Admin only. */
+export const getAllActs = query(() => runAsActor(listAllActs));
 
 /** One Act in any state; null when there is no such Act. */
 export const getAdminAct = query(uuid, (id) =>

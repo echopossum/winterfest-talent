@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Where it happens
 
@@ -14,13 +14,17 @@
 
 ## Acceptance criteria
 
-- [ ] A pure, browser-safe matcher with unit tests:
+- [x] A pure, browser-safe matcher with unit tests:
   - "#7" matches #7 but not #17 or #70;
   - "7" still matches anywhere, as today;
   - with several words, all must match;
   - case is ignored.
-- [ ] Each of the four tables tells the matcher which value is its Stage Number. Users is unchanged.
-- [ ] The server-side search and its query parameter are removed from the Check-In and Admin Acts reads and their remote functions. Tests and callers are updated.
+- [x] Each of the four tables tells the matcher which value is its Stage Number. Users is unchanged.
+- [x] The server-side search and its query parameter are removed from the Check-In and Admin Acts reads and their remote functions. Tests and callers are updated.
 - [ ] Browser check, recorded here: "#7", "7" and a name search on each of the four pages.
-- [ ] Every Svelte change passes `svelte-autofixer`.
-- [ ] `npm run verify` passes.
+- [x] Every Svelte change passes `svelte-autofixer`.
+- [x] `npm run verify` passes.
+
+## Browser check
+
+Not done by the implementing agent (no browser session); still to do by hand: "#7", "7" and a name search on Check-In, Admin Acts, Results and Media Links.

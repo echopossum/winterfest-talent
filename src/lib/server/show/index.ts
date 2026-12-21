@@ -28,7 +28,7 @@ export { moveAct, type ActMove } from './act-lifecycle.ts';
 export { notWithdrawn } from './act-queries.ts';
 export { editAct, editMyAct, getMyActView, registerAct, requireMyActId } from './acts.ts';
 export { getAdminActView, listAllActs } from './admin-acts.ts';
-export { listRunningOrder, searchCheckIn, type RunningOrderEntry } from './check-in.ts';
+export { listRunningOrder, listCheckIn, type RunningOrderEntry } from './check-in.ts';
 export { projectorView, type ProjectorView } from './projector-view.ts';
 export { getBackstage, type Backstage } from './backstage.ts';
 export { isRegistrationOpen, setRegistrationOpen } from './settings.ts';
