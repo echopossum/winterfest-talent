@@ -11,7 +11,10 @@ declare global {
 		}
 
 		// interface Error {}
-		// interface PageData {}
+		interface PageData {
+			/** The page opts into the wide column. */
+			wide?: boolean;
+		}
 		// interface PageState {}
 		// interface Platform {}
 	}
