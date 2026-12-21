@@ -7,7 +7,7 @@
 
 **Blocked by:** 06 (both change the root layout)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Where it happens
 
@@ -17,8 +17,10 @@
 ## Acceptance criteria
 
 - [ ] At 1920×1080, 1280×1024, 2560×1080 and 1366×768, the canvas is centred with even dark bars.
-- [ ] The page has exactly one `main` landmark and no site header.
-- [ ] Every other page keeps its header and layout.
+- [x] The page has exactly one `main` landmark and no site header.
+- [x] Every other page keeps its header and layout.
 - [ ] Browser check, recorded here, at the sizes above.
-- [ ] Every Svelte change passes `svelte-autofixer`.
-- [ ] `npm run verify` passes.
+- [x] Every Svelte change passes `svelte-autofixer`.
+- [x] `npm run verify` passes.
+
+Browser check not done by the implementer (left unticked above); the orchestrator runs it on the integration branch. Centring uses top/left 50% with translate(-50%,-50%) scale(...) over a black backdrop; layout groups (site) and (projector) now hold the header/column and the bare layout.
