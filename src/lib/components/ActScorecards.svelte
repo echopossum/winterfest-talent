@@ -5,6 +5,7 @@
 	import { errorMessage } from '#lib/remote-error.ts';
 	import { formatTimestamp } from '#lib/act-display.ts';
 	import Field from '#lib/components/Field.svelte';
+	import type { createPending } from '#lib/pending.svelte.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { Input } from '#lib/components/ui/input/index.ts';
@@ -14,7 +15,11 @@
 		getActScorecards
 	} from '#lib/remote/admin-scorecards.remote.ts';
 
-	let { actId }: { actId: string } = $props();
+	let {
+		actId,
+		pending,
+		locked
+	}: { actId: string; pending: ReturnType<typeof createPending>; locked: boolean } = $props();
 
 	const cards = $derived(await getActScorecards(actId));
 
@@ -35,7 +40,11 @@
 		scoreError = null;
 	}
 
-	async function save(card: (typeof cards)[number]) {
+	function save(card: (typeof cards)[number]) {
+		return pending.run(`save:${card.id}`, () => saveScores(card));
+	}
+
+	async function saveScores(card: (typeof cards)[number]) {
 		error = '';
 		scoreError = null;
 		try {
@@ -55,7 +64,11 @@
 		}
 	}
 
-	async function remove(scorecardId: string) {
+	function remove(scorecardId: string) {
+		return pending.run(`delete:${scorecardId}`, () => removeScorecard(scorecardId));
+	}
+
+	async function removeScorecard(scorecardId: string) {
 		error = '';
 		try {
 			await deleteScorecard({ actId, scorecardId });
@@ -119,8 +132,15 @@
 								</Field>
 							{/each}
 							<div class="flex gap-3">
-								<Button type="submit">Save</Button>
-								<Button type="button" variant="outline" onclick={() => (editingId = null)}>
+								<Button type="submit" disabled={locked} aria-busy={pending.is(`save:${card.id}`)}>
+									Save{#if pending.is(`save:${card.id}`)}<span class="sr-only"> (saving)</span>{/if}
+								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									disabled={locked}
+									onclick={() => (editingId = null)}
+								>
 									Cancel
 								</Button>
 							</div>
@@ -137,7 +157,12 @@
 							</tbody>
 						</table>
 						<div class="flex flex-wrap gap-3">
-							<Button type="button" variant="outline" onclick={() => startEditing(card)}>
+							<Button
+								type="button"
+								variant="outline"
+								disabled={locked}
+								onclick={() => startEditing(card)}
+							>
 								Edit scores
 							</Button>
 							<ConfirmDialog
@@ -145,6 +170,8 @@
 								title="Delete this Scorecard?"
 								description="This frees {card.judgeName} to score this Act again. Deleting every Scorecard unlocks Categories."
 								confirmLabel="Yes, delete this Scorecard"
+								disabled={locked}
+								busy={pending.is(`delete:${card.id}`)}
 								onconfirm={() => remove(card.id)}
 							/>
 						</div>

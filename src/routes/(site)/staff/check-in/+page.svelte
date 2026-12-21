@@ -5,6 +5,7 @@
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import DataTable from '#lib/components/DataTable.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { createPending } from '#lib/pending.svelte.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import {
 		checkInAct,
@@ -19,6 +20,7 @@
 	let toast = $state<{ actId: string; label: string } | null>(null);
 	let toastTimer: ReturnType<typeof setTimeout> | undefined;
 	let failure = $state<string | null>(null);
+	const pending = createPending();
 	let undoing = $state<{
 		id: string;
 		stageNumber: number;
@@ -58,15 +60,17 @@
 		return () => clearInterval(timer);
 	});
 
-	async function run(action: () => Promise<void>) {
-		failure = null;
-		try {
-			await action();
-		} catch (e) {
-			failure = errorMessage(e);
-			getCheckInList().refresh();
-			getRunningOrder().refresh();
-		}
+	function run(key: string, action: () => Promise<void>) {
+		return pending.run(key, async () => {
+			failure = null;
+			try {
+				await action();
+			} catch (e) {
+				failure = errorMessage(e);
+				getCheckInList().refresh();
+				getRunningOrder().refresh();
+			}
+		});
 	}
 
 	function dismissToast() {
@@ -75,7 +79,7 @@
 	}
 
 	function checkIn(act: { id: string; stageNumber: number; firstName: string; lastName: string }) {
-		return run(async () => {
+		return run(`in:${act.id}`, async () => {
 			await checkInAct({ actId: act.id }).updates(getCheckInList(), getRunningOrder());
 			clearTimeout(toastTimer);
 			toast = { actId: act.id, label: `${actTitle(act)} checked in.` };
@@ -84,7 +88,7 @@
 	}
 
 	function undo(actId: string) {
-		return run(async () => {
+		return run(`undo:${actId}`, async () => {
 			if (toast?.actId === actId) dismissToast();
 			await undoCheckInAct({ actId }).updates(getCheckInList(), getRunningOrder());
 		});
@@ -134,8 +138,18 @@
 			{:else if columnId === 'unit'}
 				{unitOrOther(act)}
 			{:else if columnId === 'action'}
-				<Button size="lg" class="min-h-11 min-w-24" onclick={() => checkIn(act)}>
-					Check in<span class="sr-only"> {actTitle(act)}</span>
+				<Button
+					size="lg"
+					class="min-h-11 min-w-24"
+					disabled={pending.busy}
+					aria-busy={pending.is(`in:${act.id}`)}
+					onclick={() => checkIn(act)}
+				>
+					Check in<span class="sr-only"> {actTitle(act)}</span>{#if pending.is(`in:${act.id}`)}<span
+							class="sr-only"
+						>
+							(saving)
+						</span>{/if}
 				</Button>
 			{/if}
 		{/snippet}
@@ -178,12 +192,16 @@
 					variant="outline"
 					size="lg"
 					class="min-h-11 min-w-24"
+					disabled={pending.busy}
+					aria-busy={pending.is(`undo:${act.id}`)}
 					onclick={() => {
 						undoing = act;
 						undoOpen = true;
 					}}
 				>
-					Undo<span class="sr-only"> check-in of {actTitle(act)}</span>
+					Undo<span class="sr-only">
+						check-in of {actTitle(act)}
+					</span>{#if pending.is(`undo:${act.id}`)}<span class="sr-only"> (saving)</span>{/if}
 				</Button>
 			{/if}
 		</li>
@@ -196,8 +214,15 @@
 		role="status"
 	>
 		<span>{toast.label}</span>
-		<Button variant="outline" size="lg" class="min-h-11" onclick={() => undo(toast!.actId)}>
-			Undo
+		<Button
+			variant="outline"
+			size="lg"
+			class="min-h-11"
+			disabled={pending.busy}
+			aria-busy={pending.is(`undo:${toast.actId}`)}
+			onclick={() => undo(toast!.actId)}
+		>
+			Undo{#if pending.is(`undo:${toast.actId}`)}<span class="sr-only"> (saving)</span>{/if}
 		</Button>
 	</div>
 {/if}

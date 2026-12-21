@@ -3,6 +3,7 @@
 	import { errorMessage } from '#lib/remote-error.ts';
 	import { actTitle, leadName } from '#lib/act-display.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
+	import { createPending } from '#lib/pending.svelte.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
 	import {
@@ -19,6 +20,7 @@
 	const tapTarget = 'h-12 min-w-32 px-6 text-base';
 
 	let failure = $state<string | null>(null);
+	const pending = createPending();
 
 	const backstage = $derived(await getBackstage());
 
@@ -28,22 +30,28 @@
 		return () => clearInterval(timer);
 	});
 
-	async function run(action: () => Promise<void>) {
-		failure = null;
-		try {
-			await action();
-		} catch (e) {
-			failure = errorMessage(e);
-			getBackstage().refresh();
-		}
+	function run(key: string, action: () => Promise<void>) {
+		return pending.run(key, async () => {
+			failure = null;
+			try {
+				await action();
+			} catch (e) {
+				failure = errorMessage(e);
+				getBackstage().refresh();
+			}
+		});
 	}
 
 	const markPerformed = (actId: string) =>
-		run(() => markActPerformed({ actId }).updates(getBackstage(), getRunningOrder()));
+		run(`mark:${actId}`, () =>
+			markActPerformed({ actId }).updates(getBackstage(), getRunningOrder())
+		);
 	const sendToBack = (actId: string) =>
-		run(() => sendActToBack({ actId }).updates(getBackstage(), getRunningOrder()));
+		run(`back:${actId}`, () => sendActToBack({ actId }).updates(getBackstage(), getRunningOrder()));
 	const undoPerformed = (actId: string) =>
-		run(() => undoActPerformed({ actId }).updates(getBackstage(), getRunningOrder()));
+		run(`undo:${actId}`, () =>
+			undoActPerformed({ actId }).updates(getBackstage(), getRunningOrder())
+		);
 </script>
 
 <svelte:head>
@@ -75,11 +83,26 @@
 			{/if}
 		</div>
 		<div class="grid gap-3 sm:grid-cols-2">
-			<Button class={tapTarget} onclick={() => markPerformed(act.id)}>
-				Mark Performed<span class="sr-only"> {actTitle(act)}</span>
+			<Button
+				class={tapTarget}
+				disabled={pending.busy}
+				aria-busy={pending.is(`mark:${act.id}`)}
+				onclick={() => markPerformed(act.id)}
+			>
+				Mark Performed<span class="sr-only">
+					{actTitle(act)}
+				</span>{#if pending.is(`mark:${act.id}`)}<span class="sr-only"> (saving)</span>{/if}
 			</Button>
-			<Button variant="outline" class={tapTarget} onclick={() => sendToBack(act.id)}>
-				Send to Back<span class="sr-only"> {actTitle(act)}</span>
+			<Button
+				variant="outline"
+				class={tapTarget}
+				disabled={pending.busy}
+				aria-busy={pending.is(`back:${act.id}`)}
+				onclick={() => sendToBack(act.id)}
+			>
+				Send to Back<span class="sr-only">
+					{actTitle(act)}
+				</span>{#if pending.is(`back:${act.id}`)}<span class="sr-only"> (saving)</span>{/if}
 			</Button>
 		</div>
 	</Card.Card>
@@ -96,8 +119,16 @@
 		<li>
 			<Card.Card class="flex-row flex-wrap items-center justify-between gap-3 p-4">
 				<div class="flex flex-wrap items-baseline gap-x-3">{@render who(act)}</div>
-				<Button variant="outline" class={tapTarget} onclick={() => sendToBack(act.id)}>
-					Send to Back<span class="sr-only"> {actTitle(act)}</span>
+				<Button
+					variant="outline"
+					class={tapTarget}
+					disabled={pending.busy}
+					aria-busy={pending.is(`back:${act.id}`)}
+					onclick={() => sendToBack(act.id)}
+				>
+					Send to Back<span class="sr-only">
+						{actTitle(act)}
+					</span>{#if pending.is(`back:${act.id}`)}<span class="sr-only"> (saving)</span>{/if}
 				</Button>
 			</Card.Card>
 		</li>
@@ -113,8 +144,16 @@
 		<li>
 			<Card.Card class="flex-row flex-wrap items-center justify-between gap-3 p-4">
 				<div class="flex flex-wrap items-baseline gap-x-3">{@render who(act)}</div>
-				<Button variant="outline" class={tapTarget} onclick={() => undoPerformed(act.id)}>
-					Undo<span class="sr-only"> performed for {actTitle(act)}</span>
+				<Button
+					variant="outline"
+					class={tapTarget}
+					disabled={pending.busy}
+					aria-busy={pending.is(`undo:${act.id}`)}
+					onclick={() => undoPerformed(act.id)}
+				>
+					Undo<span class="sr-only">
+						performed for {actTitle(act)}
+					</span>{#if pending.is(`undo:${act.id}`)}<span class="sr-only"> (saving)</span>{/if}
 				</Button>
 			</Card.Card>
 		</li>
