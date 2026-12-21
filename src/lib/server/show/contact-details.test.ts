@@ -165,12 +165,12 @@ describe('what each audience sees of an Act', () => {
 		},
 		{
 			operation: 'the Running Order (no Contact Details, owning account or Media Link)',
-			fields: [...showDayFields, 'position'],
+			fields: [...showDayFields, 'position', 'hasScorecard'],
 			read: async ({ staff }) => listRunningOrder(staff, db)
 		},
 		{
 			operation: 'Backstage (no Contact Details, owning account or Media Link)',
-			fields: [...showDayFields, 'position'],
+			fields: [...showDayFields, 'position', 'hasScorecard'],
 			read: async ({ staff }) => {
 				const { onStage, next } = await getBackstage(staff, db);
 				return [onStage!, ...next];
