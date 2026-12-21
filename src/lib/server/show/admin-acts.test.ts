@@ -79,7 +79,7 @@ describe('the On Stage Act in the Admin Act list', () => {
 		await anActInState('registered');
 		await anActInState('performed');
 
-		const listed = await listAllActs(admin, db, { query: '' });
+		const listed = await listAllActs(admin, db);
 
 		expect(listed.filter((a) => a.onStage).map((a) => a.id)).toEqual([first.id]);
 		expect(listed.find((a) => a.id === second.id)?.onStage).toBe(false);
@@ -90,7 +90,7 @@ describe('the On Stage Act in the Admin Act list', () => {
 		await anActInState('registered');
 		await anActInState('performed');
 
-		const listed = await listAllActs(admin, db, { query: '' });
+		const listed = await listAllActs(admin, db);
 
 		expect(listed.some((a) => a.onStage)).toBe(false);
 	});
