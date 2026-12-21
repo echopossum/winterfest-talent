@@ -44,10 +44,10 @@
 
 <svelte:window bind:innerWidth bind:innerHeight />
 
-<div class="fixed inset-0 overflow-hidden bg-card">
+<div class="fixed inset-0 overflow-hidden bg-black">
 	<main
-		class="relative flex flex-col gap-10 overflow-hidden bg-background px-[72px] py-[52px]"
-		style="width: 1920px; height: 1080px; transform: scale({scale}); transform-origin: top left;"
+		class="absolute top-1/2 left-1/2 flex flex-col gap-10 overflow-hidden bg-background px-[72px] py-[52px]"
+		style="width: 1920px; height: 1080px; transform: translate(-50%, -50%) scale({scale});"
 	>
 		<div aria-hidden="true" class="pointer-events-none absolute inset-0">
 			{#each flakes as flake, i (i)}
