@@ -33,7 +33,12 @@
 	const columns: ColumnDef<Candidate>[] = [
 		{ id: 'stageNumber', header: '#', accessorFn: (act) => act.stageNumber },
 		{ id: 'name', header: 'Lead Performer', accessorFn: (act) => leadName(act) },
-		{ id: 'unit', header: 'Unit', accessorFn: (act) => unitOrOther(act) },
+		{
+			id: 'unit',
+			header: 'Unit',
+			meta: { hiddenBelowSm: true },
+			accessorFn: (act) => unitOrOther(act)
+		},
 		{ id: 'action', header: 'Check in', enableSorting: false, accessorFn: () => '' },
 		{
 			id: 'others',
@@ -158,7 +163,9 @@
 
 <ol class="grid list-none gap-2 p-0">
 	{#each runningOrder as act (act.id)}
-		<li class="flex items-center justify-between gap-4 rounded-lg border bg-card px-4 py-3">
+		<li
+			class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-card px-4 py-3"
+		>
 			<div class="flex flex-wrap items-baseline gap-x-3">
 				<span class="font-bold">#{act.stageNumber}</span>
 				<strong>{leadName(act)}</strong>
