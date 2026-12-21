@@ -2,6 +2,7 @@
 	import '../app.css';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { getViewer, signOut } from '#lib/remote/account.remote.ts';
+	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
@@ -51,7 +52,7 @@
 	</div>
 </header>
 
-<main class="mx-auto max-w-3xl px-4 py-6">
+<main class={['mx-auto px-4 py-6', page.data.wide ? 'max-w-6xl' : 'max-w-3xl']}>
 	<!-- No `pending` snippet here: during SSR it would replace the page, and forms must work without JS. -->
 	<svelte:boundary>
 		{@render children()}

@@ -12,7 +12,7 @@ Make the column width a per-page choice:
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Where it happens
 
@@ -24,7 +24,7 @@ Make the column width a per-page choice:
 
 - [ ] At 360px and 390px wide, every Check-In row shows #, name and Check in without sideways scrolling. Checked In rows keep Undo visible.
 - [ ] At 1440px wide, Results and Media Links show every column without sideways scrolling. Admin Acts and Users use the wide column.
-- [ ] Forms, Home, Judging and the other pages keep the narrow column.
-- [ ] Browser check, recorded here, at 360, 390, 768 and 1440px for the pages above.
-- [ ] Every Svelte change passes `svelte-autofixer`.
-- [ ] `npm run verify` passes.
+- [x] Forms, Home, Judging and the other pages keep the narrow column.
+- [ ] Browser check, recorded here, at 360, 390, 768 and 1440px for the pages above. Not run by the implementer; the orchestrator runs it on the integration branch (also covers the two unticked width criteria above).
+- [x] Every Svelte change passes `svelte-autofixer`.
+- [x] `npm run verify` passes.

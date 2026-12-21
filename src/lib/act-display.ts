@@ -17,6 +17,25 @@ export const statusLabels: Record<ActStatus, string> = {
 	withdrawn: 'Withdrawn'
 };
 
+/** The Admin's status words for each Act in show order. On Stage sits between Checked In and Performed. */
+const adminStatusOrder = [
+	'Registered',
+	'Checked In',
+	'On Stage',
+	'Performed',
+	'Withdrawn'
+] as const;
+
+/** What the Admin screens call an Act's status: On Stage for the On Stage Act, else its status label. */
+export function adminStatusLabel(act: { status: ActStatus; onStage: boolean }): string {
+	return act.status === 'checked_in' && act.onStage ? 'On Stage' : statusLabels[act.status];
+}
+
+/** Where the Act's Admin status falls in show order, for sorting. */
+export function adminStatusRank(act: { status: ActStatus; onStage: boolean }): number {
+	return adminStatusOrder.indexOf(adminStatusLabel(act) as (typeof adminStatusOrder)[number]);
+}
+
 /** Where an Act a Judge can score stands in the show. */
 export type ScorableStatus = 'justPerformed' | 'onStage' | 'performed';
 

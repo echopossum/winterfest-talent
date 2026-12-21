@@ -2,6 +2,7 @@
 	import Alert from '#lib/components/Alert.svelte';
 	import { errorMessage } from '#lib/remote-error.ts';
 	import { actTitle, formatShortTime, leadName, unitOrOther } from '#lib/act-display.ts';
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import DataTable from '#lib/components/DataTable.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
@@ -18,6 +19,13 @@
 	let toast = $state<{ actId: string; label: string } | null>(null);
 	let toastTimer: ReturnType<typeof setTimeout> | undefined;
 	let failure = $state<string | null>(null);
+	let undoing = $state<{
+		id: string;
+		stageNumber: number;
+		firstName: string;
+		lastName: string;
+	} | null>(null);
+	let undoOpen = $state(false);
 
 	const candidates = $derived(await getCheckInList());
 	const runningOrder = $derived(await getRunningOrder());
@@ -26,7 +34,12 @@
 	const columns: ColumnDef<Candidate>[] = [
 		{ id: 'stageNumber', header: '#', accessorFn: (act) => act.stageNumber },
 		{ id: 'name', header: 'Lead Performer', accessorFn: (act) => leadName(act) },
-		{ id: 'unit', header: 'Unit', accessorFn: (act) => unitOrOther(act) },
+		{
+			id: 'unit',
+			header: 'Unit',
+			meta: { hiddenBelowSm: true },
+			accessorFn: (act) => unitOrOther(act)
+		},
 		{ id: 'action', header: 'Check in', enableSorting: false, accessorFn: () => '' },
 		{
 			id: 'others',
@@ -89,6 +102,16 @@
 	<Alert>{failure}</Alert>
 {/if}
 
+<ConfirmDialog
+	bind:open={undoOpen}
+	title={undoing ? `Undo check-in for ${actTitle(undoing)}?` : 'Undo check-in?'}
+	description="It leaves the Running Order and goes to the back if checked in again."
+	confirmLabel="Undo check-in"
+	onconfirm={async () => {
+		if (undoing) await undo(undoing.id);
+	}}
+/>
+
 <h2 class="my-4">To check in</h2>
 {#if candidates.length === 0}
 	<p>Every Act is checked in.</p>
@@ -139,7 +162,9 @@
 
 <ol class="grid list-none gap-2 p-0">
 	{#each runningOrder as act (act.id)}
-		<li class="flex items-center justify-between gap-4 rounded-lg border bg-card px-4 py-3">
+		<li
+			class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-card px-4 py-3"
+		>
 			<div class="flex flex-wrap items-baseline gap-x-3">
 				<span class="font-bold">#{act.stageNumber}</span>
 				<strong>{leadName(act)}</strong>
@@ -148,9 +173,19 @@
 					· Checked in at {formatShortTime(act.checkedInAt!)}
 				</span>
 			</div>
-			<Button variant="outline" size="lg" class="min-h-11 min-w-24" onclick={() => undo(act.id)}>
-				Undo<span class="sr-only"> check-in of {actTitle(act)}</span>
-			</Button>
+			{#if !act.hasScorecard}
+				<Button
+					variant="outline"
+					size="lg"
+					class="min-h-11 min-w-24"
+					onclick={() => {
+						undoing = act;
+						undoOpen = true;
+					}}
+				>
+					Undo<span class="sr-only"> check-in of {actTitle(act)}</span>
+				</Button>
+			{/if}
 		</li>
 	{/each}
 </ol>
