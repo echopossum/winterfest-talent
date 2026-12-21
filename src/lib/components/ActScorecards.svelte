@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { errorMessage } from '#lib/remote-error.ts';
+	import { formatTimestamp } from '#lib/act-display.ts';
 	import Field from '#lib/components/Field.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import * as Card from '#lib/components/ui/card/index.ts';
@@ -18,8 +19,6 @@
 	let editingId = $state<string | null>(null);
 	let drafts = $state<Record<number, string>>({});
 	let error = $state('');
-
-	const formatTime = (date: Date) => date.toLocaleString();
 
 	function startEditing(card: (typeof cards)[number]) {
 		editingId = card.id;
@@ -61,6 +60,7 @@
 {#if cards.length === 0}
 	<p>No Scorecards for this Act yet.</p>
 {:else}
+	<p class="text-sm text-muted-foreground">Times are in ET.</p>
 	<ul class="grid list-none gap-3 p-0">
 		{#each cards as card (card.id)}
 			<li>
@@ -69,7 +69,7 @@
 					<p class="mb-0 text-sm text-muted-foreground">
 						Entered by {card.enteredByName}.
 						{#if card.lastEditedAt}
-							Last edited by {card.lastEditedByName ?? 'a deleted account'} at {formatTime(
+							Last edited by {card.lastEditedByName ?? 'a deleted account'} at {formatTimestamp(
 								card.lastEditedAt
 							)}.
 						{:else}
