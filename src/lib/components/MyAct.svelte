@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatPhone, statusLabels, unitOrOther } from '#lib/act-display.ts';
+	import { formatPhone, formatStageNumber, statusLabels, unitOrOther } from '#lib/act-display.ts';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import FormIssues from '#lib/components/FormIssues.svelte';
 	import { buttonVariants } from '#lib/components/ui/button/index.ts';
@@ -19,7 +19,7 @@
 	aria-labelledby="stage-number-label"
 >
 	<p id="stage-number-label" class="mb-0 font-bold tracking-widest uppercase">Your Stage Number</p>
-	<p class="mb-0 text-6xl leading-tight font-extrabold">#{act.stageNumber}</p>
+	<p class="mb-0 text-6xl leading-tight font-extrabold">{formatStageNumber(act.stageNumber)}</p>
 	<p class="mb-0">This is the number you'll be called to the stage by. It never changes.</p>
 </section>
 
@@ -77,7 +77,9 @@
 			<ConfirmDialog
 				triggerLabel="Withdraw your Act"
 				title="Withdraw your Act?"
-				description="Withdrawing takes your Act out of the show, and Stage Number #{act.stageNumber} is never reused. You can register a new Act afterwards while registration is open."
+				description="Withdrawing takes your Act out of the show, and Stage Number {formatStageNumber(
+					act.stageNumber
+				)} is never reused. You can register a new Act afterwards while registration is open."
 				confirmLabel="Yes, withdraw my Act"
 				onconfirm={() => withdrawForm?.requestSubmit()}
 			/>

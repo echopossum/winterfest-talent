@@ -10,10 +10,9 @@ declare global {
 			session?: Session;
 		}
 
-		// interface Error {}
-		interface PageData {
-			/** The page opts into the wide column. */
-			wide?: boolean;
+		interface Error {
+			/** The Category a refused score is about. */
+			categoryId?: number;
 		}
 		// interface PageState {}
 		// interface Platform {}

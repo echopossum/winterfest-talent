@@ -12,7 +12,7 @@
 		type Updater
 	} from '@tanstack/table-core';
 	import type { Snippet } from 'svelte';
-	import { matchesSearch } from '#lib/act-search.ts';
+	import { matchesSearch } from '#lib/table-search.ts';
 
 	// Shared by the Admin lists: sortable columns, a text filter, optional expandable rows. The
 	// table scrolls sideways inside its own box, so a phone-width page never does.

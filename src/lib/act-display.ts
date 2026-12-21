@@ -17,25 +17,6 @@ export const statusLabels: Record<ActStatus, string> = {
 	withdrawn: 'Withdrawn'
 };
 
-/** The Admin's status words for each Act in show order. On Stage sits between Checked In and Performed. */
-const adminStatusOrder = [
-	'Registered',
-	'Checked In',
-	'On Stage',
-	'Performed',
-	'Withdrawn'
-] as const;
-
-/** What the Admin screens call an Act's status: On Stage for the On Stage Act, else its status label. */
-export function adminStatusLabel(act: { status: ActStatus; onStage: boolean }): string {
-	return act.status === 'checked_in' && act.onStage ? 'On Stage' : statusLabels[act.status];
-}
-
-/** Where the Act's Admin status falls in show order, for sorting. */
-export function adminStatusRank(act: { status: ActStatus; onStage: boolean }): number {
-	return adminStatusOrder.indexOf(adminStatusLabel(act) as (typeof adminStatusOrder)[number]);
-}
-
 /** Where an Act a Judge can score stands in the show. */
 export type ScorableStatus = 'justPerformed' | 'onStage' | 'performed';
 
@@ -45,6 +26,37 @@ export const scorableStatusLabels: Record<ScorableStatus, string> = {
 	onStage: 'On Stage',
 	performed: 'Performed'
 };
+
+/** An Act's status as the Admin screens see it: the On Stage Act is checked in and on stage. */
+export type AdminStatus = ActStatus | 'onStage';
+
+/** The Admin's status words, in show order: On Stage sits between Checked In and Performed. */
+const adminStatusOrder: AdminStatus[] = [
+	'registered',
+	'checked_in',
+	'onStage',
+	'performed',
+	'withdrawn'
+];
+
+const adminStatusLabels: Record<AdminStatus, string> = {
+	...statusLabels,
+	onStage: scorableStatusLabels.onStage
+};
+
+function adminStatus(act: { status: ActStatus; onStage: boolean }): AdminStatus {
+	return act.status === 'checked_in' && act.onStage ? 'onStage' : act.status;
+}
+
+/** What the Admin screens call an Act's status: On Stage for the On Stage Act, else its status label. */
+export function adminStatusLabel(act: { status: ActStatus; onStage: boolean }): string {
+	return adminStatusLabels[adminStatus(act)];
+}
+
+/** Where the Act's Admin status falls in show order, for sorting. */
+export function adminStatusRank(act: { status: ActStatus; onStage: boolean }): number {
+	return adminStatusOrder.indexOf(adminStatus(act));
+}
 
 /**
  * The Unit as "Post 224", or null for unit type Other, which has no number. Staff and Admin

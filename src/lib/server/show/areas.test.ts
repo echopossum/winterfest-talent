@@ -30,7 +30,7 @@ describe('areas each actor can use', () => {
 	});
 
 	it('gives Admins every area', async () => {
-		expect(areasFor(await anAdmin())).toEqual(['staff', 'judging', 'admin']);
+		expect(areasFor(await anAdmin())).toEqual(['admin', 'staff', 'judging']);
 	});
 
 	it('refuses an area outside the actor role with "not permitted"', async () => {

@@ -97,20 +97,34 @@
 
 		<div class="grid gap-4 sm:grid-cols-2">
 			<Field label="First name" issues={firstName.issues()}>
-				<Input {...firstName.as('text')} autocomplete="given-name" required />
+				{#snippet children(control)}
+					<Input {...control} {...firstName.as('text')} autocomplete="given-name" required />
+				{/snippet}
 			</Field>
 
 			<Field label="Last name" issues={lastName.issues()}>
-				<Input {...lastName.as('text')} autocomplete="family-name" required />
+				{#snippet children(control)}
+					<Input {...control} {...lastName.as('text')} autocomplete="family-name" required />
+				{/snippet}
 			</Field>
 		</div>
 
 		<Field label="Email" issues={email.issues()}>
-			<Input {...email.as('email', accountEmail)} autocomplete="email" required />
+			{#snippet children(control)}
+				<Input {...control} {...email.as('email', accountEmail)} autocomplete="email" required />
+			{/snippet}
 		</Field>
 
 		<Field label="Phone" issues={phone.issues()}>
-			<Input {...phone.as('tel')} autocomplete="tel" placeholder="(555) 123-4567" required />
+			{#snippet children(control)}
+				<Input
+					{...control}
+					{...phone.as('tel')}
+					autocomplete="tel"
+					placeholder="(555) 123-4567"
+					required
+				/>
+			{/snippet}
 		</Field>
 	</Card.Card>
 
@@ -119,23 +133,29 @@
 
 		<div class="grid gap-4 sm:grid-cols-2">
 			<Field label="Unit type" issues={unitType.issues()}>
-				<NativeSelect.Root class="w-full" {...unitType.as('select')} required>
-					<NativeSelect.Option value="" disabled>Choose…</NativeSelect.Option>
-					{#each unitTypes as type (type)}
-						<NativeSelect.Option value={type}>{type}</NativeSelect.Option>
-					{/each}
-				</NativeSelect.Root>
+				{#snippet children(control)}
+					<NativeSelect.Root {...control} class="w-full" {...unitType.as('select')} required>
+						<NativeSelect.Option value="" disabled>Choose…</NativeSelect.Option>
+						{#each unitTypes as type (type)}
+							<NativeSelect.Option value={type}>{type}</NativeSelect.Option>
+						{/each}
+					</NativeSelect.Root>
+				{/snippet}
 			</Field>
 
 			{#if unitNumberRequired}
 				<Field label="Unit number" issues={unitNumber.issues()}>
-					<Input {...unitNumber.as('text')} required />
+					{#snippet children(control)}
+						<Input {...control} {...unitNumber.as('text')} required />
+					{/snippet}
 				</Field>
 			{/if}
 		</div>
 
 		<Field label="Council" issues={council.issues()}>
-			<Input {...council.as('text')} required />
+			{#snippet children(control)}
+				<Input {...control} {...council.as('text')} required />
+			{/snippet}
 		</Field>
 	</Card.Card>
 
@@ -151,11 +171,15 @@
 			{const performer = $derived(performers[index])}
 			<div class="grid items-start gap-4 sm:grid-cols-[1fr_1fr_auto]">
 				<Field label="First name" issues={performer.firstName.issues()}>
-					<Input {...performer.firstName.as('text')} required />
+					{#snippet children(control)}
+						<Input {...control} {...performer.firstName.as('text')} required />
+					{/snippet}
 				</Field>
 
 				<Field label="Last name" issues={performer.lastName.issues()}>
-					<Input {...performer.lastName.as('text')} required />
+					{#snippet children(control)}
+						<Input {...control} {...performer.lastName.as('text')} required />
+					{/snippet}
 				</Field>
 
 				<Button
@@ -182,7 +206,9 @@
 		hint="Tell us about your Act. This may be read aloud when you're introduced."
 		issues={description.issues()}
 	>
-		<Textarea {...description.as('text')} rows={4} />
+		{#snippet children(control)}
+			<Textarea {...control} {...description.as('text')} rows={4} />
+		{/snippet}
 	</Field>
 
 	<Field
@@ -190,7 +216,9 @@
 		hint="A link to the audio or video for your Act, like a YouTube or Google Drive address."
 		issues={mediaLink.issues()}
 	>
-		<Input {...mediaLink.as('text')} inputmode="url" placeholder="https://" />
+		{#snippet children(control)}
+			<Input {...control} {...mediaLink.as('text')} inputmode="url" placeholder="https://" />
+		{/snippet}
 	</Field>
 
 	<Button type="submit" size="lg" disabled={!!remote.pending}>{submitLabel}</Button>

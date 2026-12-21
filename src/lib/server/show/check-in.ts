@@ -1,8 +1,8 @@
-import { asc, eq, inArray } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { acts, scorecards } from '../db/schema.ts';
+import { acts } from '../db/schema.ts';
 import type { Actor } from './actor.ts';
-import { withPerformers } from './act-queries.ts';
+import { actIdsWithScorecards, withPerformers } from './act-queries.ts';
 import { toShowDayActView, type ShowDayActView } from './act-views.ts';
 import { assertCanEnter } from './areas.ts';
 import { readStage } from './stage.ts';
@@ -28,21 +28,10 @@ export async function listRunningOrder(actor: Actor, db: Db): Promise<RunningOrd
 
 	const { runningOrder } = await readStage(db);
 
-	const scored = runningOrder.length
-		? new Set(
-				(
-					await db
-						.selectDistinct({ actId: scorecards.actId })
-						.from(scorecards)
-						.where(
-							inArray(
-								scorecards.actId,
-								runningOrder.map((act) => act.id)
-							)
-						)
-				).map((row) => row.actId)
-			)
-		: new Set<string>();
+	const scored = await actIdsWithScorecards(
+		db,
+		runningOrder.map((act) => act.id)
+	);
 
 	return (await withPerformers(db, runningOrder)).map((act, index) => ({
 		...toShowDayActView(act),

@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	categoriesToScore,
-	categoryOfScoreError,
-	confirmTitle,
-	reviewScoreLabel
-} from './scorecard-review.ts';
+import { categoriesToScore, confirmTitle, reviewScoreLabel } from './scorecard-review.ts';
 
 const category = (id: number, bonus = false) => ({ id, bonus, maximum: 5 });
 
@@ -40,23 +35,5 @@ describe('reviewScoreLabel', () => {
 	it('shows the score out of the maximum, including zero', () => {
 		expect(reviewScoreLabel('0', 5)).toBe('0 / 5');
 		expect(reviewScoreLabel('3', 5)).toBe('3 / 5');
-	});
-});
-
-describe('categoryOfScoreError', () => {
-	const scores = [{ categoryName: 'Stage' }, { categoryName: 'Stage Presence' }];
-
-	it('finds the Category a range error is about', () => {
-		expect(categoryOfScoreError('Stage Presence must be a whole number from 0 to 5.', scores)).toBe(
-			scores[1]
-		);
-	});
-
-	it('finds the Category a missing score is about', () => {
-		expect(categoryOfScoreError('Score Stage.', scores)).toBe(scores[0]);
-	});
-
-	it('finds none for an error about the whole Scorecard', () => {
-		expect(categoryOfScoreError('That Scorecard no longer exists.', scores)).toBeUndefined();
 	});
 });

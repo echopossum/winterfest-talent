@@ -500,6 +500,26 @@ describe('the Categories a Judge scores', () => {
 		}
 	});
 
+	it('names the Category a refused score is about', async () => {
+		const judge = await aJudge();
+		const { act } = await anActInState('performed');
+		const skill = await aCategory({ maximum: 10 });
+		const flair = await aCategory({ maximum: 5 });
+
+		await expect(
+			submitScorecard(judge, db, { actId: act.id, scores: [{ categoryId: skill, score: 5 }] })
+		).rejects.toMatchObject({ code: 'validation_failure', categoryId: flair });
+		await expect(
+			submitScorecard(judge, db, {
+				actId: act.id,
+				scores: [
+					{ categoryId: skill, score: 11 },
+					{ categoryId: flair, score: 1 }
+				]
+			})
+		).rejects.toMatchObject({ code: 'validation_failure', categoryId: skill });
+	});
+
 	it('rejects a Scorecard when there are no Categories', async () => {
 		const { act } = await anActInState('performed');
 

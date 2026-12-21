@@ -39,7 +39,7 @@ export async function runAsActor<T>(operation: Operation<T>): Promise<T> {
 		if (!(e instanceof DomainError)) throw e;
 		const status =
 			e.code === 'not_permitted' && actor.kind === 'anonymous' ? 401 : httpStatus[e.code];
-		error(status, e.message);
+		error(status, { message: e.message, categoryId: e.categoryId });
 	}
 }
 

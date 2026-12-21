@@ -1,8 +1,8 @@
 <script lang="ts">
+	import PendingButton from '#lib/components/PendingButton.svelte';
 	import Alert from '#lib/components/Alert.svelte';
-	import { categoryOfScoreError } from '#lib/scorecard-review.ts';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
-	import { errorMessage } from '#lib/remote-error.ts';
+	import { errorCategoryId, errorMessage } from '#lib/remote-error.ts';
 	import { formatTimestamp } from '#lib/act-display.ts';
 	import Field from '#lib/components/Field.svelte';
 	import type { createPending } from '#lib/pending.svelte.ts';
@@ -59,8 +59,8 @@
 			editingId = null;
 		} catch (e) {
 			const message = errorMessage(e, 'Could not save the Scorecard.');
-			const category = categoryOfScoreError(message, card.scores);
-			scoreError = { scorecardId: card.id, categoryId: category?.categoryId ?? null, message };
+			const categoryId = errorCategoryId(e) ?? null;
+			scoreError = { scorecardId: card.id, categoryId, message };
 		}
 	}
 
@@ -122,19 +122,22 @@
 										? [{ message: scoreError.message }]
 										: []}
 								>
-									<Input
-										type="number"
-										min={0}
-										max={score.maximum}
-										step={1}
-										bind:value={drafts[score.categoryId]}
-									/>
+									{#snippet children(control)}
+										<Input
+											{...control}
+											type="number"
+											min={0}
+											max={score.maximum}
+											step={1}
+											bind:value={drafts[score.categoryId]}
+										/>
+									{/snippet}
 								</Field>
 							{/each}
 							<div class="flex gap-3">
-								<Button type="submit" disabled={locked} aria-busy={pending.is(`save:${card.id}`)}>
-									Save{#if pending.is(`save:${card.id}`)}<span class="sr-only"> (saving)</span>{/if}
-								</Button>
+								<PendingButton {pending} key={`save:${card.id}`} type="submit" disabled={locked}>
+									Save
+								</PendingButton>
 								<Button
 									type="button"
 									variant="outline"

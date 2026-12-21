@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatStageNumber } from '#lib/act-display.ts';
 	import { renderSVG } from 'uqr';
 	import { getProjectorView } from '#lib/remote/projector.remote.ts';
 
@@ -83,7 +84,7 @@
 							<h2 id="on-stage" class="m-0 text-[26px] tracking-[0.3em] text-primary">ON STAGE</h2>
 							<div class="on-stage rise flex items-center gap-14 rounded-[28px] px-14 py-10">
 								<div class="text-[180px] leading-none font-black tracking-[-0.02em] text-primary">
-									#{view.onStage.stageNumber}
+									{formatStageNumber(view.onStage.stageNumber)}
 								</div>
 								<div class="flex min-w-0 flex-col gap-2.5">
 									<div class="text-[100px] leading-[1.05] font-extrabold">{view.onStage.name}</div>
@@ -109,7 +110,7 @@
 											class="mb-0 flex items-center gap-8 rounded-[20px] border border-border bg-card px-8 py-5"
 										>
 											<span class="w-[150px] text-[56px] font-extrabold text-primary">
-												#{act.stageNumber}
+												{formatStageNumber(act.stageNumber)}
 											</span>
 											<span class="text-[50px] font-bold">{act.name}</span>
 											{#if i === 0}

@@ -4,3 +4,8 @@
 export function errorMessage(e: unknown, fallback = 'Something went wrong.'): string {
 	return (e as { body?: { message?: string } } | null)?.body?.message ?? fallback;
 }
+
+/** The Category a refused score is about, when the server error names one. */
+export function errorCategoryId(e: unknown): number | undefined {
+	return (e as { body?: { categoryId?: number } } | null)?.body?.categoryId;
+}

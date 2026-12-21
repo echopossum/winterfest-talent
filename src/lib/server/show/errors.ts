@@ -24,10 +24,17 @@ const defaultMessages: Record<DomainErrorCode, string> = {
 /** A broken business rule. Adapters map these to form errors or HTTP statuses. */
 export class DomainError extends Error {
 	readonly code: DomainErrorCode;
+	/** The Category a score refusal is about, so the screen can show the error beside its field. */
+	readonly categoryId?: number;
 
-	constructor(code: DomainErrorCode, message = defaultMessages[code]) {
+	constructor(
+		code: DomainErrorCode,
+		message = defaultMessages[code],
+		options: { categoryId?: number } = {}
+	) {
 		super(message);
 		this.name = 'DomainError';
 		this.code = code;
+		this.categoryId = options.categoryId;
 	}
 }

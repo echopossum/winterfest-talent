@@ -1,6 +1,6 @@
 import { asc, eq, inArray, ne } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { acts, performers } from '../db/schema.ts';
+import { acts, performers, scorecards } from '../db/schema.ts';
 import type { Act } from './act-views.ts';
 
 /** The one definition of "not Withdrawn", for every query that needs it. */
@@ -35,4 +35,20 @@ export async function withPerformers(
 export async function findAct(db: Db, actId: string): Promise<Act | null> {
 	const rows = await db.select().from(acts).where(eq(acts.id, actId));
 	return (await withPerformers(db, rows))[0] ?? null;
+}
+
+/**
+ * Which of the Acts have a Scorecard. The one fact behind both the Check-In running order's
+ * "has a Scorecard" flag and the lifecycle guard that refuses to undo or withdraw a scored Act.
+ */
+export async function actIdsWithScorecards(
+	db: Pick<Db, 'selectDistinct'>,
+	actIds: string[]
+): Promise<Set<string>> {
+	if (actIds.length === 0) return new Set();
+	const rows = await db
+		.selectDistinct({ actId: scorecards.actId })
+		.from(scorecards)
+		.where(inArray(scorecards.actId, actIds));
+	return new Set(rows.map((row) => row.actId));
 }

@@ -1,16 +1,10 @@
 <script lang="ts">
+	import { areaLinks } from '#lib/area-links.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { getViewer, signOut } from '#lib/remote/account.remote.ts';
-	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
-
-	const areaLinks = {
-		staff: { href: '/staff', label: 'Staff' },
-		judging: { href: '/judging', label: 'Judging' },
-		admin: { href: '/admin', label: 'Admin' }
-	};
 
 	const viewer = $derived(await getViewer());
 </script>
@@ -45,7 +39,7 @@
 	</div>
 </header>
 
-<main class={['mx-auto px-4 py-6', page.data.wide ? 'max-w-6xl' : 'max-w-3xl']}>
+<main class="px-4 py-6">
 	<!-- No `pending` snippet here: during SSR it would replace the page, and forms must work without JS. -->
 	<svelte:boundary>
 		{@render children()}
