@@ -5,6 +5,7 @@ import type { Actor } from './actor.ts';
 import { findAct, withPerformers } from './act-queries.ts';
 import { toAdminActView, type AdminActView } from './act-views.ts';
 import { assertCanEnter } from './areas.ts';
+import { readStage } from './stage.ts';
 
 /** Every Act in any state, by Stage Number. Admin only. */
 export async function listAllActs(actor: Actor, db: Db): Promise<AdminActView[]> {
@@ -12,7 +13,8 @@ export async function listAllActs(actor: Actor, db: Db): Promise<AdminActView[]>
 
 	const rows = await db.select().from(acts).orderBy(asc(acts.stageNumber));
 
-	return (await withPerformers(db, rows)).map(toAdminActView);
+	const { onStage } = await readStage(db);
+	return (await withPerformers(db, rows)).map((act) => toAdminActView(act, act.id === onStage?.id));
 }
 
 /** One Act in any state. Admin only; null when there is no such Act. */
@@ -24,5 +26,7 @@ export async function getAdminActView(
 	assertCanEnter(actor, 'admin');
 
 	const act = await findAct(db, actId);
-	return act ? toAdminActView(act) : null;
+	if (!act) return null;
+	const { onStage } = await readStage(db);
+	return toAdminActView(act, act.id === onStage?.id);
 }

@@ -270,6 +270,20 @@ describe('moveAct with Scorecards', () => {
 	const scorecardCount = async (actId: string) =>
 		(await db.select().from(scorecards).where(eq(scorecards.actId, actId))).length;
 
+	it('reports on the Running Order whether each Act has a Scorecard', async () => {
+		const staff = await aStaffMember();
+		const scoredAct = await scored('checked_in', new Date('2026-11-01T10:00:00Z'));
+		const unscoredAct = (await anActInState('checked_in', { at: new Date('2026-11-01T11:00:00Z') }))
+			.act;
+
+		const order = await listRunningOrder(staff, db);
+
+		expect(order.map((e) => [e.id, e.hasScorecard])).toEqual([
+			[scoredAct.id, true],
+			[unscoredAct.id, false]
+		]);
+	});
+
 	for (const move of ['undoCheckIn', 'sendToBack'] as const) {
 		it(`refuses ${move} for a scored Act and allows it when unscored`, async () => {
 			const staff = await aStaffMember();

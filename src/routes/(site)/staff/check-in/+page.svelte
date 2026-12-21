@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { errorMessage } from '#lib/remote-error.ts';
 	import { actTitle, formatShortTime, leadName, unitOrOther } from '#lib/act-display.ts';
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import DataTable from '#lib/components/DataTable.svelte';
 	import { Button } from '#lib/components/ui/button/index.ts';
 	import { enterArea } from '#lib/remote/account.remote.ts';
@@ -17,6 +18,13 @@
 	let toast = $state<{ actId: string; label: string } | null>(null);
 	let toastTimer: ReturnType<typeof setTimeout> | undefined;
 	let failure = $state<string | null>(null);
+	let undoing = $state<{
+		id: string;
+		stageNumber: number;
+		firstName: string;
+		lastName: string;
+	} | null>(null);
+	let undoOpen = $state(false);
 
 	const candidates = $derived(await getCheckInList());
 	const runningOrder = $derived(await getRunningOrder());
@@ -95,6 +103,16 @@
 	</p>
 {/if}
 
+<ConfirmDialog
+	bind:open={undoOpen}
+	title={undoing ? `Undo check-in for ${actTitle(undoing)}?` : 'Undo check-in?'}
+	description="It leaves the Running Order and goes to the back if checked in again."
+	confirmLabel="Undo check-in"
+	onconfirm={async () => {
+		if (undoing) await undo(undoing.id);
+	}}
+/>
+
 <h2 class="my-4">To check in</h2>
 {#if candidates.length === 0}
 	<p>Every Act is checked in.</p>
@@ -156,9 +174,19 @@
 					· Checked in at {formatShortTime(act.checkedInAt!)}
 				</span>
 			</div>
-			<Button variant="outline" size="lg" class="min-h-11 min-w-24" onclick={() => undo(act.id)}>
-				Undo<span class="sr-only"> check-in of {actTitle(act)}</span>
-			</Button>
+			{#if !act.hasScorecard}
+				<Button
+					variant="outline"
+					size="lg"
+					class="min-h-11 min-w-24"
+					onclick={() => {
+						undoing = act;
+						undoOpen = true;
+					}}
+				>
+					Undo<span class="sr-only"> check-in of {actTitle(act)}</span>
+				</Button>
+			{/if}
 		</li>
 	{/each}
 </ol>

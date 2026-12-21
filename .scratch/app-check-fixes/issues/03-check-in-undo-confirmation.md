@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Where it happens
 
@@ -14,10 +14,10 @@
 
 ## Acceptance criteria
 
-- [ ] Show-module test: the Running Order read reports whether each Act has a Scorecard.
-- [ ] The list's Undo asks first. Cancel, Escape and clicking outside do nothing. Confirm undoes once.
-- [ ] The toast's Undo stays immediate.
-- [ ] No Undo is rendered for a scored Act, and the server refusal is unchanged.
-- [ ] Browser check, recorded here: confirm, cancel, the toast's Undo, and a scored On Stage Act with no Undo.
-- [ ] Every Svelte change passes `svelte-autofixer`.
-- [ ] `npm run verify` passes.
+- [x] Show-module test: the Running Order read reports whether each Act has a Scorecard.
+- [x] The list's Undo asks first. Cancel, Escape and clicking outside do nothing. Confirm undoes once.
+- [x] The toast's Undo stays immediate.
+- [x] No Undo is rendered for a scored Act, and the server refusal is unchanged.
+- [ ] Browser check, recorded here: confirm, cancel, the toast's Undo, and a scored On Stage Act with no Undo. (Not run by the implementer: the orchestrator runs it on the integration branch.)
+- [x] Every Svelte change passes `svelte-autofixer`.
+- [x] `npm run verify` passes.
