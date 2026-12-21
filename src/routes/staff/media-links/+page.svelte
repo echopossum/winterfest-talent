@@ -48,7 +48,7 @@
 	<title>Media Links · Winterfest Talent Show</title>
 </svelte:head>
 
-<p><a href="/staff">Staff</a></p>
+<p><a href="/staff">← Staff</a></p>
 <h1>Media Links</h1>
 
 <p class="my-4">

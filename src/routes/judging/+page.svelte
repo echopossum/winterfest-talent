@@ -156,6 +156,7 @@
 	<title>Judging · Winterfest Talent Show</title>
 </svelte:head>
 
+<p><a href="/">← Home</a></p>
 <h1>Judging</h1>
 {#if !isAdmin}
 	<p><a href="/judging/scorecards">My Scorecards</a></p>

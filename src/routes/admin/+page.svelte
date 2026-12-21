@@ -21,6 +21,11 @@
 	];
 </script>
 
+<svelte:head>
+	<title>Admin · Winterfest Talent Show</title>
+</svelte:head>
+
+<p><a href="/">← Home</a></p>
 <h1>Admin</h1>
 <div class="grid gap-3 sm:grid-cols-2">
 	{#each links as link (link.href)}

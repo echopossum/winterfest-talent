@@ -33,8 +33,12 @@
 	];
 </script>
 
+<svelte:head>
+	<title>Acts · Winterfest Talent Show</title>
+</svelte:head>
+
+<p><a href="/admin">← Admin</a></p>
 <h1>Acts</h1>
-<p><a href="/admin">Back to Admin</a></p>
 
 <DataTable
 	data={acts}

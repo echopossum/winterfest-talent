@@ -21,6 +21,10 @@
 	}
 </script>
 
+<svelte:head>
+	<title>Settings · Winterfest Talent Show</title>
+</svelte:head>
+
 <p><a href="/admin">← Admin</a></p>
 <h1>Settings</h1>
 

@@ -9,6 +9,12 @@
 	const { email, _password } = signIn.fields;
 </script>
 
+<svelte:head>
+	<title>Sign in · Winterfest Talent Show</title>
+</svelte:head>
+
+<p><a href="/">← Home</a></p>
+
 <Card.Card class="mx-auto max-w-md">
 	<h1>Sign in</h1>
 
