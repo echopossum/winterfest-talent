@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Alert from '#lib/components/Alert.svelte';
 	import { errorMessage } from '#lib/remote-error.ts';
 	import { actTitle, formatShortTime, leadName, unitOrOther } from '#lib/act-display.ts';
 	import DataTable from '#lib/components/DataTable.svelte';
@@ -85,9 +86,7 @@
 <h1>Check-In</h1>
 
 {#if failure}
-	<p class="my-3 rounded-md border border-destructive p-3 text-destructive" role="alert">
-		{failure}
-	</p>
+	<Alert>{failure}</Alert>
 {/if}
 
 <h2 class="my-4">To check in</h2>

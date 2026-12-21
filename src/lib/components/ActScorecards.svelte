@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Alert from '#lib/components/Alert.svelte';
+	import { categoryOfScoreError } from '#lib/scorecard-review.ts';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import { errorMessage } from '#lib/remote-error.ts';
 	import { formatTimestamp } from '#lib/act-display.ts';
@@ -19,15 +21,23 @@
 	let editingId = $state<string | null>(null);
 	let drafts = $state<Record<number, string>>({});
 	let error = $state('');
+	// A failed edit: the Scorecard it was for and, when it names one, the score it is about.
+	let scoreError = $state<{
+		scorecardId: string;
+		categoryId: number | null;
+		message: string;
+	} | null>(null);
 
 	function startEditing(card: (typeof cards)[number]) {
 		editingId = card.id;
 		drafts = Object.fromEntries(card.scores.map((s) => [s.categoryId, String(s.score)]));
 		error = '';
+		scoreError = null;
 	}
 
 	async function save(card: (typeof cards)[number]) {
 		error = '';
+		scoreError = null;
 		try {
 			await editScorecard({
 				actId,
@@ -39,7 +49,9 @@
 			});
 			editingId = null;
 		} catch (e) {
-			error = errorMessage(e, 'Could not save the Scorecard.');
+			const message = errorMessage(e, 'Could not save the Scorecard.');
+			const category = categoryOfScoreError(message, card.scores);
+			scoreError = { scorecardId: card.id, categoryId: category?.categoryId ?? null, message };
 		}
 	}
 
@@ -54,7 +66,7 @@
 </script>
 
 {#if error}
-	<p class="issue" role="alert">{error}</p>
+	<Alert>{error}</Alert>
 {/if}
 
 {#if cards.length === 0}
@@ -80,13 +92,23 @@
 					{#if editingId === card.id}
 						<form
 							class="grid gap-4"
+							novalidate
 							onsubmit={(event) => {
 								event.preventDefault();
 								void save(card);
 							}}
 						>
+							{#if scoreError?.scorecardId === card.id && scoreError.categoryId === null}
+								<Alert>{scoreError.message}</Alert>
+							{/if}
 							{#each card.scores as score (score.categoryId)}
-								<Field label="{score.categoryName} (0 to {score.maximum})">
+								<Field
+									label="{score.categoryName} (0 to {score.maximum})"
+									issues={scoreError?.scorecardId === card.id &&
+									scoreError.categoryId === score.categoryId
+										? [{ message: scoreError.message }]
+										: []}
+								>
 									<Input
 										type="number"
 										min={0}

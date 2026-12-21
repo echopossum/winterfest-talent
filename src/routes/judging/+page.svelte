@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Alert from '#lib/components/Alert.svelte';
 	import { errorMessage } from '#lib/remote-error.ts';
 	import { actTitle, leadName, scorableStatusLabels } from '#lib/act-display.ts';
 	import Field from '#lib/components/Field.svelte';
@@ -162,7 +163,7 @@
 {/if}
 
 {#if failure}
-	<p class="issue" role="alert">{failure}</p>
+	<Alert>{failure}</Alert>
 {/if}
 
 {#if isAdmin}

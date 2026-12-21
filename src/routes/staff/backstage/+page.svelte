@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Alert from '#lib/components/Alert.svelte';
 	import { errorMessage } from '#lib/remote-error.ts';
 	import { actTitle, leadName } from '#lib/act-display.ts';
 	import { Button } from '#lib/components/ui/button/index.ts';
@@ -58,7 +59,7 @@
 <h1>Backstage</h1>
 
 {#if failure}
-	<p class="issue" role="alert">{failure}</p>
+	<Alert>{failure}</Alert>
 {/if}
 
 <h2>On Stage</h2>

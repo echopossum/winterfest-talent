@@ -17,3 +17,20 @@ export function confirmTitle(actTitle: string, judgeName: string | undefined): s
 export function reviewScoreLabel(score: string, maximum: number): string {
 	return score === '' ? '–' : `${score} / ${maximum}`;
 }
+
+/**
+ * The Category a score error is about, found from the Category's name that the message starts
+ * with ("Showmanship must be a whole number from 0 to 5." or "Score Showmanship."). The longest
+ * matching name wins, so "Stage Presence" is not mistaken for "Stage".
+ */
+export function categoryOfScoreError<C extends { categoryName: string }>(
+	message: string,
+	scores: C[]
+): C | undefined {
+	const named = scores.filter(
+		(s) =>
+			message.startsWith(`${s.categoryName} must `) ||
+			message.startsWith(`Score ${s.categoryName}.`)
+	);
+	return named.sort((a, b) => b.categoryName.length - a.categoryName.length)[0];
+}
