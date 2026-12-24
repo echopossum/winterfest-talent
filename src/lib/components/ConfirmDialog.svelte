@@ -32,6 +32,12 @@
 		busy?: boolean;
 		open?: boolean;
 	} = $props();
+
+	// bits-ui's Action does not close the dialog. Close it first: progress and errors show on the page.
+	function confirm() {
+		open = false;
+		return onconfirm();
+	}
 </script>
 
 <AlertDialog.Root bind:open>
@@ -53,7 +59,7 @@
 		</AlertDialog.Header>
 		<AlertDialog.Footer>
 			<AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
-			<AlertDialog.Action {variant} onclick={onconfirm}>
+			<AlertDialog.Action {variant} onclick={confirm}>
 				{confirmLabel}
 			</AlertDialog.Action>
 		</AlertDialog.Footer>
